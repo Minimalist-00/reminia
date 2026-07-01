@@ -363,7 +363,7 @@ export default function EditPersonPage() {
             {isSubmitting ? '保存中...' : '更新する'}
           </Button>
           
-          <Button type="button" onClick={handleDelete} className="w-full py-4 text-lg bg-red-500/20 text-red-500 hover:bg-red-500/30 transition-colors" disabled={isDeleting}>
+          <Button type="button" onClick={handleDelete} className="w-full py-4 text-lg bg-red-400/10 text-red-400 hover:bg-red-400/20 transition-colors" disabled={isDeleting}>
             {isDeleting ? '削除中...' : 'この人物を削除'}
           </Button>
         </div>
