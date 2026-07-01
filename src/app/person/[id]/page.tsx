@@ -1,34 +1,82 @@
 "use client";
 
-import React, { useState } from 'react';
-import { useParams } from 'next/navigation';
+import React, { useState, useEffect } from 'react';
+import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
+import { supabase } from '@/utils/supabase/client';
+import { Database } from '@/types/database.types';
 
-// モックの思い出データ
-const mockMemories = [
-  { id: '1', title: 'ハッカソン優勝', happened_at: '2023-11-16', location: 'Tokyo', image_url: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=500&auto=format&fit=crop&q=60' },
-  { id: '2', title: '打ち上げ', happened_at: '2023-11-17', location: 'Shibuya', image_url: 'https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=500&auto=format&fit=crop&q=60' },
-  { id: '3', title: 'カフェで作業', happened_at: '2023-12-05', location: 'Shinjuku', image_url: 'https://images.unsplash.com/photo-1497935586351-b67a49e012bf?w=500&auto=format&fit=crop&q=60' },
-  { id: '4', title: '新年会', happened_at: '2024-01-10', location: 'Asakusa', image_url: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=500&auto=format&fit=crop&q=60' },
-];
+type Person = Database['public']['Tables']['people']['Row'];
+type Memory = Database['public']['Tables']['memories']['Row'];
 
 export default function PersonDetailPage() {
   const params = useParams();
-  const { id } = params;
+  const router = useRouter();
+  const id = typeof params.id === 'string' ? params.id : '';
   
-  const [selectedMemory, setSelectedMemory] = useState<any | null>(null);
+  const [person, setPerson] = useState<Person | null>(null);
+  const [memories, setMemories] = useState<Memory[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedMemory, setSelectedMemory] = useState<Memory | null>(null);
 
-  // モックデータ (実運用ではidを元に取得する)
-  const person = {
-    name: id === '1' ? 'Alice Smith' : '田中 太郎',
-    tags: ['startup', 'engineer'],
-    country_code: 'JP',
-    memo: 'ハッカソンで一緒だった。最高なエンジニア。',
-    closeness: 'special',
-  };
+  useEffect(() => {
+    if (!id) return;
+
+    const fetchData = async () => {
+      setLoading(true);
+      
+      // 人物情報の取得
+      const { data: personData, error: personError } = await supabase
+        .from('people')
+        .select('*')
+        .eq('id', id)
+        .single();
+
+      if (personError) {
+        console.error('Error fetching person:', personError);
+        router.push('/');
+        return;
+      }
+      
+      setPerson(personData);
+
+      // 思い出の取得
+      const { data: memoriesData, error: memoriesError } = await supabase
+        .from('memories')
+        .select('*')
+        .eq('person_id', id)
+        .order('happened_at', { ascending: false });
+
+      if (memoriesError) {
+        console.error('Error fetching memories:', memoriesError);
+      } else {
+        setMemories(memoriesData || []);
+      }
+
+      setLoading(false);
+    };
+
+    fetchData();
+  }, [id, router]);
+
+  if (loading) {
+    return (
+      <main className="flex-1 p-6 flex items-center justify-center h-screen">
+        <div className="opacity-50 text-lg">読み込み中...</div>
+      </main>
+    );
+  }
+
+  if (!person) {
+    return (
+      <main className="flex-1 p-6 flex items-center justify-center h-screen">
+        <div className="opacity-50 text-lg">データが見つかりません</div>
+      </main>
+    );
+  }
 
   return (
     <main className="flex-1 p-6 relative pb-24">
@@ -52,21 +100,27 @@ export default function PersonDetailPage() {
         <div className="absolute -top-10 -right-10 w-32 h-32 bg-primary/20 rounded-full blur-2xl"></div>
         <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-blue-200/30 rounded-full blur-2xl"></div>
         
-        <div className="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center text-4xl mb-4 shadow-sm z-10">
-          <span>{person.country_code === 'JP' ? '🇯🇵' : '🌍'}</span>
+        <div className="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center text-4xl mb-4 shadow-sm z-10 overflow-hidden">
+          {person.avatar_url ? (
+            <img src={person.avatar_url} alt={person.name} className="w-full h-full object-cover" />
+          ) : (
+            <span>{person.country_code === 'JP' ? '🇯🇵' : person.country_code === 'US' ? '🇺🇸' : '🌍'}</span>
+          )}
         </div>
         
         <h1 className="text-2xl font-bold mb-2 z-10">{person.name}</h1>
         
-        <div className="flex gap-2 mb-4 z-10">
-          {person.tags.map(tag => (
-            <span key={tag} className="text-xs bg-white text-foreground px-3 py-1 rounded-full shadow-sm">
-              #{tag}
-            </span>
-          ))}
-        </div>
+        {person.tags && person.tags.length > 0 && (
+          <div className="flex flex-wrap justify-center gap-2 mb-4 z-10">
+            {person.tags.map(tag => (
+              <span key={tag} className="text-xs bg-white text-foreground px-3 py-1 rounded-full shadow-sm">
+                #{tag}
+              </span>
+            ))}
+          </div>
+        )}
         
-        <p className="text-sm opacity-80 z-10">{person.memo}</p>
+        {person.memo && <p className="text-sm opacity-80 z-10">{person.memo}</p>}
       </Card>
 
       {/* 思い出 (アルバム) */}
@@ -79,13 +133,19 @@ export default function PersonDetailPage() {
         </div>
         
         <div className="grid grid-cols-3 gap-2">
-          {mockMemories.map(memory => (
+          {memories.map(memory => (
             <div 
               key={memory.id} 
               className="aspect-square bg-gray-100 rounded-xl overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-shadow"
               onClick={() => setSelectedMemory(memory)}
             >
-              <img src={memory.image_url} alt={memory.title} className="w-full h-full object-cover" />
+              {memory.image_urls && memory.image_urls.length > 0 ? (
+                <img src={memory.image_urls[0]} alt={memory.title || '思い出'} className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center bg-gray-200">
+                  <Icon name="photo" className="opacity-30" />
+                </div>
+              )}
             </div>
           ))}
           {/* 追加用ダミー */}
@@ -99,16 +159,30 @@ export default function PersonDetailPage() {
       {selectedMemory && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-background/80 backdrop-blur-sm" onClick={() => setSelectedMemory(null)}>
           <Card className="w-full max-w-sm overflow-hidden p-0" onClick={e => e.stopPropagation()}>
-            <img src={selectedMemory.image_url} alt={selectedMemory.title} className="w-full h-64 object-cover" />
-            <div className="p-6">
-              <h3 className="text-xl font-bold mb-2">{selectedMemory.title}</h3>
-              <div className="flex items-center gap-2 text-sm opacity-70 mb-4">
-                <Icon name="calendar_today" size={16} />
-                <span>{selectedMemory.happened_at}</span>
-                <Icon name="location_on" size={16} className="ml-2" />
-                <span>{selectedMemory.location}</span>
+            {selectedMemory.image_urls && selectedMemory.image_urls.length > 0 ? (
+              <img src={selectedMemory.image_urls[0]} alt={selectedMemory.title || ''} className="w-full h-64 object-cover" />
+            ) : (
+              <div className="w-full h-64 flex items-center justify-center bg-gray-100">
+                <Icon name="photo" size={48} className="opacity-20" />
               </div>
-              <p className="text-sm">一緒にハッカソンに参加して最高の思い出になった。また来年も出たい。</p>
+            )}
+            <div className="p-6">
+              <h3 className="text-xl font-bold mb-2">{selectedMemory.title || 'タイトルなし'}</h3>
+              <div className="flex items-center gap-2 text-sm opacity-70 mb-4">
+                {selectedMemory.happened_at && (
+                  <>
+                    <Icon name="calendar_today" size={16} />
+                    <span>{selectedMemory.happened_at}</span>
+                  </>
+                )}
+                {selectedMemory.location && (
+                  <>
+                    <Icon name="location_on" size={16} className="ml-2" />
+                    <span>{selectedMemory.location}</span>
+                  </>
+                )}
+              </div>
+              {selectedMemory.description && <p className="text-sm">{selectedMemory.description}</p>}
             </div>
             <div className="p-4 border-t border-black/5 flex justify-end">
               <Button variant="primary" onClick={() => setSelectedMemory(null)}>閉じる</Button>

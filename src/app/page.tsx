@@ -1,55 +1,41 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Card } from '@/components/Card';
 import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { Database } from '@/types/database.types';
+import { supabase } from '@/utils/supabase/client';
 
 type Person = Database['public']['Tables']['people']['Row'];
 
-// モックデータ
-const mockPeople: Person[] = [
-  {
-    id: '1',
-    user_id: null,
-    name: 'Alice Smith',
-    avatar_url: null,
-    tags: ['university', 'design'],
-    met_at: '2022-04-01',
-    country_code: 'US',
-    contact_modes: ['instagram', 'line'],
-    birth_year: 1995,
-    gender: 'female',
-    memo: 'Met at the design conference.',
-    closeness: 'level_2',
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: '2',
-    user_id: null,
-    name: '田中 太郎',
-    avatar_url: null,
-    tags: ['startup', 'engineer'],
-    met_at: '2023-11-15',
-    country_code: 'JP',
-    contact_modes: ['slack', 'line'],
-    birth_year: 1990,
-    gender: 'male',
-    memo: 'ハッカソンで一緒だった。',
-    closeness: 'special',
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  }
-];
-
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
+  const [people, setPeople] = useState<Person[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchPeople = async () => {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('people')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error fetching people:', error);
+      } else {
+        setPeople(data || []);
+      }
+      setLoading(false);
+    };
+
+    fetchPeople();
+  }, []);
   
-  const filteredPeople = mockPeople.filter(person => 
+  const filteredPeople = people.filter(person => 
     person.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -74,34 +60,42 @@ export default function Home() {
 
       {/* 人物一覧 */}
       <div className="flex flex-col gap-4">
-        {filteredPeople.map((person) => (
-          <Link href={`/person/${person.id}`} key={person.id} className="block">
-            <Card className="flex items-center gap-4 cursor-pointer">
-              <div className="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0 text-xl overflow-hidden shadow-sm">
-                {person.avatar_url ? (
-                  <img src={person.avatar_url} alt={person.name} className="w-full h-full object-cover" />
-                ) : (
-                  <span>{person.country_code === 'JP' ? '🇯🇵' : person.country_code === 'US' ? '🇺🇸' : '🌍'}</span>
-                )}
-              </div>
-              <div className="flex-1 min-w-0">
-                <h2 className="text-lg font-bold truncate">{person.name}</h2>
-                <div className="flex flex-wrap gap-2 mt-1">
-                  {person.tags?.map(tag => (
-                    <span key={tag} className="text-xs bg-white text-foreground px-2 py-0.5 rounded-full shadow-sm">
-                      #{tag}
-                    </span>
-                  ))}
+        {loading ? (
+          <div className="text-center py-10 opacity-50">読み込み中...</div>
+        ) : filteredPeople.length === 0 ? (
+          <div className="text-center py-10 opacity-50">
+            {searchQuery ? '見つかりませんでした' : 'まだ誰も登録されていません'}
+          </div>
+        ) : (
+          filteredPeople.map((person) => (
+            <Link href={`/person/${person.id}`} key={person.id} className="block">
+              <Card className="flex items-center gap-4 cursor-pointer">
+                <div className="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0 text-xl overflow-hidden shadow-sm">
+                  {person.avatar_url ? (
+                    <img src={person.avatar_url} alt={person.name} className="w-full h-full object-cover" />
+                  ) : (
+                    <span>{person.country_code === 'JP' ? '🇯🇵' : person.country_code === 'US' ? '🇺🇸' : '🌍'}</span>
+                  )}
                 </div>
-              </div>
-              <div className="flex flex-col items-end gap-2 text-primary">
-                {person.closeness === 'special' && <Icon name="favorite" size={20} className="text-pink-400" />}
-                {person.closeness === 'level_3' && <Icon name="stars" size={20} />}
-                {person.closeness === 'level_2' && <Icon name="star" size={20} />}
-              </div>
-            </Card>
-          </Link>
-        ))}
+                <div className="flex-1 min-w-0">
+                  <h2 className="text-lg font-bold truncate">{person.name}</h2>
+                  <div className="flex flex-wrap gap-2 mt-1">
+                    {person.tags?.map(tag => (
+                      <span key={tag} className="text-xs bg-white text-foreground px-2 py-0.5 rounded-full shadow-sm">
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex flex-col items-end gap-2 text-primary">
+                  {person.closeness === 'special' && <Icon name="favorite" size={20} className="text-pink-400" />}
+                  {person.closeness === 'level_3' && <Icon name="stars" size={20} />}
+                  {person.closeness === 'level_2' && <Icon name="star" size={20} />}
+                </div>
+              </Card>
+            </Link>
+          ))
+        )}
       </div>
 
       {/* 追加ボタン (FAB) */}

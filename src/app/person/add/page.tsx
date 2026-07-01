@@ -7,6 +7,10 @@ import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
+import { supabase } from '@/utils/supabase/client';
+import { Database } from '@/types/database.types';
+
+type ClosenessLevel = Database['public']['Enums']['closeness_level'];
 
 export default function AddPersonPage() {
   const router = useRouter();
@@ -14,6 +18,9 @@ export default function AddPersonPage() {
   const [tagInput, setTagInput] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [country, setCountry] = useState('JP');
+  const [closeness, setCloseness] = useState<ClosenessLevel>('none');
+  const [memo, setMemo] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   
   const handleAddTag = () => {
     if (tagInput.trim() && !tags.includes(tagInput.trim())) {
@@ -26,15 +33,33 @@ export default function AddPersonPage() {
     setTags(tags.filter(tag => tag !== tagToRemove));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
     
-    // TODO: Supabaseへ保存する処理
-    console.log('Save:', { name, tags, country });
+    setIsSubmitting(true);
+    
+    const { error } = await supabase
+      .from('people')
+      .insert({
+        name: name.trim(),
+        tags: tags,
+        country_code: country,
+        closeness: closeness,
+        memo: memo.trim() || null,
+      });
+
+    setIsSubmitting(false);
+
+    if (error) {
+      console.error('Error saving person:', error);
+      alert('保存に失敗しました');
+      return;
+    }
     
     // 保存後はトップへ戻る
     router.push('/');
+    router.refresh();
   };
 
   return (
@@ -85,7 +110,7 @@ export default function AddPersonPage() {
             </div>
 
             <Input 
-              label="国籍 (国旗)" 
+              label="国籍 (国旗表示用 e.g. JP)" 
               placeholder="例: JP, US" 
               value={country}
               onChange={(e) => setCountry(e.target.value.toUpperCase())}
@@ -93,7 +118,11 @@ export default function AddPersonPage() {
             
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold ml-1">親密度</label>
-              <select className="input-field appearance-none bg-white">
+              <select 
+                className="input-field appearance-none bg-white"
+                value={closeness}
+                onChange={(e) => setCloseness(e.target.value as ClosenessLevel)}
+              >
                 <option value="none">無 (連絡をとる気がない)</option>
                 <option value="level_1">☆ (繋がりがある)</option>
                 <option value="level_2">☆☆ (会う機会があれば)</option>
@@ -105,12 +134,14 @@ export default function AddPersonPage() {
             <Input 
               label="メモ" 
               placeholder="自由に記述..." 
+              value={memo}
+              onChange={(e) => setMemo(e.target.value)}
             />
           </div>
         </Card>
 
-        <Button type="submit" className="w-full py-4 text-lg mt-4">
-          保存する
+        <Button type="submit" className="w-full py-4 text-lg mt-4" disabled={isSubmitting || !name.trim()}>
+          {isSubmitting ? '保存中...' : '保存する'}
         </Button>
       </form>
     </main>
