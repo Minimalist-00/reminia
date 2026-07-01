@@ -7,6 +7,7 @@ import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { getAgeDifferenceString } from '@/utils/age';
+import { getFlagEmoji } from '@/utils/country';
 import { usePeople } from '@/hooks/usePeople';
 
 export default function Home() {
@@ -47,7 +48,7 @@ export default function Home() {
         
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
           <select 
-            className="text-sm bg-white border border-black/10 rounded-full px-3 py-1.5 outline-none focus:border-primary shadow-sm min-w-max"
+            className="filter-select text-sm px-3 py-1.5 min-w-max"
             value={filterCountry}
             onChange={(e) => setFilterCountry(e.target.value)}
           >
@@ -58,7 +59,7 @@ export default function Home() {
           </select>
           
           <select 
-            className="text-sm bg-white border border-black/10 rounded-full px-3 py-1.5 outline-none focus:border-primary shadow-sm min-w-max"
+            className="filter-select text-sm px-3 py-1.5 min-w-max"
             value={filterCloseness}
             onChange={(e) => setFilterCloseness(e.target.value)}
           >
@@ -86,11 +87,11 @@ export default function Home() {
             return (
             <Link href={`/person/${person.id}`} key={person.id} className="block">
               <Card className="flex items-center gap-3 cursor-pointer">
-                <div className="w-11 h-11 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0 text-lg overflow-hidden shadow-sm">
+                <div className="w-11 h-11 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0 text-lg overflow-hidden shadow-sm">
                   {person.avatar_url ? (
                     <img src={person.avatar_url} alt={displayableName} className="w-full h-full object-cover" />
                   ) : (
-                    <span>{person.country_code === 'JP' ? '🇯🇵' : person.country_code === 'US' ? '🇺🇸' : '🌍'}</span>
+                    <span>{getFlagEmoji(person.country_code)}</span>
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -104,7 +105,7 @@ export default function Home() {
                   </div>
                   <div className="flex flex-wrap gap-1 mt-1">
                     {person.tags?.map(tag => (
-                      <span key={tag} className="text-[10px] bg-white text-foreground px-1.5 py-0.5 rounded-full shadow-sm">
+                      <span key={tag} className="tag-badge text-[10px] px-1.5 py-0.5">
                         #{tag}
                       </span>
                     ))}
@@ -131,7 +132,7 @@ export default function Home() {
                         </div>
                       ))}
                       {person.contact_modes.length > 3 && (
-                        <div className="w-4 h-4 rounded-full bg-gray-100 flex items-center justify-center text-[9px] font-bold text-gray-500">
+                        <div className="w-4 h-4 rounded-full bg-foreground/10 flex items-center justify-center text-[9px] font-bold opacity-70">
                           +
                         </div>
                       )}

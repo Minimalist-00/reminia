@@ -9,6 +9,7 @@ import { Icon } from '@/components/Icon';
 import { usePerson, useMemories } from '@/hooks/usePerson';
 import { Database } from '@/types/database.types';
 import { getAgeDifferenceString } from '@/utils/age';
+import { getFlagEmoji } from '@/utils/country';
 
 type Person = Database['public']['Tables']['people']['Row'];
 type Memory = Database['public']['Tables']['memories']['Row'];
@@ -58,7 +59,7 @@ export default function PersonDetailPage() {
           <span className="text-xl font-bold truncate">プロフィール</span>
         </div>
         <Link href={`/person/${id}/edit`}>
-          <Button variant="icon" className="hover:bg-black/5 transition-colors">
+          <Button variant="icon" className="hover:bg-foreground/10 transition-colors">
             <Icon name="edit" />
           </Button>
         </Link>
@@ -70,11 +71,11 @@ export default function PersonDetailPage() {
         <div className="absolute -top-10 -right-10 w-32 h-32 bg-primary/20 rounded-full blur-2xl"></div>
         <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-blue-200/30 rounded-full blur-2xl"></div>
         
-        <div className="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center text-4xl mb-4 shadow-sm z-10 overflow-hidden">
+        <div className="w-24 h-24 bg-primary/20 rounded-full flex items-center justify-center text-4xl mb-4 shadow-sm z-10 overflow-hidden">
           {person.avatar_url ? (
             <img src={person.avatar_url} alt={person.name || 'unknown'} className="w-full h-full object-cover" />
           ) : (
-            <span>{person.country_code === 'JP' ? '🇯🇵' : person.country_code === 'US' ? '🇺🇸' : '🌍'}</span>
+            <span>{getFlagEmoji(person.country_code)}</span>
           )}
         </div>
         
@@ -104,7 +105,7 @@ export default function PersonDetailPage() {
         {person.tags && person.tags.length > 0 && (
           <div className="flex flex-wrap justify-center gap-2 mb-4 z-10">
             {person.tags.map(tag => (
-              <span key={tag} className="text-xs bg-white text-foreground px-3 py-1 rounded-full shadow-sm">
+              <span key={tag} className="tag-badge text-xs px-3 py-1">
                 #{tag}
               </span>
             ))}
@@ -154,20 +155,20 @@ export default function PersonDetailPage() {
           {memories.map(memory => (
             <div 
               key={memory.id} 
-              className="aspect-square bg-gray-100 rounded-xl overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-shadow"
+              className="aspect-square bg-foreground/5 rounded-xl overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-shadow"
               onClick={() => setSelectedMemory(memory)}
             >
               {memory.image_urls && memory.image_urls.length > 0 ? (
                 <img src={memory.image_urls[0]} alt={memory.title || '思い出'} className="w-full h-full object-cover" />
               ) : (
-                <div className="w-full h-full flex items-center justify-center bg-gray-200">
+                <div className="w-full h-full flex items-center justify-center bg-foreground/10">
                   <Icon name="photo" className="opacity-30" />
                 </div>
               )}
             </div>
           ))}
           {/* 追加用リンク */}
-          <Link href={`/person/${id}/memory/add`} className="aspect-square bg-black/5 rounded-xl flex items-center justify-center cursor-pointer hover:bg-black/10 transition-colors border-2 border-dashed border-black/10">
+          <Link href={`/person/${id}/memory/add`} className="aspect-square bg-foreground/5 rounded-xl flex items-center justify-center cursor-pointer hover:bg-foreground/10 transition-colors border-2 border-dashed border-foreground/10">
             <Icon name="add" size={32} className="opacity-30" />
           </Link>
         </div>
@@ -180,7 +181,7 @@ export default function PersonDetailPage() {
             {selectedMemory.image_urls && selectedMemory.image_urls.length > 0 ? (
               <img src={selectedMemory.image_urls[0]} alt={selectedMemory.title || ''} className="w-full h-64 object-cover" />
             ) : (
-              <div className="w-full h-64 flex items-center justify-center bg-gray-100">
+              <div className="w-full h-64 flex items-center justify-center bg-foreground/5">
                 <Icon name="photo" size={48} className="opacity-20" />
               </div>
             )}
@@ -202,7 +203,7 @@ export default function PersonDetailPage() {
               </div>
               {selectedMemory.description && <p className="text-sm">{selectedMemory.description}</p>}
             </div>
-            <div className="p-4 border-t border-black/5 flex justify-end">
+            <div className="p-4 border-t border-foreground/5 flex justify-end">
               <Button variant="primary" onClick={() => setSelectedMemory(null)}>閉じる</Button>
             </div>
           </Card>

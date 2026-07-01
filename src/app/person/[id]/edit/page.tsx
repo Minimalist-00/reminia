@@ -183,7 +183,7 @@ export default function EditPersonPage() {
               {tags.length > 0 && (
                 <div className="flex flex-wrap gap-2 mt-2">
                   {tags.map(tag => (
-                    <span key={tag} className="text-sm bg-primary/20 text-foreground px-3 py-1 rounded-full flex items-center gap-1">
+                    <span key={tag} className="tag-badge text-sm px-3 py-1 gap-1">
                       #{tag}
                       <button type="button" onClick={() => removeTag(tag)} className="opacity-50 hover:opacity-100">
                         <Icon name="close" size={16} />
@@ -257,7 +257,7 @@ export default function EditPersonPage() {
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold ml-1">親密度</label>
               <select 
-                className="input-field appearance-none bg-white"
+                className="input-field appearance-none"
                 value={closeness}
                 onChange={(e) => setCloseness(e.target.value as ClosenessLevel)}
               >
@@ -283,7 +283,7 @@ export default function EditPersonPage() {
             {isSubmitting ? '保存中...' : '更新する'}
           </Button>
           
-          <Button type="button" onClick={handleDelete} className="w-full py-4 text-lg bg-red-100 text-red-600 hover:bg-red-200 transition-colors" disabled={isDeleting}>
+          <Button type="button" onClick={handleDelete} className="w-full py-4 text-lg bg-red-500/20 text-red-500 hover:bg-red-500/30 transition-colors" disabled={isDeleting}>
             {isDeleting ? '削除中...' : 'この人物を削除'}
           </Button>
         </div>
