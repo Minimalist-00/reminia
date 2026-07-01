@@ -38,10 +38,12 @@ export default function PersonDetailPage() {
     const newUrl = window.prompt('新しい画像URLを入力してください:', person.avatar_url || '');
     if (newUrl === null) return;
     
-    const { error } = await supabase
+    const { error, data: updatedPerson } = await supabase
       .from('people')
       .update({ avatar_url: newUrl.trim() || null })
-      .eq('id', id);
+      .eq('id', id)
+      .select()
+      .single();
       
     if (error) {
       console.error('Error updating image:', error);
@@ -49,8 +51,11 @@ export default function PersonDetailPage() {
       return;
     }
     
-    mutate(`person-${id}`);
-    mutate('people');
+    mutate(`person-${id}`, updatedPerson);
+    mutate('people', (currentPeople: any) => {
+      if (!Array.isArray(currentPeople)) return currentPeople;
+      return currentPeople.map((p: any) => p.id === id ? updatedPerson : p);
+    });
   };
 
   const handleNameClick = async () => {
@@ -58,10 +63,12 @@ export default function PersonDetailPage() {
     const newName = window.prompt('名前を変更:', person.name || '');
     if (newName === null) return;
     
-    const { error } = await supabase
+    const { error, data: updatedPerson } = await supabase
       .from('people')
       .update({ name: newName.trim() || undefined })
-      .eq('id', id);
+      .eq('id', id)
+      .select()
+      .single();
       
     if (error) {
       console.error('Error updating name:', error);
@@ -69,8 +76,11 @@ export default function PersonDetailPage() {
       return;
     }
     
-    mutate(`person-${id}`);
-    mutate('people');
+    mutate(`person-${id}`, updatedPerson);
+    mutate('people', (currentPeople: any) => {
+      if (!Array.isArray(currentPeople)) return currentPeople;
+      return currentPeople.map((p: any) => p.id === id ? updatedPerson : p);
+    });
   };
 
   const handleMemoClick = async () => {
@@ -78,10 +88,12 @@ export default function PersonDetailPage() {
     const newMemo = window.prompt('メモを変更:', person.memo || '');
     if (newMemo === null) return;
     
-    const { error } = await supabase
+    const { error, data: updatedPerson } = await supabase
       .from('people')
       .update({ memo: newMemo.trim() || null })
-      .eq('id', id);
+      .eq('id', id)
+      .select()
+      .single();
       
     if (error) {
       console.error('Error updating memo:', error);
@@ -89,7 +101,7 @@ export default function PersonDetailPage() {
       return;
     }
     
-    mutate(`person-${id}`);
+    mutate(`person-${id}`, updatedPerson);
   };
 
   if (loading) {

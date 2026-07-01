@@ -105,7 +105,7 @@ export default function EditPersonPage() {
       if (result.birthYear) birth_year = result.birthYear;
     }
 
-    const { error } = await supabase
+    const { error, data: updatedPerson } = await supabase
       .from('people')
       .update({
         name: name.trim(),
@@ -119,7 +119,9 @@ export default function EditPersonPage() {
         gender: gender || null,
         memo: memo.trim() || null,
       })
-      .eq('id', id);
+      .eq('id', id)
+      .select()
+      .single();
 
     setIsSubmitting(false);
 
@@ -129,11 +131,14 @@ export default function EditPersonPage() {
       return;
     }
     
-    mutate('people');
-    mutate(`person-${id}`);
+    // キャッシュを即座に更新する
+    mutate(`person-${id}`, updatedPerson);
+    mutate('people', (currentPeople: any) => {
+      if (!Array.isArray(currentPeople)) return currentPeople;
+      return currentPeople.map((p: any) => p.id === id ? updatedPerson : p);
+    });
     
     router.push(`/person/${id}`);
-    router.refresh();
   };
 
   const handleDelete = async () => {

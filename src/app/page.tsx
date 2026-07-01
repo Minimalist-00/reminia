@@ -60,16 +60,22 @@ export default function Home() {
       return;
     }
 
-    const { error } = await supabase
+    const { error, data: updatedPerson } = await supabase
       .from('people')
       .update({ avatar_url: publicUrl })
-      .eq('id', uploadingPersonId);
+      .eq('id', uploadingPersonId)
+      .select()
+      .single();
       
     if (error) {
       console.error('Error updating image:', error);
       alert('画像の更新に失敗しました');
     } else {
-      mutate('people');
+      mutate(`person-${uploadingPersonId}`, updatedPerson);
+      mutate('people', (currentPeople: any) => {
+        if (!Array.isArray(currentPeople)) return currentPeople;
+        return currentPeople.map((p: any) => p.id === uploadingPersonId ? updatedPerson : p);
+      });
     }
     
     setUploadingPersonId(null);

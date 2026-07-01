@@ -83,7 +83,7 @@ export default function AddPersonPage() {
       birth_year = result.birthYear;
     }
 
-    const { error } = await supabase
+    const { error, data: newPerson } = await supabase
       .from('people')
       .insert({
         name: name.trim(),
@@ -96,7 +96,9 @@ export default function AddPersonPage() {
         birth_year: birth_year,
         gender: gender || null,
         memo: memo.trim() || null,
-      });
+      })
+      .select()
+      .single();
 
     setIsSubmitting(false);
 
@@ -106,12 +108,14 @@ export default function AddPersonPage() {
       return;
     }
     
-    // キャッシュを破棄して再取得させる
-    mutate('people');
+    // キャッシュを即座に更新する
+    mutate('people', (currentPeople: any) => {
+      if (!Array.isArray(currentPeople)) return [newPerson];
+      return [newPerson, ...currentPeople];
+    });
     
     // 保存後はトップへ戻る
     router.push('/');
-    router.refresh();
   };
 
   return (
