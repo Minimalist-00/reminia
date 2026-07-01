@@ -23,7 +23,22 @@ export default function AddPersonPage() {
   const [closeness, setCloseness] = useState<ClosenessLevel>('none');
   const [ageInfo, setAgeInfo] = useState('');
   const [memo, setMemo] = useState('');
+  
+  // New fields
+  const [avatarUrl, setAvatarUrl] = useState('');
+  const [metAt, setMetAt] = useState('');
+  const [gender, setGender] = useState<Database['public']['Enums']['gender_type'] | ''>('');
+  const [contactModes, setContactModes] = useState<string[]>([]);
+  
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  const toggleContactMode = (mode: string) => {
+    if (contactModes.includes(mode)) {
+      setContactModes(contactModes.filter(m => m !== mode));
+    } else {
+      setContactModes([...contactModes, mode]);
+    }
+  };
   
   const handleAddTag = () => {
     if (tagInput.trim() && !tags.includes(tagInput.trim())) {
@@ -52,10 +67,14 @@ export default function AddPersonPage() {
       .from('people')
       .insert({
         name: name.trim(),
+        avatar_url: avatarUrl.trim() || null,
         tags: tags,
+        met_at: metAt || null,
         country_code: country,
+        contact_modes: contactModes.length > 0 ? contactModes : null,
         closeness: closeness,
         birth_year: birth_year,
+        gender: gender || null,
         memo: memo.trim() || null,
       });
 
@@ -96,6 +115,13 @@ export default function AddPersonPage() {
               onChange={(e) => setName(e.target.value)}
               required
             />
+            
+            <Input 
+              label="プロフィール画像のURL (任意)" 
+              placeholder="例: https://example.com/photo.jpg" 
+              value={avatarUrl}
+              onChange={(e) => setAvatarUrl(e.target.value)}
+            />
 
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold ml-1">出会ったきっかけ (タグ)</label>
@@ -130,6 +156,52 @@ export default function AddPersonPage() {
             />
 
             <Input 
+              label="いつ出会ったか" 
+              type="date"
+              value={metAt}
+              onChange={(e) => setMetAt(e.target.value)}
+            />
+
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-bold ml-1">性別</label>
+              <div className="flex gap-4 ml-1">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="radio" name="gender" value="" checked={gender === ''} onChange={() => setGender('')} className="accent-primary" />
+                  <span>未設定</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="radio" name="gender" value="male" checked={gender === 'male'} onChange={() => setGender('male')} className="accent-primary" />
+                  <span>男性</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="radio" name="gender" value="female" checked={gender === 'female'} onChange={() => setGender('female')} className="accent-primary" />
+                  <span>女性</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="radio" name="gender" value="other" checked={gender === 'other'} onChange={() => setGender('other')} className="accent-primary" />
+                  <span>その他</span>
+                </label>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-bold ml-1">連絡手段</label>
+              <div className="flex flex-wrap gap-3 ml-1">
+                {['LINE', 'Instagram', 'Facebook', 'X', 'Slack', 'Phone', 'Email'].map(mode => (
+                  <label key={mode} className="flex items-center gap-2 cursor-pointer">
+                    <input 
+                      type="checkbox" 
+                      checked={contactModes.includes(mode)} 
+                      onChange={() => toggleContactMode(mode)} 
+                      className="accent-primary w-4 h-4 rounded border-gray-300"
+                    />
+                    <span className="text-sm">{mode}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <Input 
               label="年齢・年齢差情報 (AIが自動計算します)" 
               placeholder="例: 22歳, 3歳年下, 2000年生まれ" 
               value={ageInfo}
@@ -144,9 +216,9 @@ export default function AddPersonPage() {
                 onChange={(e) => setCloseness(e.target.value as ClosenessLevel)}
               >
                 <option value="none">無 (連絡をとる気がない)</option>
-                <option value="level_1">☆ (繋がりがある)</option>
-                <option value="level_2">☆☆ (会う機会があれば)</option>
-                <option value="level_3">☆☆☆ (会いたい！)</option>
+                <option value="level_1">★ (繋がりがある)</option>
+                <option value="level_2">★★ (会う機会があれば)</option>
+                <option value="level_3">★★★ (会いたい！)</option>
                 <option value="special">特別 (特別な存在)</option>
               </select>
             </div>

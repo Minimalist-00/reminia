@@ -11,11 +11,20 @@ import { usePeople } from '@/hooks/usePeople';
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
+  const [filterCountry, setFilterCountry] = useState<string>('');
+  const [filterCloseness, setFilterCloseness] = useState<string>('');
+  
   const { people, isLoading: loading } = usePeople();
   
-  const filteredPeople = people.filter(person => 
-    person.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // unique countries for the filter dropdown
+  const uniqueCountries = Array.from(new Set(people.map(p => p.country_code).filter(Boolean))) as string[];
+  
+  const filteredPeople = people.filter(person => {
+    const matchesName = person.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCountry = filterCountry ? person.country_code === filterCountry : true;
+    const matchesCloseness = filterCloseness ? person.closeness === filterCloseness : true;
+    return matchesName && matchesCountry && matchesCloseness;
+  });
 
   return (
     <main className="flex-1 p-6 relative pb-24">
@@ -23,8 +32,8 @@ export default function Home() {
         <h1 className="text-2xl font-bold">Timeless Encounters</h1>
       </header>
 
-      {/* 検索バー */}
-      <div className="mb-6 sticky top-6 z-10">
+      {/* 検索バーとフィルター */}
+      <div className="mb-6 sticky top-6 z-10 flex flex-col gap-3">
         <div className="relative">
           <Input 
             placeholder="名前で検索..." 
@@ -33,6 +42,32 @@ export default function Home() {
             className="pl-10 shadow-sm"
           />
           <Icon name="search" size={20} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+        </div>
+        
+        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+          <select 
+            className="text-sm bg-white border border-black/10 rounded-full px-3 py-1.5 outline-none focus:border-primary shadow-sm min-w-max"
+            value={filterCountry}
+            onChange={(e) => setFilterCountry(e.target.value)}
+          >
+            <option value="">すべての国</option>
+            {uniqueCountries.map(code => (
+              <option key={code} value={code}>{code}</option>
+            ))}
+          </select>
+          
+          <select 
+            className="text-sm bg-white border border-black/10 rounded-full px-3 py-1.5 outline-none focus:border-primary shadow-sm min-w-max"
+            value={filterCloseness}
+            onChange={(e) => setFilterCloseness(e.target.value)}
+          >
+            <option value="">すべての親密度</option>
+            <option value="none">無</option>
+            <option value="level_1">★</option>
+            <option value="level_2">★★</option>
+            <option value="level_3">★★★</option>
+            <option value="special">特別</option>
+          </select>
         </div>
       </div>
 
@@ -47,8 +82,8 @@ export default function Home() {
         ) : (
           filteredPeople.map((person) => (
             <Link href={`/person/${person.id}`} key={person.id} className="block">
-              <Card className="flex items-center gap-4 cursor-pointer">
-                <div className="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0 text-xl overflow-hidden shadow-sm">
+              <Card className="flex items-center gap-3 cursor-pointer">
+                <div className="w-11 h-11 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0 text-lg overflow-hidden shadow-sm">
                   {person.avatar_url ? (
                     <img src={person.avatar_url} alt={person.name} className="w-full h-full object-cover" />
                   ) : (
@@ -57,25 +92,48 @@ export default function Home() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-baseline gap-2">
-                    <h2 className="text-lg font-bold truncate">{person.name}</h2>
+                    <h2 className="text-base font-bold truncate">{person.name}</h2>
                     {person.birth_year && (
                       <span className="text-xs text-gray-500 whitespace-nowrap">
                         {getAgeDifferenceString(person.birth_year)}
                       </span>
                     )}
                   </div>
-                  <div className="flex flex-wrap gap-2 mt-1">
+                  <div className="flex flex-wrap gap-1 mt-1">
                     {person.tags?.map(tag => (
-                      <span key={tag} className="text-xs bg-white text-foreground px-2 py-0.5 rounded-full shadow-sm">
+                      <span key={tag} className="text-[10px] bg-white text-foreground px-1.5 py-0.5 rounded-full shadow-sm">
                         #{tag}
                       </span>
                     ))}
                   </div>
                 </div>
-                <div className="flex flex-col items-end gap-2 text-primary">
-                  {person.closeness === 'special' && <Icon name="favorite" size={20} className="text-pink-400" />}
-                  {person.closeness === 'level_3' && <Icon name="stars" size={20} />}
-                  {person.closeness === 'level_2' && <Icon name="star" size={20} />}
+                <div className="flex flex-col items-end gap-1.5 justify-between h-full py-0.5">
+                  <div className="flex gap-0.5 text-yellow-400">
+                    {person.closeness === 'special' && (
+                      <div className="flex items-center gap-0.5 bg-pink-100 text-pink-600 px-1.5 py-0.5 rounded-full text-[9px] font-bold border border-pink-200 shadow-sm">
+                        <Icon name="favorite" size={12} className="animate-pulse" />
+                        特別
+                      </div>
+                    )}
+                    {person.closeness === 'level_3' && <><Icon name="star" size={14} /><Icon name="star" size={14} /><Icon name="star" size={14} /></>}
+                    {person.closeness === 'level_2' && <><Icon name="star" size={14} /><Icon name="star" size={14} /></>}
+                    {person.closeness === 'level_1' && <Icon name="star" size={14} />}
+                  </div>
+                  
+                  {person.contact_modes && person.contact_modes.length > 0 && (
+                    <div className="flex gap-1">
+                      {person.contact_modes.slice(0, 3).map(mode => (
+                        <div key={mode} className="w-4 h-4 rounded-full bg-primary/10 flex items-center justify-center text-[9px] font-bold text-primary" title={mode}>
+                          {mode.charAt(0)}
+                        </div>
+                      ))}
+                      {person.contact_modes.length > 3 && (
+                        <div className="w-4 h-4 rounded-full bg-gray-100 flex items-center justify-center text-[9px] font-bold text-gray-500">
+                          +
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </Card>
             </Link>

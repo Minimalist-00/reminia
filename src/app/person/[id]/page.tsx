@@ -57,9 +57,11 @@ export default function PersonDetailPage() {
           </Link>
           <span className="text-xl font-bold truncate">プロフィール</span>
         </div>
-        <Button variant="icon">
-          <Icon name="edit" />
-        </Button>
+        <Link href={`/person/${id}/edit`}>
+          <Button variant="icon" className="hover:bg-black/5 transition-colors">
+            <Icon name="edit" />
+          </Button>
+        </Link>
       </header>
 
       {/* プロフィールヘッダー */}
@@ -84,6 +86,20 @@ export default function PersonDetailPage() {
             </span>
           )}
         </div>
+
+        {person.closeness && person.closeness !== 'none' && (
+          <div className="flex items-center gap-0.5 text-yellow-400 mb-3 z-10">
+            {person.closeness === 'special' && (
+              <div className="flex items-center gap-1 bg-pink-100 text-pink-600 px-3 py-1 rounded-full text-xs font-bold border border-pink-200 shadow-sm animate-pulse">
+                <Icon name="favorite" size={16} />
+                特別な存在
+              </div>
+            )}
+            {person.closeness === 'level_3' && <><Icon name="star" size={24} /><Icon name="star" size={24} /><Icon name="star" size={24} /></>}
+            {person.closeness === 'level_2' && <><Icon name="star" size={24} /><Icon name="star" size={24} /></>}
+            {person.closeness === 'level_1' && <Icon name="star" size={24} />}
+          </div>
+        )}
         
         {person.tags && person.tags.length > 0 && (
           <div className="flex flex-wrap justify-center gap-2 mb-4 z-10">
@@ -94,17 +110,44 @@ export default function PersonDetailPage() {
             ))}
           </div>
         )}
+
+        <div className="flex flex-col gap-1 items-center mb-4 z-10 text-sm opacity-80">
+          {person.met_at && (
+            <div className="flex items-center gap-1">
+              <Icon name="calendar_month" size={16} />
+              <span>{person.met_at}に出会った</span>
+            </div>
+          )}
+          {person.gender && (
+            <div className="flex items-center gap-1">
+              <Icon name="person" size={16} />
+              <span>{person.gender === 'male' ? '男性' : person.gender === 'female' ? '女性' : 'その他'}</span>
+            </div>
+          )}
+        </div>
+
+        {person.contact_modes && person.contact_modes.length > 0 && (
+          <div className="flex flex-wrap justify-center gap-2 mb-4 z-10">
+            {person.contact_modes.map(mode => (
+              <span key={mode} className="text-xs bg-primary/10 text-primary font-bold px-2 py-1 rounded shadow-sm border border-primary/20">
+                {mode}
+              </span>
+            ))}
+          </div>
+        )}
         
-        {person.memo && <p className="text-sm opacity-80 z-10">{person.memo}</p>}
+        {person.memo && <p className="text-sm opacity-80 z-10 mt-2">{person.memo}</p>}
       </Card>
 
       {/* 思い出 (アルバム) */}
       <div>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-bold">特別な思い出</h2>
-          <Button variant="icon" className="bg-primary/20">
-            <Icon name="add" />
-          </Button>
+          <Link href={`/person/${id}/memory/add`}>
+            <Button variant="icon" className="bg-primary/20 hover:bg-primary/30 transition-colors">
+              <Icon name="add" />
+            </Button>
+          </Link>
         </div>
         
         <div className="grid grid-cols-3 gap-2">
@@ -123,10 +166,10 @@ export default function PersonDetailPage() {
               )}
             </div>
           ))}
-          {/* 追加用ダミー */}
-          <div className="aspect-square bg-black/5 rounded-xl flex items-center justify-center cursor-pointer hover:bg-black/10 transition-colors border-2 border-dashed border-black/10">
+          {/* 追加用リンク */}
+          <Link href={`/person/${id}/memory/add`} className="aspect-square bg-black/5 rounded-xl flex items-center justify-center cursor-pointer hover:bg-black/10 transition-colors border-2 border-dashed border-black/10">
             <Icon name="add" size={32} className="opacity-30" />
-          </div>
+          </Link>
         </div>
       </div>
 

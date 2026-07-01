@@ -69,7 +69,7 @@ async function run() {
       
       // メモから年齢差に関する行を削除
       const lines = person.memo.split('\n');
-      const newMemoLines = lines.filter(line => !line.includes('年齢差') && !line.includes('歳'));
+      const newMemoLines = lines.filter((line: string) => !line.includes('年齢差') && !line.includes('歳'));
       const newMemo = newMemoLines.join('\n').trim() || null;
       
       const updateData: any = { memo: newMemo };

@@ -1,0 +1,123 @@
+"use client";
+
+import React, { useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { mutate } from 'swr';
+import { Input } from '@/components/Input';
+import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
+import { Icon } from '@/components/Icon';
+import { supabase } from '@/utils/supabase/client';
+
+export default function AddMemoryPage() {
+  const params = useParams();
+  const router = useRouter();
+  const personId = typeof params.id === 'string' ? params.id : '';
+  
+  const [title, setTitle] = useState('');
+  const [happenedAt, setHappenedAt] = useState('');
+  const [location, setLocation] = useState('');
+  const [description, setDescription] = useState('');
+  const [imageUrlsStr, setImageUrlsStr] = useState(''); // Text input for MVP
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!personId) return;
+    
+    setIsSubmitting(true);
+    
+    const imageUrls = imageUrlsStr
+      .split(',')
+      .map(url => url.trim())
+      .filter(url => url.length > 0);
+
+    const { error } = await supabase
+      .from('memories')
+      .insert({
+        person_id: personId,
+        title: title.trim() || null,
+        happened_at: happenedAt || null,
+        location: location.trim() || null,
+        description: description.trim() || null,
+        image_urls: imageUrls.length > 0 ? imageUrls : null,
+      });
+
+    setIsSubmitting(false);
+
+    if (error) {
+      console.error('Error saving memory:', error);
+      alert('保存に失敗しました');
+      return;
+    }
+    
+    // キャッシュを破棄して再取得させる
+    mutate(`memories-${personId}`);
+    
+    // 保存後は人物詳細ページへ戻る
+    router.push(`/person/${personId}`);
+    router.refresh();
+  };
+
+  return (
+    <main className="flex-1 p-6 relative pb-24">
+      <header className="flex items-center gap-4 mb-8">
+        <Link href={`/person/${personId}`}>
+          <Button variant="icon">
+            <Icon name="arrow_back" />
+          </Button>
+        </Link>
+        <h1 className="text-2xl font-bold">特別な思い出を追加</h1>
+      </header>
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+        <Card>
+          <div className="flex flex-col gap-6">
+            <Input 
+              label="タイトル" 
+              placeholder="例: はじめてのご飯" 
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+
+            <Input 
+              label="いつ" 
+              type="date"
+              value={happenedAt}
+              onChange={(e) => setHappenedAt(e.target.value)}
+            />
+
+            <Input 
+              label="どこで" 
+              placeholder="例: 渋谷のカフェ" 
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+            />
+
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-bold ml-1">どんな思い出だったか</label>
+              <textarea 
+                className="input-field min-h-[100px] resize-none"
+                placeholder="自由に記述..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </div>
+            
+            <Input 
+              label="写真URL (複数ある場合はカンマ区切り)" 
+              placeholder="例: https://example.com/photo1.jpg, https://example.com/photo2.jpg" 
+              value={imageUrlsStr}
+              onChange={(e) => setImageUrlsStr(e.target.value)}
+            />
+          </div>
+        </Card>
+
+        <Button type="submit" className="w-full py-4 text-lg mt-4" disabled={isSubmitting}>
+          {isSubmitting ? '保存中...' : '保存する'}
+        </Button>
+      </form>
+    </main>
+  );
+}
