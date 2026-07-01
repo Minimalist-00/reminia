@@ -118,6 +118,33 @@ body {
   box-shadow: var(--shadow-sm);
 }
 
+.btn-danger {
+  background-color: rgba(248, 113, 113, 0.1);
+  color: #f87171;
+  border-radius: var(--radius-full);
+  padding: 12px 24px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition-smooth);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-danger:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  background-color: rgba(248, 113, 113, 0.2);
+}
+
+.btn-danger:active {
+  transform: translateY(1px);
+  box-shadow: var(--shadow-sm);
+}
+
 .btn-icon {
   background-color: transparent;
   color: var(--foreground);

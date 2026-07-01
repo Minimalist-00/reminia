@@ -1,7 +1,7 @@
 import React from 'react';
 
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'icon';
+  variant?: 'primary' | 'danger' | 'icon';
   children: React.ReactNode;
 };
 
@@ -11,7 +11,7 @@ export const Button: React.FC<ButtonProps> = ({
   children, 
   ...props 
 }) => {
-  const baseClass = variant === 'primary' ? 'btn-primary' : 'btn-icon';
+  const baseClass = variant === 'primary' ? 'btn-primary' : variant === 'danger' ? 'btn-danger' : 'btn-icon';
   return (
     <button className={`${baseClass} ${className}`} {...props}>
       {children}
