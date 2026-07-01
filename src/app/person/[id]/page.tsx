@@ -12,6 +12,7 @@ import { getAgeDifferenceString } from '@/utils/age';
 import { getFlagEmoji } from '@/utils/country';
 import { mutate } from 'swr';
 import { supabase } from '@/utils/supabase/client';
+import { showPrompt, showAlert } from '@/utils/alert';
 
 type Person = Database['public']['Tables']['people']['Row'];
 type Memory = Database['public']['Tables']['memories']['Row'];
@@ -35,7 +36,7 @@ export default function PersonDetailPage() {
 
   const handleAvatarClick = async () => {
     if (!person) return;
-    const newUrl = window.prompt('新しい画像URLを入力してください:', person.avatar_url || '');
+    const newUrl = await showPrompt('新しい画像URLを入力してください:', person.avatar_url || '');
     if (newUrl === null) return;
     
     const { error, data: updatedPerson } = await supabase
@@ -47,7 +48,7 @@ export default function PersonDetailPage() {
       
     if (error) {
       console.error('Error updating image:', error);
-      alert('画像の更新に失敗しました');
+      showAlert('エラー', '画像の更新に失敗しました', 'error');
       return;
     }
     
@@ -60,7 +61,7 @@ export default function PersonDetailPage() {
 
   const handleNameClick = async () => {
     if (!person) return;
-    const newName = window.prompt('名前を変更:', person.name || '');
+    const newName = await showPrompt('名前を変更:', person.name || '');
     if (newName === null) return;
     
     const { error, data: updatedPerson } = await supabase
@@ -72,7 +73,7 @@ export default function PersonDetailPage() {
       
     if (error) {
       console.error('Error updating name:', error);
-      alert('名前の更新に失敗しました');
+      showAlert('エラー', '名前の更新に失敗しました', 'error');
       return;
     }
     
@@ -85,7 +86,7 @@ export default function PersonDetailPage() {
 
   const handleMemoClick = async () => {
     if (!person) return;
-    const newMemo = window.prompt('メモを変更:', person.memo || '');
+    const newMemo = await showPrompt('メモを変更:', person.memo || '');
     if (newMemo === null) return;
     
     const { error, data: updatedPerson } = await supabase
@@ -97,7 +98,7 @@ export default function PersonDetailPage() {
       
     if (error) {
       console.error('Error updating memo:', error);
-      alert('メモの更新に失敗しました');
+      showAlert('エラー', 'メモの更新に失敗しました', 'error');
       return;
     }
     
@@ -142,7 +143,7 @@ export default function PersonDetailPage() {
       <Card className="mb-8 flex flex-col items-center text-center relative overflow-hidden">
         {/* 背景の装飾 */}
         <div className="absolute -top-10 -right-10 w-32 h-32 bg-primary/20 rounded-full blur-2xl"></div>
-        <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-blue-200/30 rounded-full blur-2xl"></div>
+        <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-primary/5 rounded-full blur-2xl"></div>
         
         <div 
           className="w-24 h-24 bg-primary/20 rounded-full flex items-center justify-center text-4xl mb-4 shadow-sm z-10 overflow-hidden cursor-pointer relative group"

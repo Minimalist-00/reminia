@@ -12,6 +12,7 @@ import { usePeople } from '@/hooks/usePeople';
 import { mutate } from 'swr';
 import { supabase } from '@/utils/supabase/client';
 import { compressAndUploadImage } from '@/utils/imageUpload';
+import { showAlert } from '@/utils/alert';
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -54,7 +55,7 @@ export default function Home() {
     // アップロード＆圧縮
     const publicUrl = await compressAndUploadImage(file);
     if (!publicUrl) {
-      alert('画像のアップロードに失敗しました');
+      showAlert('エラー', '画像のアップロードに失敗しました', 'error');
       setUploadingPersonId(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
@@ -69,7 +70,7 @@ export default function Home() {
       
     if (error) {
       console.error('Error updating image:', error);
-      alert('画像の更新に失敗しました');
+      showAlert('エラー', '画像の更新に失敗しました', 'error');
     } else {
       mutate(`person-${uploadingPersonId}`, updatedPerson);
       mutate('people', (currentPeople: any) => {

@@ -9,6 +9,7 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
 import { supabase } from '@/utils/supabase/client';
+import { showAlert } from '@/utils/alert';
 
 export default function AddMemoryPage() {
   const params = useParams();
@@ -48,7 +49,7 @@ export default function AddMemoryPage() {
 
     if (error) {
       console.error('Error saving memory:', error);
-      alert('保存に失敗しました');
+      showAlert('エラー', '保存に失敗しました', 'error');
       return;
     }
     

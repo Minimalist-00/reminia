@@ -12,6 +12,7 @@ import { supabase } from '@/utils/supabase/client';
 import { Database } from '@/types/database.types';
 import { parseAgeInfo } from '@/app/actions/parseAge';
 import { compressAndUploadImage } from '@/utils/imageUpload';
+import { showAlert } from '@/utils/alert';
 
 type ClosenessLevel = Database['public']['Enums']['closeness_level'];
 
@@ -44,7 +45,7 @@ export default function AddPersonPage() {
     if (publicUrl) {
       setAvatarUrl(publicUrl);
     } else {
-      alert('画像のアップロードに失敗しました');
+      showAlert('エラー', '画像のアップロードに失敗しました', 'error');
     }
     setIsUploadingImage(false);
     
@@ -104,7 +105,7 @@ export default function AddPersonPage() {
 
     if (error) {
       console.error('Error saving person:', error);
-      alert('保存に失敗しました');
+      showAlert('エラー', '保存に失敗しました', 'error');
       return;
     }
     

@@ -13,6 +13,7 @@ import { Database } from '@/types/database.types';
 import { parseAgeInfo } from '@/app/actions/parseAge';
 import { usePerson } from '@/hooks/usePerson';
 import { compressAndUploadImage } from '@/utils/imageUpload';
+import { showAlert, showConfirm } from '@/utils/alert';
 
 type ClosenessLevel = Database['public']['Enums']['closeness_level'];
 
@@ -50,7 +51,7 @@ export default function EditPersonPage() {
     if (publicUrl) {
       setAvatarUrl(publicUrl);
     } else {
-      alert('画像のアップロードに失敗しました');
+      showAlert('エラー', '画像のアップロードに失敗しました', 'error');
     }
     setIsUploadingImage(false);
     
@@ -127,7 +128,7 @@ export default function EditPersonPage() {
 
     if (error) {
       console.error('Error updating person:', error);
-      alert('更新に失敗しました');
+      showAlert('エラー', '更新に失敗しました', 'error');
       return;
     }
     
@@ -142,7 +143,8 @@ export default function EditPersonPage() {
   };
 
   const handleDelete = async () => {
-    if (!confirm('本当に削除しますか？この操作は取り消せません。')) return;
+    const isConfirmed = await showConfirm('確認', '本当に削除しますか？この操作は取り消せません。');
+    if (!isConfirmed) return;
     
     setIsDeleting(true);
     
@@ -154,7 +156,7 @@ export default function EditPersonPage() {
     
     if (error) {
       console.error('Error deleting person:', error);
-      alert('削除に失敗しました');
+      showAlert('エラー', '削除に失敗しました', 'error');
       return;
     }
     
