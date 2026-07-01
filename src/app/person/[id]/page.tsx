@@ -72,14 +72,14 @@ export default function PersonDetailPage() {
         
         <div className="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center text-4xl mb-4 shadow-sm z-10 overflow-hidden">
           {person.avatar_url ? (
-            <img src={person.avatar_url} alt={person.name} className="w-full h-full object-cover" />
+            <img src={person.avatar_url} alt={person.name || 'unknown'} className="w-full h-full object-cover" />
           ) : (
             <span>{person.country_code === 'JP' ? '🇯🇵' : person.country_code === 'US' ? '🇺🇸' : '🌍'}</span>
           )}
         </div>
         
         <div className="flex items-baseline gap-2 mb-2 z-10">
-          <h1 className="text-2xl font-bold">{person.name}</h1>
+          <h1 className="text-2xl font-bold">{person.name || 'unknown'}</h1>
           {person.birth_year && (
             <span className="text-sm text-foreground/70">
               {getAgeDifferenceString(person.birth_year)}

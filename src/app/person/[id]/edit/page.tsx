@@ -74,7 +74,7 @@ export default function EditPersonPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !id) return;
+    if (!id) return;
     
     setIsSubmitting(true);
     
@@ -156,11 +156,10 @@ export default function EditPersonPage() {
         <Card>
           <div className="flex flex-col gap-6">
             <Input 
-              label="名前 (必須)" 
+              label="名前" 
               placeholder="例: Alice Smith" 
               value={name}
               onChange={(e) => setName(e.target.value)}
-              required
             />
             
             <Input 
@@ -280,7 +279,7 @@ export default function EditPersonPage() {
         </Card>
 
         <div className="flex flex-col gap-3 mt-4">
-          <Button type="submit" className="w-full py-4 text-lg" disabled={isSubmitting || !name.trim()}>
+          <Button type="submit" className="w-full py-4 text-lg" disabled={isSubmitting}>
             {isSubmitting ? '保存中...' : '更新する'}
           </Button>
           

@@ -53,7 +53,6 @@ export default function AddPersonPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
     
     setIsSubmitting(true);
     
@@ -109,11 +108,10 @@ export default function AddPersonPage() {
         <Card>
           <div className="flex flex-col gap-6">
             <Input 
-              label="名前 (必須)" 
+              label="名前" 
               placeholder="例: Alice Smith" 
               value={name}
               onChange={(e) => setName(e.target.value)}
-              required
             />
             
             <Input 
@@ -232,7 +230,7 @@ export default function AddPersonPage() {
           </div>
         </Card>
 
-        <Button type="submit" className="w-full py-4 text-lg mt-4" disabled={isSubmitting || !name.trim()}>
+        <Button type="submit" className="w-full py-4 text-lg mt-4" disabled={isSubmitting}>
           {isSubmitting ? '保存中...' : '保存する'}
         </Button>
       </form>

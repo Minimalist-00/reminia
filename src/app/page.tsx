@@ -20,7 +20,8 @@ export default function Home() {
   const uniqueCountries = Array.from(new Set(people.map(p => p.country_code).filter(Boolean))) as string[];
   
   const filteredPeople = people.filter(person => {
-    const matchesName = person.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const displayableName = person.name || 'unknown';
+    const matchesName = displayableName.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCountry = filterCountry ? person.country_code === filterCountry : true;
     const matchesCloseness = filterCloseness ? person.closeness === filterCloseness : true;
     return matchesName && matchesCountry && matchesCloseness;
@@ -80,19 +81,21 @@ export default function Home() {
             {searchQuery ? '見つかりませんでした' : 'まだ誰も登録されていません'}
           </div>
         ) : (
-          filteredPeople.map((person) => (
+          filteredPeople.map((person) => {
+            const displayableName = person.name || 'unknown';
+            return (
             <Link href={`/person/${person.id}`} key={person.id} className="block">
               <Card className="flex items-center gap-3 cursor-pointer">
                 <div className="w-11 h-11 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0 text-lg overflow-hidden shadow-sm">
                   {person.avatar_url ? (
-                    <img src={person.avatar_url} alt={person.name} className="w-full h-full object-cover" />
+                    <img src={person.avatar_url} alt={displayableName} className="w-full h-full object-cover" />
                   ) : (
                     <span>{person.country_code === 'JP' ? '🇯🇵' : person.country_code === 'US' ? '🇺🇸' : '🌍'}</span>
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-baseline gap-2">
-                    <h2 className="text-base font-bold truncate">{person.name}</h2>
+                    <h2 className="text-base font-bold truncate">{displayableName}</h2>
                     {person.birth_year && (
                       <span className="text-xs text-gray-500 whitespace-nowrap">
                         {getAgeDifferenceString(person.birth_year)}
@@ -137,7 +140,8 @@ export default function Home() {
                 </div>
               </Card>
             </Link>
-          ))
+          );
+        })
         )}
       </div>
 
