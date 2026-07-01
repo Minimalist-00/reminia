@@ -9,6 +9,8 @@ import { Icon } from '@/components/Icon';
 import { getAgeDifferenceString } from '@/utils/age';
 import { getFlagEmoji } from '@/utils/country';
 import { usePeople } from '@/hooks/usePeople';
+import { mutate } from 'swr';
+import { supabase } from '@/utils/supabase/client';
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -29,6 +31,27 @@ export default function Home() {
     const matchesTag = filterTag ? person.tags?.includes(filterTag) : true;
     return matchesName && matchesCountry && matchesCloseness && matchesTag;
   });
+
+  const handleAvatarClick = async (e: React.MouseEvent, personId: string, currentUrl: string | null) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const newUrl = window.prompt('新しい画像URLを入力してください:', currentUrl || '');
+    if (newUrl === null) return;
+    
+    const { error } = await supabase
+      .from('people')
+      .update({ avatar_url: newUrl.trim() || null })
+      .eq('id', personId);
+      
+    if (error) {
+      console.error('Error updating image:', error);
+      alert('画像の更新に失敗しました');
+      return;
+    }
+    
+    mutate('people');
+  };
 
   return (
     <main className="flex-1 p-6 relative pb-24">
@@ -105,15 +128,22 @@ export default function Home() {
             return (
             <Link href={`/person/${person.id}`} key={person.id} className="block">
               <Card className="flex items-center gap-3 cursor-pointer">
-                <div className="w-11 h-11 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0 text-lg overflow-hidden shadow-sm">
+                <div 
+                  className="w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0 text-base overflow-hidden shadow-sm relative group"
+                  onClick={(e) => handleAvatarClick(e, person.id, person.avatar_url)}
+                >
                   {person.avatar_url ? (
                     <img src={person.avatar_url} alt={displayableName} className="w-full h-full object-cover" />
                   ) : (
-                    <span>{getFlagEmoji(person.country_code)}</span>
+                    <Icon name="mood" size={24} className="opacity-70" />
                   )}
+                  <div className="absolute inset-0 bg-black/40 hidden group-hover:flex items-center justify-center rounded-full transition-opacity">
+                    <Icon name="edit" size={18} className="text-white opacity-90" />
+                  </div>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-baseline gap-2">
+                  <div className="flex items-baseline gap-1.5">
+                    {person.country_code && <span className="text-sm" title={person.country_code}>{getFlagEmoji(person.country_code)}</span>}
                     <h2 className="text-base font-bold truncate">{displayableName}</h2>
                     {person.birth_year && (
                       <span className="text-xs text-gray-500 whitespace-nowrap">
@@ -172,8 +202,8 @@ export default function Home() {
       </div>
 
       {/* 追加ボタン (FAB) */}
-      <div className="fixed bottom-8 right-8 z-20">
-        <Link href="/person/add">
+      <div className="fixed bottom-8 left-0 right-0 mx-auto max-w-md z-20 pointer-events-none px-6 flex justify-end">
+        <Link href="/person/add" className="pointer-events-auto">
           <Button variant="primary" className="w-14 h-14 !p-0 !rounded-full shadow-lg">
             <Icon name="add" size={28} />
           </Button>

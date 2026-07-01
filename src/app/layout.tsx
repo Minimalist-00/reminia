@@ -27,8 +27,10 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-screen flex flex-col mx-auto max-w-2xl bg-[var(--background)]">
-        {children}
+      <body className="min-h-screen bg-gray-100 dark:bg-neutral-900 text-[var(--foreground)]">
+        <div className="mx-auto max-w-md min-h-screen flex flex-col bg-[var(--background)] shadow-xl relative overflow-x-hidden">
+          {children}
+        </div>
       </body>
     </html>
   );

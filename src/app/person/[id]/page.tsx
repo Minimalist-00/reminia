@@ -10,6 +10,8 @@ import { usePerson, useMemories } from '@/hooks/usePerson';
 import { Database } from '@/types/database.types';
 import { getAgeDifferenceString } from '@/utils/age';
 import { getFlagEmoji } from '@/utils/country';
+import { mutate } from 'swr';
+import { supabase } from '@/utils/supabase/client';
 
 type Person = Database['public']['Tables']['people']['Row'];
 type Memory = Database['public']['Tables']['memories']['Row'];
@@ -30,6 +32,26 @@ export default function PersonDetailPage() {
       router.push('/');
     }
   }, [personError, router]);
+
+  const handleAvatarClick = async () => {
+    if (!person) return;
+    const newUrl = window.prompt('新しい画像URLを入力してください:', person.avatar_url || '');
+    if (newUrl === null) return;
+    
+    const { error } = await supabase
+      .from('people')
+      .update({ avatar_url: newUrl.trim() || null })
+      .eq('id', id);
+      
+    if (error) {
+      console.error('Error updating image:', error);
+      alert('画像の更新に失敗しました');
+      return;
+    }
+    
+    mutate(`person-${id}`);
+    mutate('people');
+  };
 
   if (loading) {
     return (
@@ -71,16 +93,25 @@ export default function PersonDetailPage() {
         <div className="absolute -top-10 -right-10 w-32 h-32 bg-primary/20 rounded-full blur-2xl"></div>
         <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-blue-200/30 rounded-full blur-2xl"></div>
         
-        <div className="w-24 h-24 bg-primary/20 rounded-full flex items-center justify-center text-4xl mb-4 shadow-sm z-10 overflow-hidden">
+        <div 
+          className="w-24 h-24 bg-primary/20 rounded-full flex items-center justify-center text-4xl mb-4 shadow-sm z-10 overflow-hidden cursor-pointer relative group"
+          onClick={handleAvatarClick}
+        >
           {person.avatar_url ? (
-            <img src={person.avatar_url} alt={person.name || 'unknown'} className="w-full h-full object-cover" />
+            <img src={person.avatar_url} alt={person.name || 'unknown'} className="w-full h-full object-cover group-hover:opacity-50 transition-opacity" />
           ) : (
-            <span>{getFlagEmoji(person.country_code)}</span>
+            <Icon name="mood" size={48} className="opacity-70 group-hover:opacity-40 transition-opacity" />
           )}
+          <div className="absolute inset-0 bg-black/40 hidden group-hover:flex items-center justify-center rounded-full transition-opacity">
+            <Icon name="edit" size={32} className="text-white opacity-90" />
+          </div>
         </div>
         
         <div className="flex items-baseline gap-2 mb-2 z-10">
-          <h1 className="text-2xl font-bold">{person.name || 'unknown'}</h1>
+          <h1 className="text-2xl font-bold flex items-center gap-2">
+            {person.country_code && <span className="text-xl" title={person.country_code}>{getFlagEmoji(person.country_code)}</span>}
+            <span>{person.name || 'unknown'}</span>
+          </h1>
           {person.birth_year && (
             <span className="text-sm text-foreground/70">
               {getAgeDifferenceString(person.birth_year)}
@@ -176,7 +207,7 @@ export default function PersonDetailPage() {
 
       {/* 思い出詳細ポップアップ */}
       {selectedMemory && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-background/80 backdrop-blur-sm" onClick={() => setSelectedMemory(null)}>
+        <div className="fixed inset-y-0 left-0 right-0 mx-auto max-w-md z-50 flex items-center justify-center p-6 bg-background/80 backdrop-blur-sm" onClick={() => setSelectedMemory(null)}>
           <Card className="w-full max-w-sm overflow-hidden p-0" onClick={e => e.stopPropagation()}>
             {selectedMemory.image_urls && selectedMemory.image_urls.length > 0 ? (
               <img src={selectedMemory.image_urls[0]} alt={selectedMemory.title || ''} className="w-full h-64 object-cover" />
