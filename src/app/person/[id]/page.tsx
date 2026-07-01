@@ -121,7 +121,10 @@ export default function PersonDetailPage() {
     }
 
     setSelectedMemory(null);
-    mutateMemories();
+    mutateMemories((currentMemories: any) => {
+      if (!Array.isArray(currentMemories)) return currentMemories;
+      return currentMemories.filter((m: any) => m.id !== memoryId);
+    });
   };
 
   if (loading) {
@@ -320,14 +323,25 @@ export default function PersonDetailPage() {
               {selectedMemory.description && <p className="text-sm">{selectedMemory.description}</p>}
             </div>
             <div className="p-4 border-t border-foreground/5 flex justify-between items-center">
-              <Button 
-                variant="icon" 
-                className="text-red-500 hover:bg-red-500/10 transition-colors"
-                onClick={() => handleDeleteMemory(selectedMemory.id)}
-                title="思い出を削除"
-              >
-                <Icon name="delete" />
-              </Button>
+              <div className="flex gap-2">
+                <Link href={`/person/${id}/memory/${selectedMemory.id}/edit`}>
+                  <Button 
+                    variant="icon" 
+                    className="text-foreground hover:bg-foreground/10 transition-colors"
+                    title="思い出を編集"
+                  >
+                    <Icon name="edit" />
+                  </Button>
+                </Link>
+                <Button 
+                  variant="icon" 
+                  className="text-red-500 hover:bg-red-500/10 transition-colors"
+                  onClick={() => handleDeleteMemory(selectedMemory.id)}
+                  title="思い出を削除"
+                >
+                  <Icon name="delete" />
+                </Button>
+              </div>
               <Button variant="primary" onClick={() => setSelectedMemory(null)}>閉じる</Button>
             </div>
           </Card>

@@ -34,7 +34,7 @@ export default function AddMemoryPage() {
       .map(url => url.trim())
       .filter(url => url.length > 0);
 
-    const { error } = await supabase
+    const { error, data: newMemory } = await supabase
       .from('memories')
       .insert({
         person_id: personId,
@@ -43,7 +43,9 @@ export default function AddMemoryPage() {
         location: location.trim() || null,
         description: description.trim() || null,
         image_urls: imageUrls.length > 0 ? imageUrls : null,
-      });
+      })
+      .select()
+      .single();
 
     setIsSubmitting(false);
 
@@ -53,12 +55,19 @@ export default function AddMemoryPage() {
       return;
     }
     
-    // キャッシュを破棄して再取得させる
-    mutate(`memories-${personId}`);
+    // キャッシュを即座に更新し、日付の降順でソートする
+    mutate(`memories-${personId}`, (currentMemories: any) => {
+      if (!Array.isArray(currentMemories)) return [newMemory];
+      const newMemories = [newMemory, ...currentMemories];
+      return newMemories.sort((a, b) => {
+        const dateA = a.happened_at ? new Date(a.happened_at).getTime() : 0;
+        const dateB = b.happened_at ? new Date(b.happened_at).getTime() : 0;
+        return dateB - dateA;
+      });
+    });
     
     // 保存後は人物詳細ページへ戻る
     router.push(`/person/${personId}`);
-    router.refresh();
   };
 
   return (
