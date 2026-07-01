@@ -226,14 +226,7 @@ export default function EditPersonPage() {
                     <img src={avatarUrl} alt="Preview" className="w-full h-full object-cover" />
                   </div>
                 )}
-                <div className="flex items-center gap-2">
-                  <div className="flex-1">
-                    <Input 
-                      placeholder="画像のURLを入力、または右のボタンからアップロード..." 
-                      value={avatarUrl}
-                      onChange={(e) => setAvatarUrl(e.target.value)}
-                    />
-                  </div>
+                <div className="flex justify-center">
                   <input 
                     type="file" 
                     ref={fileInputRef} 
@@ -245,10 +238,10 @@ export default function EditPersonPage() {
                     type="button" 
                     onClick={() => fileInputRef.current?.click()} 
                     variant="icon" 
-                    className="bg-primary/20 text-primary hover:bg-primary/30 shadow-sm shrink-0 px-3 whitespace-nowrap h-[42px] rounded-full"
+                    className="bg-primary/20 text-primary hover:bg-primary/30 shadow-sm px-6 h-[42px] rounded-full w-full"
                     disabled={isUploadingImage}
                   >
-                    {isUploadingImage ? <Icon name="sync" className="animate-spin" /> : <><Icon name="upload" className="mr-1" />画像</>}
+                    {isUploadingImage ? <Icon name="sync" className="animate-spin" /> : <><Icon name="upload" className="mr-2" />画像をアップロード</>}
                   </Button>
                 </div>
               </div>

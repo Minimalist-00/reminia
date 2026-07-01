@@ -26,6 +26,21 @@ export default function PersonDetailPage() {
   const { memories, isLoading: loadingMemories, mutate: mutateMemories } = useMemories(id);
   const loading = loadingPerson || loadingMemories;
   const [selectedMemory, setSelectedMemory] = useState<Memory | null>(null);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+  const handleNextImage = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (selectedMemory?.image_urls) {
+      setCurrentImageIndex((prev) => (prev + 1) % selectedMemory.image_urls!.length);
+    }
+  };
+
+  const handlePrevImage = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (selectedMemory?.image_urls) {
+      setCurrentImageIndex((prev) => (prev - 1 + selectedMemory.image_urls!.length) % selectedMemory.image_urls!.length);
+    }
+  };
 
   useEffect(() => {
     if (personError) {
@@ -279,7 +294,10 @@ export default function PersonDetailPage() {
             <div 
               key={memory.id} 
               className="aspect-square bg-foreground/5 rounded-xl overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-shadow relative"
-              onClick={() => setSelectedMemory(memory)}
+              onClick={() => {
+                setSelectedMemory(memory);
+                setCurrentImageIndex(0);
+              }}
             >
               {memory.image_urls && memory.image_urls.length > 0 ? (
                 <img src={memory.image_urls[0]} alt={memory.title || '思い出'} className="w-full h-full object-cover" />
@@ -308,7 +326,35 @@ export default function PersonDetailPage() {
         <div className="fixed inset-y-0 left-0 right-0 mx-auto max-w-md z-50 flex items-center justify-center p-6 bg-background/80 backdrop-blur-sm" onClick={() => setSelectedMemory(null)}>
           <Card className="w-full max-w-sm overflow-hidden p-0" onClick={e => e.stopPropagation()}>
             {selectedMemory.image_urls && selectedMemory.image_urls.length > 0 ? (
-              <img src={selectedMemory.image_urls[0]} alt={selectedMemory.title || ''} className="w-full h-64 object-cover" />
+              <div className="relative w-full h-64 group">
+                <img src={selectedMemory.image_urls[currentImageIndex]} alt={selectedMemory.title || ''} className="w-full h-full object-cover transition-opacity duration-300" />
+                
+                {selectedMemory.image_urls.length > 1 && (
+                  <>
+                    <button 
+                      onClick={handlePrevImage} 
+                      className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-all shadow-sm"
+                    >
+                      <Icon name="chevron_left" />
+                    </button>
+                    <button 
+                      onClick={handleNextImage} 
+                      className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-all shadow-sm"
+                    >
+                      <Icon name="chevron_right" />
+                    </button>
+                    
+                    <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5">
+                      {selectedMemory.image_urls.map((_, idx) => (
+                        <div 
+                          key={idx} 
+                          className={`w-2 h-2 rounded-full transition-colors shadow-sm ${idx === currentImageIndex ? 'bg-white' : 'bg-white/50'}`}
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
             ) : (
               <div className="w-full h-64 flex items-center justify-center bg-foreground/5">
                 <Icon name="photo" size={48} className="opacity-20" />

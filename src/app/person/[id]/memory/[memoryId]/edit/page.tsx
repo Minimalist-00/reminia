@@ -10,6 +10,7 @@ import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
 import { supabase } from '@/utils/supabase/client';
 import { showAlert } from '@/utils/alert';
+import { compressAndUploadImage } from '@/utils/imageUpload';
 
 export default function EditMemoryPage() {
   const params = useParams();
@@ -21,9 +22,44 @@ export default function EditMemoryPage() {
   const [happenedAt, setHappenedAt] = useState('');
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
-  const [imageUrlsStr, setImageUrlsStr] = useState('');
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    
+    const availableSlots = 5 - imageUrls.length;
+    const filesToUpload = files.slice(0, availableSlots);
+    
+    if (files.length > availableSlots) {
+      showAlert('制限', `画像は最大5枚までです。${filesToUpload.length}枚のみアップロードします。`, 'warning');
+    }
+    
+    setIsUploadingImage(true);
+    
+    const newUrls: string[] = [];
+    for (const file of filesToUpload) {
+      const publicUrl = await compressAndUploadImage(file);
+      if (publicUrl) {
+        newUrls.push(publicUrl);
+      } else {
+        showAlert('エラー', '一部の画像のアップロードに失敗しました', 'error');
+      }
+    }
+    
+    if (newUrls.length > 0) {
+      setImageUrls(prev => [...prev, ...newUrls]);
+    }
+    
+    setIsUploadingImage(false);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
 
   useEffect(() => {
     const fetchMemory = async () => {
@@ -46,7 +82,7 @@ export default function EditMemoryPage() {
       setHappenedAt(data.happened_at || '');
       setLocation(data.location || '');
       setDescription(data.description || '');
-      setImageUrlsStr((data.image_urls || []).join(', '));
+      setImageUrls(data.image_urls || []);
       setIsLoading(false);
     };
     
@@ -59,11 +95,7 @@ export default function EditMemoryPage() {
     
     setIsSubmitting(true);
     
-    const imageUrls = imageUrlsStr
-      .split(',')
-      .map(url => url.trim())
-      .filter(url => url.length > 0);
-
+    setIsSubmitting(true);
     const { error, data: updatedMemory } = await supabase
       .from('memories')
       .update({
@@ -149,12 +181,46 @@ export default function EditMemoryPage() {
               />
             </div>
             
-            <Input 
-              label="写真URL (複数ある場合はカンマ区切り)" 
-              placeholder="例: https://example.com/photo1.jpg, https://example.com/photo2.jpg" 
-              value={imageUrlsStr}
-              onChange={(e) => setImageUrlsStr(e.target.value)}
-            />
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-bold ml-1">思い出の画像 (最大5枚)</label>
+              
+              <div className="flex flex-wrap gap-2">
+                {imageUrls.map((url, i) => (
+                  <div key={i} className="relative w-20 h-20 bg-gray-100 rounded-lg overflow-hidden shadow-sm">
+                    <img src={url} alt="Memory" className="w-full h-full object-cover" />
+                    <button 
+                      type="button" 
+                      onClick={() => setImageUrls(imageUrls.filter((_, index) => index !== i))} 
+                      className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-1 hover:bg-black/70 transition-colors"
+                    >
+                      <Icon name="close" size={14} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              {imageUrls.length < 5 && (
+                <div className="flex justify-center mt-2">
+                  <input 
+                    type="file" 
+                    ref={fileInputRef} 
+                    onChange={handleFileChange} 
+                    accept="image/*" 
+                    multiple
+                    className="hidden" 
+                  />
+                  <Button 
+                    type="button" 
+                    onClick={() => fileInputRef.current?.click()} 
+                    variant="icon" 
+                    className="bg-primary/20 text-primary hover:bg-primary/30 shadow-sm px-6 h-[42px] rounded-full w-full"
+                    disabled={isUploadingImage}
+                  >
+                    {isUploadingImage ? <Icon name="sync" className="animate-spin" /> : <><Icon name="upload" className="mr-2" />画像をアップロード ({imageUrls.length}/5)</>}
+                  </Button>
+                </div>
+              )}
+            </div>
           </div>
         </Card>
 

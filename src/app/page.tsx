@@ -61,6 +61,53 @@ export default function Home() {
   // unique countries for the filter dropdown
   const uniqueCountries = Array.from(new Set(people.map(p => p.country_code).filter(Boolean))) as string[];
   
+  const sortLabels: Record<string, string> = {
+    'created_at_desc': '追加順 (新)',
+    'created_at_asc': '追加順 (古)',
+    'met_at_desc': '出会った順 (新)',
+    'met_at_asc': '出会った順 (古)',
+    'closeness_desc': '親密度 (高)',
+    'closeness_asc': '親密度 (低)',
+  };
+
+  const closenessLabels: Record<string, string> = {
+    'none': '無',
+    'level_1': '★以上',
+    'level_2': '★★以上',
+    'level_3': '★★★以上',
+    'special': '特別'
+  };
+
+  const activeFilters = [];
+  if (sortBy !== 'created_at_desc') {
+    activeFilters.push({
+      id: 'sort',
+      label: `並び替え: ${sortLabels[sortBy]}`,
+      onClear: () => setSortBy('created_at_desc')
+    });
+  }
+  if (filterCountry) {
+    activeFilters.push({
+      id: 'country',
+      label: `国: ${filterCountry}`,
+      onClear: () => setFilterCountry('')
+    });
+  }
+  if (filterCloseness) {
+    activeFilters.push({
+      id: 'closeness',
+      label: `親密度: ${closenessLabels[filterCloseness]}`,
+      onClear: () => setFilterCloseness('')
+    });
+  }
+  if (filterTag) {
+    activeFilters.push({
+      id: 'tag',
+      label: `タグ: #${filterTag}`,
+      onClear: () => setFilterTag('')
+    });
+  }
+
   const filteredPeople = people.filter(person => {
     const displayableName = person.name || 'unknown';
     const matchesName = displayableName.toLowerCase().includes(searchQuery.toLowerCase());
@@ -252,19 +299,21 @@ export default function Home() {
           </select>
         </div>
 
-        {filterTag && (
-          <div className="flex items-center gap-2 mt-1">
-            <span className="text-sm font-bold opacity-70">タグ絞り込み:</span>
-            <div className="flex items-center gap-1 bg-primary/20 text-foreground px-3 py-1.5 rounded-full text-sm font-bold border border-primary/30 shadow-sm">
-              <span>#{filterTag}</span>
-              <button 
-                onClick={() => setFilterTag('')}
-                className="ml-1 hover:bg-foreground/10 rounded-full p-0.5 flex items-center justify-center transition-colors cursor-pointer"
-                aria-label="絞り込み解除"
-              >
-                <Icon name="close" size={16} />
-              </button>
-            </div>
+        {activeFilters.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 mt-1">
+            <span className="text-sm font-bold opacity-70">適用中:</span>
+            {activeFilters.map(filter => (
+              <div key={filter.id} className="flex items-center gap-1 bg-primary/20 text-foreground px-3 py-1.5 rounded-full text-sm font-bold border border-primary/30 shadow-sm">
+                <span>{filter.label}</span>
+                <button 
+                  onClick={filter.onClear}
+                  className="ml-1 hover:bg-foreground/10 rounded-full p-0.5 flex items-center justify-center transition-colors cursor-pointer"
+                  aria-label="条件解除"
+                >
+                  <Icon name="close" size={16} />
+                </button>
+              </div>
+            ))}
           </div>
         )}
       </div>
