@@ -1,65 +1,117 @@
-import Image from "next/image";
+"use client";
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { Card } from '@/components/Card';
+import { Input } from '@/components/Input';
+import { Button } from '@/components/Button';
+import { Icon } from '@/components/Icon';
+import { Database } from '@/types/database.types';
+
+type Person = Database['public']['Tables']['people']['Row'];
+
+// モックデータ
+const mockPeople: Person[] = [
+  {
+    id: '1',
+    user_id: null,
+    name: 'Alice Smith',
+    avatar_url: null,
+    tags: ['university', 'design'],
+    met_at: '2022-04-01',
+    country_code: 'US',
+    contact_modes: ['instagram', 'line'],
+    birth_year: 1995,
+    gender: 'female',
+    memo: 'Met at the design conference.',
+    closeness: 'level_2',
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: '2',
+    user_id: null,
+    name: '田中 太郎',
+    avatar_url: null,
+    tags: ['startup', 'engineer'],
+    met_at: '2023-11-15',
+    country_code: 'JP',
+    contact_modes: ['slack', 'line'],
+    birth_year: 1990,
+    gender: 'male',
+    memo: 'ハッカソンで一緒だった。',
+    closeness: 'special',
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  }
+];
 
 export default function Home() {
+  const [searchQuery, setSearchQuery] = useState('');
+  
+  const filteredPeople = mockPeople.filter(person => 
+    person.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="flex-1 p-6 relative pb-24">
+      <header className="flex items-center justify-between mb-8">
+        <h1 className="text-2xl font-bold">Timeless Encounters</h1>
+      </header>
+
+      {/* 検索バー */}
+      <div className="mb-6 sticky top-6 z-10">
+        <div className="relative">
+          <Input 
+            placeholder="名前で検索..." 
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10 shadow-sm"
+          />
+          <Icon name="search" size={20} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      </div>
+
+      {/* 人物一覧 */}
+      <div className="flex flex-col gap-4">
+        {filteredPeople.map((person) => (
+          <Link href={`/person/${person.id}`} key={person.id} className="block">
+            <Card className="flex items-center gap-4 cursor-pointer">
+              <div className="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0 text-xl overflow-hidden shadow-sm">
+                {person.avatar_url ? (
+                  <img src={person.avatar_url} alt={person.name} className="w-full h-full object-cover" />
+                ) : (
+                  <span>{person.country_code === 'JP' ? '🇯🇵' : person.country_code === 'US' ? '🇺🇸' : '🌍'}</span>
+                )}
+              </div>
+              <div className="flex-1 min-w-0">
+                <h2 className="text-lg font-bold truncate">{person.name}</h2>
+                <div className="flex flex-wrap gap-2 mt-1">
+                  {person.tags?.map(tag => (
+                    <span key={tag} className="text-xs bg-white text-foreground px-2 py-0.5 rounded-full shadow-sm">
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div className="flex flex-col items-end gap-2 text-primary">
+                {person.closeness === 'special' && <Icon name="favorite" size={20} className="text-pink-400" />}
+                {person.closeness === 'level_3' && <Icon name="stars" size={20} />}
+                {person.closeness === 'level_2' && <Icon name="star" size={20} />}
+              </div>
+            </Card>
+          </Link>
+        ))}
+      </div>
+
+      {/* 追加ボタン (FAB) */}
+      <div className="fixed bottom-8 right-8 z-20">
+        <Link href="/person/add">
+          <Button variant="primary" className="w-14 h-14 !p-0 !rounded-full shadow-lg">
+            <Icon name="add" size={28} />
+          </Button>
+        </Link>
+      </div>
+    </main>
   );
 }
