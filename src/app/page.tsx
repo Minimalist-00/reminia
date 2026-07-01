@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Card } from '@/components/Card';
 import { Input } from '@/components/Input';
@@ -21,6 +21,32 @@ export default function Home() {
   const [filterCloseness, setFilterCloseness] = useState<string>('');
   const [filterTag, setFilterTag] = useState<string>('');
   
+  const [isRestored, setIsRestored] = useState(false);
+
+  // マウント時にセッションストレージから復元
+  useEffect(() => {
+    const savedSearchQuery = sessionStorage.getItem('timeless_searchQuery');
+    const savedFilterCountry = sessionStorage.getItem('timeless_filterCountry');
+    const savedFilterCloseness = sessionStorage.getItem('timeless_filterCloseness');
+    const savedFilterTag = sessionStorage.getItem('timeless_filterTag');
+
+    if (savedSearchQuery) setSearchQuery(savedSearchQuery);
+    if (savedFilterCountry) setFilterCountry(savedFilterCountry);
+    if (savedFilterCloseness) setFilterCloseness(savedFilterCloseness);
+    if (savedFilterTag) setFilterTag(savedFilterTag);
+    
+    setIsRestored(true);
+  }, []);
+
+  // 状態が変わるたびにセッションストレージに保存
+  useEffect(() => {
+    if (!isRestored) return; // 復元前は保存しない（初期値で上書きしてしまうため）
+    sessionStorage.setItem('timeless_searchQuery', searchQuery);
+    sessionStorage.setItem('timeless_filterCountry', filterCountry);
+    sessionStorage.setItem('timeless_filterCloseness', filterCloseness);
+    sessionStorage.setItem('timeless_filterTag', filterTag);
+  }, [searchQuery, filterCountry, filterCloseness, filterTag, isRestored]);
+
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [uploadingPersonId, setUploadingPersonId] = useState<string | null>(null);
   const [isCropperOpen, setIsCropperOpen] = useState(false);
