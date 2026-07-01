@@ -53,6 +53,45 @@ export default function PersonDetailPage() {
     mutate('people');
   };
 
+  const handleNameClick = async () => {
+    if (!person) return;
+    const newName = window.prompt('名前を変更:', person.name || '');
+    if (newName === null) return;
+    
+    const { error } = await supabase
+      .from('people')
+      .update({ name: newName.trim() || null })
+      .eq('id', id);
+      
+    if (error) {
+      console.error('Error updating name:', error);
+      alert('名前の更新に失敗しました');
+      return;
+    }
+    
+    mutate(`person-${id}`);
+    mutate('people');
+  };
+
+  const handleMemoClick = async () => {
+    if (!person) return;
+    const newMemo = window.prompt('メモを変更:', person.memo || '');
+    if (newMemo === null) return;
+    
+    const { error } = await supabase
+      .from('people')
+      .update({ memo: newMemo.trim() || null })
+      .eq('id', id);
+      
+    if (error) {
+      console.error('Error updating memo:', error);
+      alert('メモの更新に失敗しました');
+      return;
+    }
+    
+    mutate(`person-${id}`);
+  };
+
   if (loading) {
     return (
       <main className="flex-1 p-6 flex items-center justify-center h-screen">
@@ -108,9 +147,13 @@ export default function PersonDetailPage() {
         </div>
         
         <div className="flex items-baseline gap-2 mb-2 z-10">
-          <h1 className="text-2xl font-bold flex items-center gap-2">
+          <h1 
+            className="text-2xl font-bold flex items-center gap-2 cursor-pointer group hover:opacity-80 transition-opacity"
+            onClick={handleNameClick}
+          >
             {person.country_code && <span className="text-xl" title={person.country_code}>{getFlagEmoji(person.country_code)}</span>}
             <span>{person.name || 'unknown'}</span>
+            <Icon name="edit" size={18} className="opacity-0 group-hover:opacity-100 transition-opacity" />
           </h1>
           {person.birth_year && (
             <span className="text-sm text-foreground/70">
@@ -168,7 +211,17 @@ export default function PersonDetailPage() {
           </div>
         )}
         
-        {person.memo && <p className="text-sm opacity-80 z-10 mt-2">{person.memo}</p>}
+        <div 
+          className="text-sm z-10 mt-2 cursor-pointer hover:opacity-80 flex items-center justify-center gap-1 group w-full max-w-xs"
+          onClick={handleMemoClick}
+        >
+          {person.memo ? (
+            <p className="opacity-80 text-center line-clamp-3">{person.memo}</p>
+          ) : (
+            <p className="opacity-50 italic text-center">メモを追加...</p>
+          )}
+          <Icon name="edit" size={14} className="opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+        </div>
       </Card>
 
       {/* 思い出 (アルバム) */}
