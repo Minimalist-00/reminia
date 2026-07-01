@@ -6,8 +6,9 @@ import Link from 'next/link';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
-import { supabase } from '@/utils/supabase/client';
+import { usePerson, useMemories } from '@/hooks/usePerson';
 import { Database } from '@/types/database.types';
+import { getAgeDifferenceString } from '@/utils/age';
 
 type Person = Database['public']['Tables']['people']['Row'];
 type Memory = Database['public']['Tables']['memories']['Row'];
@@ -17,50 +18,17 @@ export default function PersonDetailPage() {
   const router = useRouter();
   const id = typeof params.id === 'string' ? params.id : '';
   
-  const [person, setPerson] = useState<Person | null>(null);
-  const [memories, setMemories] = useState<Memory[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { person, isLoading: loadingPerson, isError: personError } = usePerson(id);
+  const { memories, isLoading: loadingMemories } = useMemories(id);
+  const loading = loadingPerson || loadingMemories;
   const [selectedMemory, setSelectedMemory] = useState<Memory | null>(null);
 
   useEffect(() => {
-    if (!id) return;
-
-    const fetchData = async () => {
-      setLoading(true);
-      
-      // 人物情報の取得
-      const { data: personData, error: personError } = await supabase
-        .from('people')
-        .select('*')
-        .eq('id', id)
-        .single();
-
-      if (personError) {
-        console.error('Error fetching person:', personError);
-        router.push('/');
-        return;
-      }
-      
-      setPerson(personData);
-
-      // 思い出の取得
-      const { data: memoriesData, error: memoriesError } = await supabase
-        .from('memories')
-        .select('*')
-        .eq('person_id', id)
-        .order('happened_at', { ascending: false });
-
-      if (memoriesError) {
-        console.error('Error fetching memories:', memoriesError);
-      } else {
-        setMemories(memoriesData || []);
-      }
-
-      setLoading(false);
-    };
-
-    fetchData();
-  }, [id, router]);
+    if (personError) {
+      console.error('Error fetching person:', personError);
+      router.push('/');
+    }
+  }, [personError, router]);
 
   if (loading) {
     return (
@@ -108,7 +76,14 @@ export default function PersonDetailPage() {
           )}
         </div>
         
-        <h1 className="text-2xl font-bold mb-2 z-10">{person.name}</h1>
+        <div className="flex items-baseline gap-2 mb-2 z-10">
+          <h1 className="text-2xl font-bold">{person.name}</h1>
+          {person.birth_year && (
+            <span className="text-sm text-foreground/70">
+              {getAgeDifferenceString(person.birth_year)}
+            </span>
+          )}
+        </div>
         
         {person.tags && person.tags.length > 0 && (
           <div className="flex flex-wrap justify-center gap-2 mb-4 z-10">

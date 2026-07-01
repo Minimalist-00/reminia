@@ -1,0 +1,32 @@
+import useSWR from 'swr';
+import { supabase } from '@/utils/supabase/client';
+import { Database } from '@/types/database.types';
+
+type Person = Database['public']['Tables']['people']['Row'];
+
+const fetcher = async () => {
+  const { data, error } = await supabase
+    .from('people')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    throw error;
+  }
+  return data as Person[];
+};
+
+export function usePeople() {
+  const { data, error, isLoading, mutate } = useSWR<Person[]>('people', fetcher, {
+    revalidateIfStale: false,
+    revalidateOnFocus: false,
+    revalidateOnReconnect: false,
+  });
+
+  return {
+    people: data || [],
+    isLoading,
+    isError: error,
+    mutate,
+  };
+}

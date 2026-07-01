@@ -3,12 +3,14 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { mutate } from 'swr';
 import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
 import { supabase } from '@/utils/supabase/client';
 import { Database } from '@/types/database.types';
+import { parseAgeInfo } from '@/app/actions/parseAge';
 
 type ClosenessLevel = Database['public']['Enums']['closeness_level'];
 
@@ -19,6 +21,7 @@ export default function AddPersonPage() {
   const [tags, setTags] = useState<string[]>([]);
   const [country, setCountry] = useState('JP');
   const [closeness, setCloseness] = useState<ClosenessLevel>('none');
+  const [ageInfo, setAgeInfo] = useState('');
   const [memo, setMemo] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   
@@ -39,6 +42,12 @@ export default function AddPersonPage() {
     
     setIsSubmitting(true);
     
+    let birth_year: number | null = null;
+    if (ageInfo.trim()) {
+      const result = await parseAgeInfo(ageInfo.trim());
+      birth_year = result.birthYear;
+    }
+
     const { error } = await supabase
       .from('people')
       .insert({
@@ -46,6 +55,7 @@ export default function AddPersonPage() {
         tags: tags,
         country_code: country,
         closeness: closeness,
+        birth_year: birth_year,
         memo: memo.trim() || null,
       });
 
@@ -56,6 +66,9 @@ export default function AddPersonPage() {
       alert('保存に失敗しました');
       return;
     }
+    
+    // キャッシュを破棄して再取得させる
+    mutate('people');
     
     // 保存後はトップへ戻る
     router.push('/');
@@ -114,6 +127,13 @@ export default function AddPersonPage() {
               placeholder="例: JP, US" 
               value={country}
               onChange={(e) => setCountry(e.target.value.toUpperCase())}
+            />
+
+            <Input 
+              label="年齢・年齢差情報 (AIが自動計算します)" 
+              placeholder="例: 22歳, 3歳年下, 2000年生まれ" 
+              value={ageInfo}
+              onChange={(e) => setAgeInfo(e.target.value)}
             />
             
             <div className="flex flex-col gap-2">

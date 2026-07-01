@@ -1,39 +1,17 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { Card } from '@/components/Card';
 import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
-import { Database } from '@/types/database.types';
-import { supabase } from '@/utils/supabase/client';
-
-type Person = Database['public']['Tables']['people']['Row'];
+import { getAgeDifferenceString } from '@/utils/age';
+import { usePeople } from '@/hooks/usePeople';
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
-  const [people, setPeople] = useState<Person[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchPeople = async () => {
-      setLoading(true);
-      const { data, error } = await supabase
-        .from('people')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Error fetching people:', error);
-      } else {
-        setPeople(data || []);
-      }
-      setLoading(false);
-    };
-
-    fetchPeople();
-  }, []);
+  const { people, isLoading: loading } = usePeople();
   
   const filteredPeople = people.filter(person => 
     person.name.toLowerCase().includes(searchQuery.toLowerCase())
@@ -78,7 +56,14 @@ export default function Home() {
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h2 className="text-lg font-bold truncate">{person.name}</h2>
+                  <div className="flex items-baseline gap-2">
+                    <h2 className="text-lg font-bold truncate">{person.name}</h2>
+                    {person.birth_year && (
+                      <span className="text-xs text-gray-500 whitespace-nowrap">
+                        {getAgeDifferenceString(person.birth_year)}
+                      </span>
+                    )}
+                  </div>
                   <div className="flex flex-wrap gap-2 mt-1">
                     {person.tags?.map(tag => (
                       <span key={tag} className="text-xs bg-white text-foreground px-2 py-0.5 rounded-full shadow-sm">

@@ -1,0 +1,66 @@
+import useSWR from 'swr';
+import { supabase } from '@/utils/supabase/client';
+import { Database } from '@/types/database.types';
+
+type Person = Database['public']['Tables']['people']['Row'];
+type Memory = Database['public']['Tables']['memories']['Row'];
+
+const personFetcher = async (id: string) => {
+  const { data, error } = await supabase
+    .from('people')
+    .select('*')
+    .eq('id', id)
+    .single();
+
+  if (error) throw error;
+  return data as Person;
+};
+
+const memoriesFetcher = async (personId: string) => {
+  const { data, error } = await supabase
+    .from('memories')
+    .select('*')
+    .eq('person_id', personId)
+    .order('happened_at', { ascending: false });
+
+  if (error) throw error;
+  return data as Memory[];
+};
+
+export function usePerson(id: string) {
+  const { data, error, isLoading, mutate } = useSWR<Person>(
+    id ? `person-${id}` : null,
+    () => personFetcher(id),
+    {
+      revalidateIfStale: false,
+      revalidateOnFocus: false,
+      revalidateOnReconnect: false,
+    }
+  );
+
+  return {
+    person: data || null,
+    isLoading,
+    isError: error,
+    mutate,
+  };
+}
+
+export function useMemories(personId: string) {
+  const { data, error, isLoading, mutate } = useSWR<Memory[]>(
+    personId ? `memories-${personId}` : null,
+    () => memoriesFetcher(personId),
+    {
+      revalidateIfStale: false,
+      revalidateOnFocus: false,
+      revalidateOnReconnect: false,
+    }
+  );
+
+  return {
+    memories: data || [],
+    isLoading,
+    isError: error,
+    mutate,
+  };
+}
