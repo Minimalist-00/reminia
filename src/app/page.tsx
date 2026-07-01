@@ -257,7 +257,7 @@ export default function Home() {
                   <div className="flex gap-0.5 text-yellow-400">
                     {person.closeness === 'special' && (
                       <div className="flex items-center gap-0.5 bg-pink-100 text-pink-600 px-1.5 py-0.5 rounded-full text-[9px] font-bold border border-pink-200 shadow-sm">
-                        <Icon name="favorite" size={12} className="animate-pulse" />
+                        <Icon name="favorite" size={12} />
                         特別
                       </div>
                     )}

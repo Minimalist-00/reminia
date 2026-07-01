@@ -202,7 +202,7 @@ export default function PersonDetailPage() {
         {person.closeness && person.closeness !== 'none' && (
           <div className="flex items-center gap-0.5 text-yellow-400 mb-3 z-10">
             {person.closeness === 'special' && (
-              <div className="flex items-center gap-1 bg-pink-100 text-pink-600 px-3 py-1 rounded-full text-xs font-bold border border-pink-200 shadow-sm animate-pulse">
+              <div className="flex items-center gap-1 bg-pink-100 text-pink-600 px-3 py-1 rounded-full text-xs font-bold border border-pink-200 shadow-sm">
                 <Icon name="favorite" size={16} />
                 特別な存在
               </div>
@@ -278,7 +278,7 @@ export default function PersonDetailPage() {
           {memories.map(memory => (
             <div 
               key={memory.id} 
-              className="aspect-square bg-foreground/5 rounded-xl overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-shadow"
+              className="aspect-square bg-foreground/5 rounded-xl overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-shadow relative"
               onClick={() => setSelectedMemory(memory)}
             >
               {memory.image_urls && memory.image_urls.length > 0 ? (
@@ -288,6 +288,12 @@ export default function PersonDetailPage() {
                   <Icon name="photo" className="opacity-30" />
                 </div>
               )}
+              {/* タイトル表示 */}
+              <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/70 via-black/40 to-transparent pt-6 pb-2 px-1 flex justify-center items-end">
+                <span className="text-white text-[11px] font-medium text-center line-clamp-2 leading-tight drop-shadow-md">
+                  {memory.title || 'タイトルなし'}
+                </span>
+              </div>
             </div>
           ))}
           {/* 追加用リンク */}
