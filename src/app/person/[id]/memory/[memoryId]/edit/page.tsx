@@ -128,7 +128,7 @@ export default function EditMemoryPage() {
       });
     });
     
-    // 保存後は人物詳細ページへ戻る
+    // 保存後はつながり詳細ページへ戻る
     router.push(`/person/${personId}`);
   };
 

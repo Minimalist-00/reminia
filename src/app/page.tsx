@@ -318,7 +318,7 @@ export default function Home() {
         )}
       </div>
 
-      {/* 人物一覧 */}
+      {/* つながり一覧 */}
       <div className="flex flex-col gap-4">
         {loading ? (
           <div className="text-center py-10 opacity-50">読み込み中...</div>

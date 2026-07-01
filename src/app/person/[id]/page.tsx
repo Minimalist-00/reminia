@@ -266,7 +266,7 @@ export default function PersonDetailPage() {
         )}
         
         <div 
-          className="text-sm z-10 mt-0 mb-4 cursor-pointer flex items-start justify-between gap-2 group w-full max-w-xs px-4 py-3 bg-foreground/5 rounded-xl hover:bg-foreground/10 transition-colors"
+          className="text-sm z-10 mt-0 mb-4 cursor-pointer flex items-start justify-between gap-2 group w-full px-4 py-3 bg-foreground/5 rounded-xl hover:bg-foreground/10 transition-colors"
           onClick={handleMemoClick}
         >
           {person.memo ? (
