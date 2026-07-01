@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { mutate } from 'swr';
 import { Input } from '@/components/Input';
+import { Textarea } from '@/components/Textarea';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
@@ -355,7 +356,7 @@ export default function EditPersonPage() {
               </select>
             </div>
             
-            <Input 
+            <Textarea 
               label="メモ" 
               placeholder="自由に記述..." 
               value={memo}

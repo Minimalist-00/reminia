@@ -251,15 +251,15 @@ export default function PersonDetailPage() {
         )}
         
         <div 
-          className="text-sm z-10 mt-0 mb-4 cursor-pointer flex items-center justify-center gap-2 group w-full max-w-xs px-4 py-2.5 bg-foreground/5 rounded-xl hover:bg-foreground/10 transition-colors"
+          className="text-sm z-10 mt-0 mb-4 cursor-pointer flex items-start justify-between gap-2 group w-full max-w-xs px-4 py-3 bg-foreground/5 rounded-xl hover:bg-foreground/10 transition-colors"
           onClick={handleMemoClick}
         >
           {person.memo ? (
-            <p className="opacity-90 text-center whitespace-pre-wrap leading-snug">{person.memo}</p>
+            <p className="opacity-90 text-left whitespace-pre-wrap leading-snug flex-1 break-words">{person.memo}</p>
           ) : (
-            <p className="opacity-50 italic text-center">メモを追加...</p>
+            <p className="opacity-50 italic text-center flex-1">メモを追加...</p>
           )}
-          <Icon name="edit" size={14} className="opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+          <Icon name="edit" size={14} className="opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 mt-0.5" />
         </div>
       </Card>
 

@@ -6,7 +6,7 @@ import { Card } from '@/components/Card';
 import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
-import { getAgeDifferenceString } from '@/utils/age';
+
 import { getFlagEmoji } from '@/utils/country';
 import { usePeople } from '@/hooks/usePeople';
 import { mutate } from 'swr';
@@ -20,6 +20,7 @@ export default function Home() {
   const [filterCountry, setFilterCountry] = useState<string>('');
   const [filterCloseness, setFilterCloseness] = useState<string>('');
   const [filterTag, setFilterTag] = useState<string>('');
+  const [sortBy, setSortBy] = useState<string>('created_at_desc');
   
   const [isRestored, setIsRestored] = useState(false);
 
@@ -29,11 +30,13 @@ export default function Home() {
     const savedFilterCountry = sessionStorage.getItem('timeless_filterCountry');
     const savedFilterCloseness = sessionStorage.getItem('timeless_filterCloseness');
     const savedFilterTag = sessionStorage.getItem('timeless_filterTag');
+    const savedSortBy = sessionStorage.getItem('timeless_sortBy');
 
     if (savedSearchQuery) setSearchQuery(savedSearchQuery);
     if (savedFilterCountry) setFilterCountry(savedFilterCountry);
     if (savedFilterCloseness) setFilterCloseness(savedFilterCloseness);
     if (savedFilterTag) setFilterTag(savedFilterTag);
+    if (savedSortBy) setSortBy(savedSortBy);
     
     setIsRestored(true);
   }, []);
@@ -45,7 +48,8 @@ export default function Home() {
     sessionStorage.setItem('timeless_filterCountry', filterCountry);
     sessionStorage.setItem('timeless_filterCloseness', filterCloseness);
     sessionStorage.setItem('timeless_filterTag', filterTag);
-  }, [searchQuery, filterCountry, filterCloseness, filterTag, isRestored]);
+    sessionStorage.setItem('timeless_sortBy', sortBy);
+  }, [searchQuery, filterCountry, filterCloseness, filterTag, sortBy, isRestored]);
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [uploadingPersonId, setUploadingPersonId] = useState<string | null>(null);
@@ -83,6 +87,35 @@ export default function Home() {
 
     const matchesTag = filterTag ? person.tags?.includes(filterTag) : true;
     return matchesName && matchesCountry && matchesCloseness && matchesTag;
+  });
+
+  const sortedPeople = [...filteredPeople].sort((a, b) => {
+    switch (sortBy) {
+      case 'created_at_desc':
+        return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+      case 'created_at_asc':
+        return new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
+      case 'met_at_desc':
+        return new Date(b.met_at || 0).getTime() - new Date(a.met_at || 0).getTime();
+      case 'met_at_asc':
+        return new Date(a.met_at || 0).getTime() - new Date(b.met_at || 0).getTime();
+      case 'closeness_desc': {
+        const closenessRank: Record<string, number> = { 'none': 0, 'level_1': 1, 'level_2': 2, 'level_3': 3, 'special': 4 };
+        const rankA = closenessRank[a.closeness || 'none'] || 0;
+        const rankB = closenessRank[b.closeness || 'none'] || 0;
+        if (rankA !== rankB) return rankB - rankA;
+        return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+      }
+      case 'closeness_asc': {
+        const closenessRank: Record<string, number> = { 'none': 0, 'level_1': 1, 'level_2': 2, 'level_3': 3, 'special': 4 };
+        const rankA = closenessRank[a.closeness || 'none'] || 0;
+        const rankB = closenessRank[b.closeness || 'none'] || 0;
+        if (rankA !== rankB) return rankA - rankB;
+        return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+      }
+      default:
+        return 0;
+    }
   });
 
   const handleAvatarClick = (e: React.MouseEvent, personId: string) => {
@@ -183,6 +216,19 @@ export default function Home() {
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
           <select 
             className="filter-select text-sm px-3 py-1.5 min-w-max"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+          >
+            <option value="created_at_desc">追加順 (新)</option>
+            <option value="created_at_asc">追加順 (古)</option>
+            <option value="met_at_desc">出会った順 (新)</option>
+            <option value="met_at_asc">出会った順 (古)</option>
+            <option value="closeness_desc">親密度 (高)</option>
+            <option value="closeness_asc">親密度 (低)</option>
+          </select>
+
+          <select 
+            className="filter-select text-sm px-3 py-1.5 min-w-max"
             value={filterCountry}
             onChange={(e) => setFilterCountry(e.target.value)}
           >
@@ -227,12 +273,12 @@ export default function Home() {
       <div className="flex flex-col gap-4">
         {loading ? (
           <div className="text-center py-10 opacity-50">読み込み中...</div>
-        ) : filteredPeople.length === 0 ? (
+        ) : sortedPeople.length === 0 ? (
           <div className="text-center py-10 opacity-50">
             {searchQuery ? '見つかりませんでした' : 'まだ誰も登録されていません'}
           </div>
         ) : (
-          filteredPeople.map((person) => {
+          sortedPeople.map((person) => {
             const displayableName = person.name || 'unknown';
             return (
             <Link href={`/person/${person.id}`} key={person.id} className="block">
@@ -258,11 +304,6 @@ export default function Home() {
                   <div className="flex items-baseline gap-1.5">
                     {person.country_code && <span className="text-sm" title={person.country_code}>{getFlagEmoji(person.country_code)}</span>}
                     <h2 className="text-base font-bold truncate">{displayableName}</h2>
-                    {person.birth_year && (
-                      <span className="text-xs text-gray-500 whitespace-nowrap">
-                        {getAgeDifferenceString(person.birth_year)}
-                      </span>
-                    )}
                   </div>
                   <div className="flex flex-wrap gap-1 mt-1">
                     {person.tags?.map(tag => (
