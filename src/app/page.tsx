@@ -14,6 +14,7 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCountry, setFilterCountry] = useState<string>('');
   const [filterCloseness, setFilterCloseness] = useState<string>('');
+  const [filterTag, setFilterTag] = useState<string>('');
   
   const { people, isLoading: loading } = usePeople();
   
@@ -25,7 +26,8 @@ export default function Home() {
     const matchesName = displayableName.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCountry = filterCountry ? person.country_code === filterCountry : true;
     const matchesCloseness = filterCloseness ? person.closeness === filterCloseness : true;
-    return matchesName && matchesCountry && matchesCloseness;
+    const matchesTag = filterTag ? person.tags?.includes(filterTag) : true;
+    return matchesName && matchesCountry && matchesCloseness && matchesTag;
   });
 
   return (
@@ -71,6 +73,22 @@ export default function Home() {
             <option value="special">特別</option>
           </select>
         </div>
+
+        {filterTag && (
+          <div className="flex items-center gap-2 mt-1">
+            <span className="text-sm font-bold opacity-70">タグ絞り込み:</span>
+            <div className="flex items-center gap-1 bg-primary/20 text-foreground px-3 py-1.5 rounded-full text-sm font-bold border border-primary/30 shadow-sm">
+              <span>#{filterTag}</span>
+              <button 
+                onClick={() => setFilterTag('')}
+                className="ml-1 hover:bg-foreground/10 rounded-full p-0.5 flex items-center justify-center transition-colors cursor-pointer"
+                aria-label="絞り込み解除"
+              >
+                <Icon name="close" size={16} />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 人物一覧 */}
@@ -105,7 +123,14 @@ export default function Home() {
                   </div>
                   <div className="flex flex-wrap gap-1 mt-1">
                     {person.tags?.map(tag => (
-                      <span key={tag} className="tag-badge text-[10px] px-1.5 py-0.5">
+                      <span 
+                        key={tag} 
+                        className="tag-badge text-[10px] px-1.5 py-0.5 cursor-pointer hover:bg-primary/20 transition-colors"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setFilterTag(tag);
+                        }}
+                      >
                         #{tag}
                       </span>
                     ))}
