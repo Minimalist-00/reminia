@@ -1,0 +1,16 @@
+{
+  "name": "Timeless Encounters",
+  "short_name": "Timeless",
+  "description": "時間を超えた出会いを記録するアプリケーション",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f0fdf4",
+  "theme_color": "#4A6B65",
+  "icons": [
+    {
+      "src": "/window.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
