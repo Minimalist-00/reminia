@@ -15,7 +15,7 @@ const baseOptions: any = {
     actions: '!mt-6 !w-full !flex !justify-center !gap-3',
     confirmButton: '!btn-primary !m-0 !px-6 !py-2.5 !text-sm',
     cancelButton: '!px-6 !py-2.5 !rounded-full !bg-foreground/10 !text-foreground hover:!bg-foreground/20 !transition-colors !font-bold !m-0 !text-sm',
-    input: '!input-field !bg-input-bg !border-2 !border-transparent focus:!border-primary !text-foreground !w-full !mt-4 !mx-auto !block !outline-none !shadow-none focus:!shadow-[0_0_0_4px_var(--focus-ring-color)] !transition-all !box-border !resize-none !overflow-hidden',
+    input: '!input-field !text-sm !leading-relaxed !bg-input-bg !border-2 !border-transparent focus:!border-primary !text-foreground !w-full !mt-4 !mx-auto !block !outline-none !shadow-none focus:!shadow-[0_0_0_4px_var(--focus-ring-color)] !transition-all !box-border !resize-none !overflow-hidden',
   },
   buttonsStyling: false,
 };
