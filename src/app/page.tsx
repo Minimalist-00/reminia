@@ -13,6 +13,7 @@ import { mutate } from 'swr';
 import { supabase } from '@/utils/supabase/client';
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { showAlert } from '@/utils/alert';
+import { ImageCropperModal } from '@/components/ImageCropperModal';
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -22,6 +23,8 @@ export default function Home() {
   
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [uploadingPersonId, setUploadingPersonId] = useState<string | null>(null);
+  const [isCropperOpen, setIsCropperOpen] = useState(false);
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
   
   const { people, isLoading: loading } = usePeople();
   
@@ -45,19 +48,31 @@ export default function Home() {
     fileInputRef.current?.click();
   };
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !uploadingPersonId) {
       setUploadingPersonId(null);
       return;
     }
     
+    const imageUrl = URL.createObjectURL(file);
+    setCropImageSrc(imageUrl);
+    setIsCropperOpen(true);
+    
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleCropComplete = async (croppedFile: File) => {
+    setIsCropperOpen(false);
+    if (!uploadingPersonId) return;
+    
     // アップロード＆圧縮
-    const publicUrl = await compressAndUploadImage(file);
+    const publicUrl = await compressAndUploadImage(croppedFile);
     if (!publicUrl) {
       showAlert('エラー', '画像のアップロードに失敗しました', 'error');
       setUploadingPersonId(null);
-      if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
 
@@ -80,8 +95,18 @@ export default function Home() {
     }
     
     setUploadingPersonId(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
+    if (cropImageSrc) {
+      URL.revokeObjectURL(cropImageSrc);
+      setCropImageSrc(null);
+    }
+  };
+
+  const handleCropClose = () => {
+    setIsCropperOpen(false);
+    setUploadingPersonId(null);
+    if (cropImageSrc) {
+      URL.revokeObjectURL(cropImageSrc);
+      setCropImageSrc(null);
     }
   };
 
@@ -252,6 +277,13 @@ export default function Home() {
           </Button>
         </Link>
       </div>
+
+      <ImageCropperModal
+        isOpen={isCropperOpen}
+        imageSrc={cropImageSrc}
+        onClose={handleCropClose}
+        onCropCompleteAction={handleCropComplete}
+      />
     </main>
   );
 }

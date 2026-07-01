@@ -14,6 +14,7 @@ import { parseAgeInfo } from '@/app/actions/parseAge';
 import { usePerson } from '@/hooks/usePerson';
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { showAlert, showConfirm } from '@/utils/alert';
+import { ImageCropperModal } from '@/components/ImageCropperModal';
 
 type ClosenessLevel = Database['public']['Enums']['closeness_level'];
 
@@ -42,12 +43,28 @@ export default function EditPersonPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [isCropperOpen, setIsCropperOpen] = useState(false);
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
+  
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     
+    // クロップ用に画像のURLを生成してモーダルを開く
+    const imageUrl = URL.createObjectURL(file);
+    setCropImageSrc(imageUrl);
+    setIsCropperOpen(true);
+    
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleCropComplete = async (croppedFile: File) => {
+    setIsCropperOpen(false);
     setIsUploadingImage(true);
-    const publicUrl = await compressAndUploadImage(file);
+    
+    const publicUrl = await compressAndUploadImage(croppedFile);
     if (publicUrl) {
       setAvatarUrl(publicUrl);
     } else {
@@ -55,8 +72,18 @@ export default function EditPersonPage() {
     }
     setIsUploadingImage(false);
     
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
+    // Clean up
+    if (cropImageSrc) {
+      URL.revokeObjectURL(cropImageSrc);
+      setCropImageSrc(null);
+    }
+  };
+
+  const handleCropClose = () => {
+    setIsCropperOpen(false);
+    if (cropImageSrc) {
+      URL.revokeObjectURL(cropImageSrc);
+      setCropImageSrc(null);
     }
   };
 
@@ -347,6 +374,13 @@ export default function EditPersonPage() {
           </Button>
         </div>
       </form>
+
+      <ImageCropperModal
+        isOpen={isCropperOpen}
+        imageSrc={cropImageSrc}
+        onClose={handleCropClose}
+        onCropCompleteAction={handleCropComplete}
+      />
     </main>
   );
 }

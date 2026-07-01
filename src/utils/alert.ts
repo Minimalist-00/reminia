@@ -4,14 +4,18 @@ import withReactContent from 'sweetalert2-react-content';
 const MySwal = withReactContent(Swal);
 
 // アプリのテーマに合わせたSweetAlert2のデフォルトオプション
-const baseOptions = {
+const baseOptions: any = {
+  background: 'var(--card-bg)',
+  color: 'var(--foreground)',
+  backdrop: 'rgba(0, 0, 0, 0.6)',
   customClass: {
-    popup: 'bg-background text-foreground rounded-2xl shadow-xl border border-foreground/10',
-    title: 'text-xl font-bold',
-    htmlContainer: 'text-foreground/80',
-    confirmButton: 'btn-primary px-6 py-2 rounded-full !bg-primary !text-foreground hover:!bg-primary-hover border-none font-bold mx-2',
-    cancelButton: 'px-6 py-2 rounded-full bg-foreground/10 text-foreground hover:bg-foreground/20 transition-colors font-bold mx-2',
-    input: 'input-field bg-card-bg border-foreground/20 text-foreground focus:ring-primary focus:border-primary w-full mt-4 !rounded-xl',
+    popup: '!backdrop-blur-xl !border !border-foreground/10 !rounded-3xl !shadow-2xl !p-8',
+    title: '!text-2xl !font-bold !text-foreground !mb-2',
+    htmlContainer: '!text-foreground/80 !text-sm',
+    actions: '!mt-8 !w-full !flex !justify-center !gap-3',
+    confirmButton: '!btn-primary !m-0 !px-8 !py-3 !text-base',
+    cancelButton: '!px-8 !py-3 !rounded-full !bg-foreground/10 !text-foreground hover:!bg-foreground/20 !transition-colors !font-bold !m-0 !text-base',
+    input: '!input-field !bg-input-bg !border-2 !border-transparent focus:!border-primary !text-foreground !w-full !max-w-xs !mt-6 !mx-auto !block !outline-none !shadow-none focus:!shadow-[0_0_0_4px_var(--focus-ring-color)] !transition-all !box-border',
   },
   buttonsStyling: false,
 };

@@ -12,7 +12,7 @@ import { getAgeDifferenceString } from '@/utils/age';
 import { getFlagEmoji } from '@/utils/country';
 import { mutate } from 'swr';
 import { supabase } from '@/utils/supabase/client';
-import { showPrompt, showAlert } from '@/utils/alert';
+import { showPrompt, showAlert, showConfirm } from '@/utils/alert';
 
 type Person = Database['public']['Tables']['people']['Row'];
 type Memory = Database['public']['Tables']['memories']['Row'];
@@ -23,7 +23,7 @@ export default function PersonDetailPage() {
   const id = typeof params.id === 'string' ? params.id : '';
   
   const { person, isLoading: loadingPerson, isError: personError } = usePerson(id);
-  const { memories, isLoading: loadingMemories } = useMemories(id);
+  const { memories, isLoading: loadingMemories, mutate: mutateMemories } = useMemories(id);
   const loading = loadingPerson || loadingMemories;
   const [selectedMemory, setSelectedMemory] = useState<Memory | null>(null);
 
@@ -103,6 +103,25 @@ export default function PersonDetailPage() {
     }
     
     mutate(`person-${id}`, updatedPerson);
+  };
+
+  const handleDeleteMemory = async (memoryId: string) => {
+    const confirmed = await showConfirm('思い出の削除', 'この思い出を削除してもよろしいですか？\nこの操作は取り消せません。');
+    if (!confirmed) return;
+
+    const { error } = await supabase
+      .from('memories')
+      .delete()
+      .eq('id', memoryId);
+
+    if (error) {
+      console.error('Error deleting memory:', error);
+      showAlert('エラー', '思い出の削除に失敗しました', 'error');
+      return;
+    }
+
+    setSelectedMemory(null);
+    mutateMemories();
   };
 
   if (loading) {
@@ -300,7 +319,15 @@ export default function PersonDetailPage() {
               </div>
               {selectedMemory.description && <p className="text-sm">{selectedMemory.description}</p>}
             </div>
-            <div className="p-4 border-t border-foreground/5 flex justify-end">
+            <div className="p-4 border-t border-foreground/5 flex justify-between items-center">
+              <Button 
+                variant="icon" 
+                className="text-red-500 hover:bg-red-500/10 transition-colors"
+                onClick={() => handleDeleteMemory(selectedMemory.id)}
+                title="思い出を削除"
+              >
+                <Icon name="delete" />
+              </Button>
               <Button variant="primary" onClick={() => setSelectedMemory(null)}>閉じる</Button>
             </div>
           </Card>

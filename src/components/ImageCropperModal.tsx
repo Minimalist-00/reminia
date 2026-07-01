@@ -1,0 +1,107 @@
+import React, { useState, useCallback } from 'react';
+import Cropper from 'react-easy-crop';
+import { Button } from './Button';
+import { Card } from './Card';
+import getCroppedImg from '@/utils/cropImage';
+
+interface ImageCropperModalProps {
+  isOpen: boolean;
+  imageSrc: string | null;
+  onClose: () => void;
+  onCropCompleteAction: (croppedFile: File) => void;
+}
+
+export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
+  isOpen,
+  imageSrc,
+  onClose,
+  onCropCompleteAction,
+}) => {
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState<any>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  const onCropComplete = useCallback((croppedArea: any, croppedAreaPixels: any) => {
+    setCroppedAreaPixels(croppedAreaPixels);
+  }, []);
+
+  const handleSave = async () => {
+    if (!imageSrc || !croppedAreaPixels) return;
+    
+    setIsProcessing(true);
+    try {
+      const croppedImage = await getCroppedImg(imageSrc, croppedAreaPixels);
+      if (croppedImage) {
+        onCropCompleteAction(croppedImage);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsProcessing(false);
+      onClose();
+    }
+  };
+
+  if (!isOpen || !imageSrc) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="w-full max-w-md animate-in slide-in-from-bottom-4 duration-300">
+        <Card>
+          <div className="flex flex-col gap-4">
+            <h2 className="text-xl font-bold">画像の調整</h2>
+            
+            <div className="relative w-full h-64 sm:h-80 bg-gray-900 rounded-lg overflow-hidden">
+              <Cropper
+                image={imageSrc}
+                crop={crop}
+                zoom={zoom}
+                aspect={1}
+                onCropChange={setCrop}
+                onCropComplete={onCropComplete}
+                onZoomChange={setZoom}
+                objectFit="contain"
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-bold">ズーム</label>
+              <input
+                type="range"
+                value={zoom}
+                min={1}
+                max={3}
+                step={0.1}
+                aria-labelledby="Zoom"
+                onChange={(e) => {
+                  setZoom(Number(e.target.value));
+                }}
+                className="w-full accent-primary"
+              />
+            </div>
+
+            <div className="flex gap-3 mt-2">
+              <Button 
+                type="button" 
+                variant="icon" 
+                className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 dark:bg-gray-800 dark:hover:bg-gray-700 dark:text-gray-200" 
+                onClick={onClose}
+              >
+                キャンセル
+              </Button>
+              <Button 
+                type="button" 
+                className="flex-1" 
+                onClick={handleSave}
+                disabled={isProcessing}
+              >
+                {isProcessing ? '処理中...' : '決定'}
+              </Button>
+            </div>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+};

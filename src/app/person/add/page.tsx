@@ -13,6 +13,7 @@ import { Database } from '@/types/database.types';
 import { parseAgeInfo } from '@/app/actions/parseAge';
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { showAlert } from '@/utils/alert';
+import { ImageCropperModal } from '@/components/ImageCropperModal';
 
 type ClosenessLevel = Database['public']['Enums']['closeness_level'];
 
@@ -36,12 +37,28 @@ export default function AddPersonPage() {
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [isCropperOpen, setIsCropperOpen] = useState(false);
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
+  
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     
+    // クロップ用に画像のURLを生成してモーダルを開く
+    const imageUrl = URL.createObjectURL(file);
+    setCropImageSrc(imageUrl);
+    setIsCropperOpen(true);
+    
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleCropComplete = async (croppedFile: File) => {
+    setIsCropperOpen(false);
     setIsUploadingImage(true);
-    const publicUrl = await compressAndUploadImage(file);
+    
+    const publicUrl = await compressAndUploadImage(croppedFile);
     if (publicUrl) {
       setAvatarUrl(publicUrl);
     } else {
@@ -49,8 +66,18 @@ export default function AddPersonPage() {
     }
     setIsUploadingImage(false);
     
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
+    // Clean up
+    if (cropImageSrc) {
+      URL.revokeObjectURL(cropImageSrc);
+      setCropImageSrc(null);
+    }
+  };
+
+  const handleCropClose = () => {
+    setIsCropperOpen(false);
+    if (cropImageSrc) {
+      URL.revokeObjectURL(cropImageSrc);
+      setCropImageSrc(null);
     }
   };
   
@@ -291,6 +318,13 @@ export default function AddPersonPage() {
           {isSubmitting ? '保存中...' : '保存する'}
         </Button>
       </form>
+
+      <ImageCropperModal
+        isOpen={isCropperOpen}
+        imageSrc={cropImageSrc}
+        onClose={handleCropClose}
+        onCropCompleteAction={handleCropComplete}
+      />
     </main>
   );
 }
