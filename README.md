@@ -1,23 +1,31 @@
 # Timeless Encounters
 
-## 誰の、何を助けたいのか？
+## Who is this for, and what problem does it solve?
 
-まずは**私自身のため**です。
-これまでの人生で出会った人たちや、その人たちとの大切な思い出を、時間が経っても忘れたくない。そんな思いから作りました。人の顔と名前、そしてその時のエピソードをしっかり残しておくための、パーソナルな記憶の保管庫です。
+First and foremost, I built this **for myself**.
+Throughout life, we meet wonderful people and share unforgettable moments, but time often makes memories fade. I wanted a personal vault to ensure I never forget the faces, names, and stories of the people I cross paths with.
 
-## どんなアプリ？
+## What is it?
 
-出会った人たちの情報やエピソードを、きれいに整理して記録できるWebアプリです。
+It is a clean, organized web application to document the people you meet and the memories you share.
 
-### 主な機能
-- **人物の記録**: 名前や年齢、関係性などを登録。
-- **タグ・親密度管理**: 「どこで出会ったか」「どれくらい仲が良いか」で整理・検索できます。
-- **思い出とメモ**: その人との具体的なエピソードや、ちょっとしたメモを分けて記録。
-- **画像設定**: プロフィール画像のアップロード（切り抜き機能付き）に対応。
+### Why is it unique?
 
-## 使用技術
+Unlike complex business CRMs, Timeless Encounters is deeply personal. It strips away unnecessary features to focus purely on human connection:
+- **Intimacy & Context-Driven**: Easily recall people based on where you met them (Tags) or how close you are (Intimacy level).
+- **Dedicated Memory Vault**: It separates quick notes from cherished, specific "memories" so that beautiful moments stand out.
+- **Visual Recall**: Built-in image cropping ensures everyone has a recognizable face attached to their profile.
+- **Simplicity First**: A frictionless, modern UI that makes logging a new friend as natural as taking a quick note.
 
-このアプリは以下の技術を使って作られています。
+### Key Features
+- **People Profiles**: Register names, ages, and relationship details.
+- **Tagging & Filtering**: Organize and find connections instantly.
+- **Memories & Notes**: Log brief notes and detailed stories separately.
+- **Image Uploads**: Integrated profile picture uploading with an intuitive cropping tool.
+
+## Tech Stack
+
+Built with the following technologies:
 
 <p align="left">
   <a href="https://skillicons.dev">
