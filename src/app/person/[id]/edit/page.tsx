@@ -12,6 +12,7 @@ import { supabase } from '@/utils/supabase/client';
 import { Database } from '@/types/database.types';
 import { parseAgeInfo } from '@/app/actions/parseAge';
 import { usePerson } from '@/hooks/usePerson';
+import { compressAndUploadImage } from '@/utils/imageUpload';
 
 type ClosenessLevel = Database['public']['Enums']['closeness_level'];
 
@@ -35,8 +36,28 @@ export default function EditPersonPage() {
   const [gender, setGender] = useState<Database['public']['Enums']['gender_type'] | ''>('');
   const [contactModes, setContactModes] = useState<string[]>([]);
   
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    setIsUploadingImage(true);
+    const publicUrl = await compressAndUploadImage(file);
+    if (publicUrl) {
+      setAvatarUrl(publicUrl);
+    } else {
+      alert('画像のアップロードに失敗しました');
+    }
+    setIsUploadingImage(false);
+    
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
 
   useEffect(() => {
     if (person) {
@@ -162,12 +183,41 @@ export default function EditPersonPage() {
               onChange={(e) => setName(e.target.value)}
             />
             
-            <Input 
-              label="プロフィール画像のURL (任意)" 
-              placeholder="例: https://example.com/photo.jpg" 
-              value={avatarUrl}
-              onChange={(e) => setAvatarUrl(e.target.value)}
-            />
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-bold ml-1">プロフィール画像 (任意)</label>
+              <div className="flex flex-col gap-3">
+                {avatarUrl && (
+                  <div className="w-20 h-20 bg-gray-100 rounded-full overflow-hidden shadow-sm mx-auto">
+                    <img src={avatarUrl} alt="Preview" className="w-full h-full object-cover" />
+                  </div>
+                )}
+                <div className="flex items-center gap-2">
+                  <div className="flex-1">
+                    <Input 
+                      placeholder="画像のURLを入力、または右のボタンからアップロード..." 
+                      value={avatarUrl}
+                      onChange={(e) => setAvatarUrl(e.target.value)}
+                    />
+                  </div>
+                  <input 
+                    type="file" 
+                    ref={fileInputRef} 
+                    onChange={handleFileChange} 
+                    accept="image/*" 
+                    className="hidden" 
+                  />
+                  <Button 
+                    type="button" 
+                    onClick={() => fileInputRef.current?.click()} 
+                    variant="icon" 
+                    className="bg-primary/20 text-primary hover:bg-primary/30 shadow-sm shrink-0 px-3 whitespace-nowrap h-[42px] rounded-full"
+                    disabled={isUploadingImage}
+                  >
+                    {isUploadingImage ? <Icon name="sync" className="animate-spin" /> : <><Icon name="upload" className="mr-1" />画像</>}
+                  </Button>
+                </div>
+              </div>
+            </div>
 
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold ml-1">出会ったきっかけ (タグ)</label>

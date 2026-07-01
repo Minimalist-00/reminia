@@ -11,12 +11,16 @@ import { getFlagEmoji } from '@/utils/country';
 import { usePeople } from '@/hooks/usePeople';
 import { mutate } from 'swr';
 import { supabase } from '@/utils/supabase/client';
+import { compressAndUploadImage } from '@/utils/imageUpload';
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCountry, setFilterCountry] = useState<string>('');
   const [filterCloseness, setFilterCloseness] = useState<string>('');
   const [filterTag, setFilterTag] = useState<string>('');
+  
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [uploadingPersonId, setUploadingPersonId] = useState<string | null>(null);
   
   const { people, isLoading: loading } = usePeople();
   
@@ -32,29 +36,57 @@ export default function Home() {
     return matchesName && matchesCountry && matchesCloseness && matchesTag;
   });
 
-  const handleAvatarClick = async (e: React.MouseEvent, personId: string, currentUrl: string | null) => {
+  const handleAvatarClick = (e: React.MouseEvent, personId: string) => {
     e.preventDefault();
     e.stopPropagation();
+    if (uploadingPersonId) return; // ignore if already uploading
+    setUploadingPersonId(personId);
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !uploadingPersonId) {
+      setUploadingPersonId(null);
+      return;
+    }
     
-    const newUrl = window.prompt('新しい画像URLを入力してください:', currentUrl || '');
-    if (newUrl === null) return;
-    
+    // アップロード＆圧縮
+    const publicUrl = await compressAndUploadImage(file);
+    if (!publicUrl) {
+      alert('画像のアップロードに失敗しました');
+      setUploadingPersonId(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
     const { error } = await supabase
       .from('people')
-      .update({ avatar_url: newUrl.trim() || null })
-      .eq('id', personId);
+      .update({ avatar_url: publicUrl })
+      .eq('id', uploadingPersonId);
       
     if (error) {
       console.error('Error updating image:', error);
       alert('画像の更新に失敗しました');
-      return;
+    } else {
+      mutate('people');
     }
     
-    mutate('people');
+    setUploadingPersonId(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
   };
 
   return (
     <main className="flex-1 p-6 relative pb-24">
+      <input 
+        type="file" 
+        ref={fileInputRef} 
+        onChange={handleFileChange} 
+        accept="image/*" 
+        className="hidden" 
+      />
       <header className="flex items-center justify-between mb-8">
         <h1 className="text-2xl font-bold">Timeless Encounters</h1>
       </header>
@@ -66,7 +98,7 @@ export default function Home() {
             placeholder="名前で検索..." 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 shadow-sm"
+            className="!pl-10 shadow-sm"
           />
           <Icon name="search" size={20} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
         </div>
@@ -130,9 +162,13 @@ export default function Home() {
               <Card className="flex items-center gap-3 cursor-pointer">
                 <div 
                   className="w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0 text-base overflow-hidden shadow-sm relative group"
-                  onClick={(e) => handleAvatarClick(e, person.id, person.avatar_url)}
+                  onClick={(e) => handleAvatarClick(e, person.id)}
                 >
-                  {person.avatar_url ? (
+                  {uploadingPersonId === person.id ? (
+                    <div className="w-full h-full flex items-center justify-center bg-black/20 animate-pulse">
+                      <Icon name="sync" size={18} className="animate-spin text-primary" />
+                    </div>
+                  ) : person.avatar_url ? (
                     <img src={person.avatar_url} alt={displayableName} className="w-full h-full object-cover" />
                   ) : (
                     <Icon name="mood" size={24} className="opacity-70" />

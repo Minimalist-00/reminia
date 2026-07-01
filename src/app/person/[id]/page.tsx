@@ -60,7 +60,7 @@ export default function PersonDetailPage() {
     
     const { error } = await supabase
       .from('people')
-      .update({ name: newName.trim() || null })
+      .update({ name: newName.trim() || undefined })
       .eq('id', id);
       
     if (error) {
