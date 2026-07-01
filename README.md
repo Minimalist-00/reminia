@@ -1,36 +1,26 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Timeless Encounters
 
-## Getting Started
+## 誰の、何を助けたいのか？
 
-First, run the development server:
+まずは**私自身のため**です。
+これまでの人生で出会った人たちや、その人たちとの大切な思い出を、時間が経っても忘れたくない。そんな思いから作りました。人の顔と名前、そしてその時のエピソードをしっかり残しておくための、パーソナルな記憶の保管庫です。
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## どんなアプリ？
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+出会った人たちの情報やエピソードを、きれいに整理して記録できるWebアプリです。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 主な機能
+- **人物の記録**: 名前や年齢、関係性などを登録。
+- **タグ・親密度管理**: 「どこで出会ったか」「どれくらい仲が良いか」で整理・検索できます。
+- **思い出とメモ**: その人との具体的なエピソードや、ちょっとしたメモを分けて記録。
+- **画像設定**: プロフィール画像のアップロード（切り抜き機能付き）に対応。
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 使用技術
 
-## Learn More
+このアプリは以下の技術を使って作られています。
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+<p align="left">
+  <a href="https://skillicons.dev">
+    <img src="https://skillicons.dev/icons?i=ts,react,nextjs,tailwind,supabase,postgres,vitest" alt="Tech Stack" />
+  </a>
+</p>

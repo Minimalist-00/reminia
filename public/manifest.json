@@ -8,9 +8,9 @@
   "theme_color": "#4A6B65",
   "icons": [
     {
-      "src": "/window.svg",
-      "sizes": "192x192",
-      "type": "image/svg+xml"
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
     }
   ]
 }

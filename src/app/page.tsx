@@ -245,7 +245,10 @@ export default function Home() {
         className="hidden" 
       />
       <header className="flex items-center justify-between mb-8">
-        <h1 className="text-2xl font-bold">Timeless Encounters</h1>
+        <div className="flex items-center gap-3">
+          <img src="/icon.png" alt="Timeless Encounters Logo" className="w-8 h-8 rounded-lg shadow-sm" />
+          <h1 className="text-2xl font-bold">Timeless Encounters</h1>
+        </div>
       </header>
 
       {/* 検索バーとフィルター */}
