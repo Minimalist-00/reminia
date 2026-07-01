@@ -330,7 +330,7 @@ export default function PersonDetailPage() {
                   </>
                 )}
               </div>
-              {selectedMemory.description && <p className="text-sm">{selectedMemory.description}</p>}
+              {selectedMemory.description && <p className="text-sm whitespace-pre-wrap break-words">{selectedMemory.description}</p>}
             </div>
             <div className="p-4 border-t border-foreground/5 flex justify-between items-center">
               <div className="flex gap-2">
