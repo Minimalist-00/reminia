@@ -181,14 +181,16 @@ export default function PersonDetailPage() {
           </div>
         </div>
         
-        <div className="flex items-baseline gap-2 mb-2 z-10">
+        <div className="flex flex-col items-center gap-1 mb-3 z-10 w-full">
           <h1 
-            className="text-2xl font-bold flex items-center gap-2 cursor-pointer group hover:opacity-80 transition-opacity"
+            className="text-2xl font-bold flex items-center gap-2 cursor-pointer group hover:opacity-80 transition-opacity relative"
             onClick={handleNameClick}
           >
             {person.country_code && <span className="text-xl" title={person.country_code}>{getFlagEmoji(person.country_code)}</span>}
             <span>{person.name || 'unknown'}</span>
-            <Icon name="edit" size={18} className="opacity-0 group-hover:opacity-100 transition-opacity" />
+            <span className="absolute -right-7 flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
+              <Icon name="edit" size={18} />
+            </span>
           </h1>
           {person.birth_year && (
             <span className="text-sm text-foreground/70">
@@ -212,7 +214,7 @@ export default function PersonDetailPage() {
         )}
         
         {person.tags && person.tags.length > 0 && (
-          <div className="flex flex-wrap justify-center gap-2 mb-4 z-10">
+          <div className="flex flex-wrap justify-center gap-2 mb-2 z-10">
             {person.tags.map(tag => (
               <span key={tag} className="tag-badge text-xs px-3 py-1">
                 #{tag}
@@ -221,23 +223,25 @@ export default function PersonDetailPage() {
           </div>
         )}
 
-        <div className="flex flex-col gap-1 items-center mb-4 z-10 text-sm opacity-80">
-          {person.met_at && (
-            <div className="flex items-center gap-1">
-              <Icon name="calendar_month" size={16} />
-              <span>{person.met_at}に出会った</span>
-            </div>
-          )}
-          {person.gender && (
-            <div className="flex items-center gap-1">
-              <Icon name="person" size={16} />
-              <span>{person.gender === 'male' ? '男性' : person.gender === 'female' ? '女性' : 'その他'}</span>
-            </div>
-          )}
-        </div>
+        {(person.met_at || person.gender) && (
+          <div className="flex flex-col gap-1 items-center mb-2 z-10 text-sm opacity-80">
+            {person.met_at && (
+              <div className="flex items-center gap-1">
+                <Icon name="calendar_month" size={16} />
+                <span>{person.met_at}に出会った</span>
+              </div>
+            )}
+            {person.gender && (
+              <div className="flex items-center gap-1">
+                <Icon name="person" size={16} />
+                <span>{person.gender === 'male' ? '男性' : person.gender === 'female' ? '女性' : 'その他'}</span>
+              </div>
+            )}
+          </div>
+        )}
 
         {person.contact_modes && person.contact_modes.length > 0 && (
-          <div className="flex flex-wrap justify-center gap-2 mb-4 z-10">
+          <div className="flex flex-wrap justify-center gap-2 mb-2 z-10">
             {person.contact_modes.map(mode => (
               <span key={mode} className="text-xs bg-primary/10 text-primary font-bold px-2 py-1 rounded shadow-sm border border-primary/20">
                 {mode}
@@ -247,11 +251,11 @@ export default function PersonDetailPage() {
         )}
         
         <div 
-          className="text-sm z-10 mt-2 cursor-pointer hover:opacity-80 flex items-center justify-center gap-1 group w-full max-w-xs"
+          className="text-sm z-10 mt-0 mb-4 cursor-pointer flex items-center justify-center gap-2 group w-full max-w-xs px-4 py-2.5 bg-foreground/5 rounded-xl hover:bg-foreground/10 transition-colors"
           onClick={handleMemoClick}
         >
           {person.memo ? (
-            <p className="opacity-80 text-center line-clamp-3">{person.memo}</p>
+            <p className="opacity-90 text-center whitespace-pre-wrap leading-snug">{person.memo}</p>
           ) : (
             <p className="opacity-50 italic text-center">メモを追加...</p>
           )}

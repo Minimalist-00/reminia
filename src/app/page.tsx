@@ -35,7 +35,26 @@ export default function Home() {
     const displayableName = person.name || 'unknown';
     const matchesName = displayableName.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCountry = filterCountry ? person.country_code === filterCountry : true;
-    const matchesCloseness = filterCloseness ? person.closeness === filterCloseness : true;
+    
+    // 親密度のフィルタリングロジック（「〜以上」で判定）
+    let matchesCloseness = true;
+    if (filterCloseness) {
+      if (filterCloseness === 'none') {
+        matchesCloseness = person.closeness === 'none' || !person.closeness;
+      } else {
+        const closenessRank: Record<string, number> = {
+          'none': 0,
+          'level_1': 1,
+          'level_2': 2,
+          'level_3': 3,
+          'special': 4
+        };
+        const personRank = closenessRank[person.closeness || 'none'] || 0;
+        const filterRank = closenessRank[filterCloseness] || 0;
+        matchesCloseness = personRank >= filterRank;
+      }
+    }
+
     const matchesTag = filterTag ? person.tags?.includes(filterTag) : true;
     return matchesName && matchesCountry && matchesCloseness && matchesTag;
   });
@@ -154,9 +173,9 @@ export default function Home() {
           >
             <option value="">すべての親密度</option>
             <option value="none">無</option>
-            <option value="level_1">★</option>
-            <option value="level_2">★★</option>
-            <option value="level_3">★★★</option>
+            <option value="level_1">★以上</option>
+            <option value="level_2">★★以上</option>
+            <option value="level_3">★★★以上</option>
             <option value="special">特別</option>
           </select>
         </div>

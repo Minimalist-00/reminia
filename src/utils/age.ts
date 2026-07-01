@@ -6,10 +6,10 @@ export function getAgeDifferenceString(birthYear: number | null): string {
   const diff = userBirthYear - birthYear; // e.g. 2003 - 2006 = -3 (3 years younger)
 
   if (diff > 0) {
-    return `${diff}歳年上 (+${diff})`;
+    return `${diff}歳年上`;
   } else if (diff < 0) {
-    return `${Math.abs(diff)}歳年下 (${diff})`;
+    return `${Math.abs(diff)}歳年下`;
   } else {
-    return '同い年 (0)';
+    return '同い年';
   }
 }
