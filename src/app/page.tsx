@@ -254,23 +254,25 @@ export default function Home() {
 
       {/* 検索バーとフィルター */}
       <div className="mb-6 sticky top-6 z-10 flex flex-col gap-3">
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
           <div className="relative flex-1">
             <Input 
               placeholder="名前で絞り込み..." 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="!pl-10 shadow-sm"
+              className="!pl-10 !h-11 shadow-sm !py-0"
             />
             <Icon name="search" size={20} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
           </div>
           <Button 
-            variant={isFilterOpen ? "primary" : "secondary"}
-            className="!px-3 flex-shrink-0 shadow-sm"
+            variant={isFilterOpen ? "primary" : "icon"}
+            className={`!w-11 !h-11 !p-0 flex-shrink-0 shadow-sm flex items-center justify-center !rounded-full border border-black/5 dark:border-white/10 transition-colors ${
+              !isFilterOpen ? "bg-[var(--input-bg)] hover:bg-[var(--btn-icon-hover-bg)]" : ""
+            }`}
             onClick={() => setIsFilterOpen(!isFilterOpen)}
             aria-label="フィルターを開く"
           >
-            <Icon name="tune" size={20} />
+            <Icon name="tune" size={20} className={isFilterOpen ? "text-[var(--foreground)]" : "text-foreground"} />
           </Button>
         </div>
         
