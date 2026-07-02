@@ -15,6 +15,7 @@ import { parseAgeInfo } from '@/app/actions/parseAge';
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { showAlert } from '@/utils/alert';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
+import { useRecentTags } from '@/hooks/useRecentTags';
 
 type ClosenessLevel = Database['public']['Enums']['closeness_level'];
 
@@ -23,6 +24,7 @@ export default function AddPersonPage() {
   const [name, setName] = useState('');
   const [tagInput, setTagInput] = useState('');
   const [tags, setTags] = useState<string[]>([]);
+  const recentTags = useRecentTags(5);
   const [country, setCountry] = useState('JP');
   const [closeness, setCloseness] = useState<ClosenessLevel>('none');
   const [ageInfo, setAgeInfo] = useState('');
@@ -210,6 +212,25 @@ export default function AddPersonPage() {
                   <Icon name="add" />
                 </Button>
               </div>
+              {recentTags.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-1">
+                  <span className="text-xs text-gray-500 my-auto">最近:</span>
+                  {recentTags.map(tag => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => {
+                        if (!tags.includes(tag)) {
+                          setTags([...tags, tag]);
+                        }
+                      }}
+                      className="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-800 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+                    >
+                      {tag}
+                    </button>
+                  ))}
+                </div>
+              )}
               {tags.length > 0 && (
                 <div className="flex flex-wrap gap-2 mt-2">
                   {tags.map(tag => (

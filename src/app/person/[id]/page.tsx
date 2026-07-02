@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/Button';
@@ -13,6 +13,9 @@ import { getFlagEmoji } from '@/utils/country';
 import { mutate } from 'swr';
 import { supabase } from '@/utils/supabase/client';
 import { showPrompt, showAlert, showConfirm } from '@/utils/alert';
+import { ImageCropperModal } from '@/components/ImageCropperModal';
+import { compressAndUploadImage } from '@/utils/imageUpload';
+
 
 type Person = Database['public']['Tables']['people']['Row'];
 type Memory = Database['public']['Tables']['memories']['Row'];
@@ -26,6 +29,11 @@ export default function PersonDetailPage() {
   const { memories, isLoading: loadingMemories, mutate: mutateMemories } = useMemories(id);
   const [selectedMemory, setSelectedMemory] = useState<Memory | null>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [isCropperOpen, setIsCropperOpen] = useState(false);
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
 
   const handleNextImage = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -48,14 +56,39 @@ export default function PersonDetailPage() {
     }
   }, [personError, router]);
 
-  const handleAvatarClick = async () => {
-    if (!person) return;
-    const newUrl = await showPrompt('新しい画像URLを入力してください:', person.avatar_url || '');
-    if (newUrl === null) return;
+  const handleAvatarClick = () => {
+    if (person && fileInputRef.current && !isUploadingImage) {
+      fileInputRef.current.click();
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
     
+    const imageUrl = URL.createObjectURL(file);
+    setCropImageSrc(imageUrl);
+    setIsCropperOpen(true);
+    
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleCropComplete = async (croppedFile: File) => {
+    setIsCropperOpen(false);
+    setIsUploadingImage(true);
+    
+    const publicUrl = await compressAndUploadImage(croppedFile);
+    if (!publicUrl) {
+      showAlert('エラー', '画像のアップロードに失敗しました', 'error');
+      setIsUploadingImage(false);
+      return;
+    }
+
     const { error, data: updatedPerson } = await supabase
       .from('people')
-      .update({ avatar_url: newUrl.trim() || null })
+      .update({ avatar_url: publicUrl })
       .eq('id', id)
       .select()
       .single();
@@ -63,6 +96,7 @@ export default function PersonDetailPage() {
     if (error) {
       console.error('Error updating image:', error);
       showAlert('エラー', '画像の更新に失敗しました', 'error');
+      setIsUploadingImage(false);
       return;
     }
     
@@ -71,6 +105,21 @@ export default function PersonDetailPage() {
       if (!Array.isArray(currentPeople)) return currentPeople;
       return currentPeople.map((p: any) => p.id === id ? updatedPerson : p);
     });
+
+    setIsUploadingImage(false);
+    
+    if (cropImageSrc) {
+      URL.revokeObjectURL(cropImageSrc);
+      setCropImageSrc(null);
+    }
+  };
+
+  const handleCropClose = () => {
+    setIsCropperOpen(false);
+    if (cropImageSrc) {
+      URL.revokeObjectURL(cropImageSrc);
+      setCropImageSrc(null);
+    }
   };
 
   const handleNameClick = async () => {
@@ -182,9 +231,14 @@ export default function PersonDetailPage() {
         <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-primary/5 rounded-full blur-2xl"></div>
         
         <div 
-          className="w-24 h-24 bg-primary/20 rounded-full flex items-center justify-center text-4xl mb-4 shadow-sm z-10 overflow-hidden cursor-pointer relative group"
+          className={`w-24 h-24 bg-primary/20 rounded-full flex items-center justify-center text-4xl mb-4 shadow-sm z-10 overflow-hidden cursor-pointer relative group ${isUploadingImage ? 'opacity-50 pointer-events-none' : ''}`}
           onClick={handleAvatarClick}
         >
+          {isUploadingImage && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/20 z-20">
+              <Icon name="progress_activity" size={32} className="animate-spin text-white" />
+            </div>
+          )}
           {person.avatar_url ? (
             <img src={person.avatar_url} alt={person.name || 'unknown'} className="w-full h-full object-cover group-hover:opacity-50 transition-opacity" />
           ) : (
@@ -408,6 +462,21 @@ export default function PersonDetailPage() {
           </Card>
         </div>
       )}
+
+      {/* 画像アップロード用の隠し要素とクロップモーダル */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        className="hidden"
+        accept="image/*"
+        onChange={handleFileChange}
+      />
+      <ImageCropperModal
+        isOpen={isCropperOpen}
+        onClose={handleCropClose}
+        imageSrc={cropImageSrc || ''}
+        onCropCompleteAction={handleCropComplete}
+      />
     </main>
   );
 }
