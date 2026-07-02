@@ -116,11 +116,6 @@ export default function AddPersonPage() {
       const result = await parsePersonInfo(aiInputText);
       if (result) {
         if (result.name) setName(result.name);
-        if (result.tags && result.tags.length > 0) {
-          // 既存のタグとマージ
-          setTags(prev => Array.from(new Set([...prev, ...result.tags])));
-        }
-        if (result.closeness && result.closeness !== 'none') setCloseness(result.closeness);
         if (result.country_code) setCountry(result.country_code);
         if (result.met_at) setMetAt(result.met_at);
         if (result.gender) setGender(result.gender);

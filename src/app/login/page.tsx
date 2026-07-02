@@ -1,0 +1,95 @@
+"use client";
+
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { supabase } from '@/utils/supabase/client';
+import { Input } from '@/components/Input';
+import { Button } from '@/components/Button';
+import { Icon } from '@/components/Icon';
+import { showAlert } from '@/utils/alert';
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      showAlert('エラー', error.message, 'error');
+    } else {
+      router.push('/');
+      router.refresh();
+    }
+    setLoading(false);
+  };
+
+  const handleSignUp = async () => {
+    if (!email || !password) {
+      showAlert('エラー', 'メールアドレスとパスワードを入力してください', 'error');
+      return;
+    }
+    setLoading(true);
+    const { error } = await supabase.auth.signUp({ email, password });
+    if (error) {
+      showAlert('エラー', error.message, 'error');
+    } else {
+      showAlert('成功', '確認メールを送信しました（設定によっては自動ログインされます）。', 'success');
+      router.push('/');
+      router.refresh();
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div className="flex flex-col flex-1 p-6 items-center justify-center relative min-h-[80vh]">
+      <div className="w-full max-w-sm flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4">
+        
+        <div className="text-center flex flex-col gap-2">
+          <div className="w-16 h-16 mx-auto bg-green-100 dark:bg-green-900/30 text-[var(--primary)] rounded-full flex items-center justify-center mb-2 shadow-sm">
+            <Icon name="lock" size={32} />
+          </div>
+          <h1 className="text-2xl font-bold">Timeless Encounters</h1>
+          <p className="text-sm text-gray-500">サインインして思い出を記録しましょう</p>
+        </div>
+
+        <form onSubmit={handleLogin} className="flex flex-col gap-4">
+          <Input
+            label="メールアドレス"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            placeholder="you@example.com"
+          />
+          <Input
+            label="パスワード"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            placeholder="••••••••"
+          />
+
+          <div className="flex flex-col gap-3 mt-4">
+            <Button type="submit" variant="primary" disabled={loading} className="w-full justify-center py-3">
+              {loading ? '処理中...' : 'ログイン'}
+            </Button>
+            <button
+              type="button"
+              onClick={handleSignUp}
+              disabled={loading}
+              className="w-full justify-center py-3 rounded-2xl font-bold transition-all bg-white dark:bg-neutral-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-white/10 hover:-translate-y-0.5 hover:shadow-md disabled:opacity-50 disabled:transform-none"
+            >
+              新規登録
+            </button>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  );
+}

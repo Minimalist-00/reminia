@@ -350,7 +350,7 @@ export default function PersonDetailPage() {
               {memories.map(memory => (
                 <div 
                   key={memory.id} 
-                  className="aspect-square bg-foreground/5 rounded-xl overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-shadow relative"
+                  className="aspect-square bg-foreground/5 rounded-2xl overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-shadow relative"
                   onClick={() => {
                     setSelectedMemory(memory);
                     setCurrentImageIndex(0);
@@ -372,7 +372,7 @@ export default function PersonDetailPage() {
                 </div>
               ))}
               {/* 追加用リンク */}
-              <Link href={`/person/${id}/memory/add`} className="aspect-square bg-foreground/5 rounded-xl flex items-center justify-center cursor-pointer hover:bg-foreground/10 transition-colors border-2 border-dashed border-foreground/10">
+              <Link href={`/person/${id}/memory/add`} className="aspect-square bg-foreground/5 rounded-2xl flex items-center justify-center cursor-pointer hover:bg-foreground/10 transition-colors border-2 border-dashed border-foreground/10">
                 <Icon name="add" size={32} className="opacity-30" />
               </Link>
             </>

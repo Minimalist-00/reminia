@@ -194,7 +194,7 @@ export default function EditMemoryPage() {
               
               <div className="flex flex-wrap gap-2">
                 {imageUrls.map((url, i) => (
-                  <div key={i} className="relative w-20 h-20 bg-gray-100 rounded-lg overflow-hidden shadow-sm">
+                  <div key={i} className="relative w-20 h-20 bg-gray-100 rounded-2xl overflow-hidden shadow-sm">
                     <img src={url} alt="Memory" className="w-full h-full object-cover" />
                     <button 
                       type="button" 
