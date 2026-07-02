@@ -90,6 +90,17 @@ export default function SettingsPage() {
     router.refresh();
   };
 
+  const handleThemeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const newTheme = e.target.value as 'light' | 'dark';
+    setTheme(newTheme);
+    // 即座に見た目だけ適用（DB保存は「設定を保存」ボタン押下時）
+    if (newTheme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  };
+
   if (loading) {
     return <div className="p-6 text-center text-gray-500">読み込み中...</div>;
   }
@@ -125,7 +136,7 @@ export default function SettingsPage() {
             <select
               className="filter-select text-base px-3 py-3 w-full !bg-white/50 dark:!bg-black/20 rounded-xl"
               value={theme}
-              onChange={(e) => setTheme(e.target.value as 'light' | 'dark')}
+              onChange={handleThemeChange}
             >
               <option value="light">ライトモード</option>
               <option value="dark">ダークモード</option>
