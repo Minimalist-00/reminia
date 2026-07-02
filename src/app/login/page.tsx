@@ -21,6 +21,7 @@ export default function LoginPage() {
     if (error) {
       showAlert('エラー', error.message, 'error');
     } else {
+      showAlert('成功', 'ログインしました。', 'success');
       router.push('/');
       router.refresh();
     }
