@@ -365,7 +365,7 @@ export default function Home() {
       </div>
 
       {/* つながり一覧 */}
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         {loading ? (
           <div className="text-center py-10 opacity-50">読み込み中...</div>
         ) : sortedPeople.length === 0 ? (
