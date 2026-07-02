@@ -53,6 +53,7 @@ export default function Home() {
   }, [searchQuery, filterCountry, filterCloseness, filterTag, sortBy, isRestored]);
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const targetPersonIdRef = React.useRef<string | null>(null);
   const [uploadingPersonId, setUploadingPersonId] = useState<string | null>(null);
   const [isCropperOpen, setIsCropperOpen] = useState(false);
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
@@ -170,16 +171,20 @@ export default function Home() {
     e.preventDefault();
     e.stopPropagation();
     if (uploadingPersonId) return; // ignore if already uploading
-    setUploadingPersonId(personId);
+    targetPersonIdRef.current = personId;
     fileInputRef.current?.click();
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !uploadingPersonId) {
-      setUploadingPersonId(null);
+    const personId = targetPersonIdRef.current;
+
+    if (!file || !personId) {
+      targetPersonIdRef.current = null;
       return;
     }
+    
+    setUploadingPersonId(personId);
     
     const imageUrl = URL.createObjectURL(file);
     setCropImageSrc(imageUrl);
@@ -221,6 +226,7 @@ export default function Home() {
     }
     
     setUploadingPersonId(null);
+    targetPersonIdRef.current = null;
     if (cropImageSrc) {
       URL.revokeObjectURL(cropImageSrc);
       setCropImageSrc(null);
@@ -230,6 +236,7 @@ export default function Home() {
   const handleCropClose = () => {
     setIsCropperOpen(false);
     setUploadingPersonId(null);
+    targetPersonIdRef.current = null;
     if (cropImageSrc) {
       URL.revokeObjectURL(cropImageSrc);
       setCropImageSrc(null);
