@@ -210,15 +210,15 @@ export default function PersonDetailPage() {
     <main className="flex-1 p-6 relative pb-24">
       <header className="sticky top-0 z-50 flex items-center justify-between bg-background/80 backdrop-blur-md pt-6 pb-4 -mt-6 -mx-6 px-6 mb-6 border-b border-foreground/5 shadow-sm">
         <div className="flex items-center gap-3">
-          <Link href="/">
-            <Button variant="icon">
+          <Link href="/" className="flex items-center justify-center w-10 h-10 -ml-2">
+            <Button variant="icon" className="w-10 h-10 !p-0">
               <Icon name="arrow_back" />
             </Button>
           </Link>
           <h1 className="text-xl font-bold truncate">プロフィール</h1>
         </div>
         <Link href={`/person/${id}/edit`}>
-          <Button variant="icon" className="hover:bg-foreground/10 transition-colors">
+          <Button variant="icon" className="hover:bg-foreground/10 transition-colors w-10 h-10 !p-0">
             <Icon name="edit" />
           </Button>
         </Link>

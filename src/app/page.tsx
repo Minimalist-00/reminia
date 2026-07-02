@@ -259,9 +259,11 @@ export default function Home() {
         accept="image/*" 
         className="hidden" 
       />
-      <header className="flex items-center justify-between mb-6">
+      <header className="sticky top-0 z-50 flex items-center justify-between bg-background/80 backdrop-blur-md pt-6 pb-4 -mt-6 -mx-6 px-6 mb-6 border-b border-foreground/5 shadow-sm">
         <div className="flex items-center gap-3">
-          <img src="/icon.png" alt="Timeless Encounters Logo" className="w-8 h-8 rounded-lg shadow-sm" />
+          <div className="flex items-center justify-center w-10 h-10 -ml-2">
+            <img src="/icon.png" alt="Timeless Encounters Logo" className="w-8 h-8 rounded-lg shadow-sm" />
+          </div>
           <h1 className="text-xl font-bold">Timeless Encounters</h1>
         </div>
       </header>
