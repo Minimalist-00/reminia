@@ -102,7 +102,19 @@ export default function SettingsPage() {
   };
 
   if (loading) {
-    return <div className="p-6 text-center text-gray-500">読み込み中...</div>;
+    return (
+      <div className="flex flex-col min-h-screen">
+        <header className="sticky top-0 z-30 bg-white/80 dark:bg-neutral-900/80 backdrop-blur-md border-b border-black/5 dark:border-white/5 px-4 py-3 flex items-center gap-3">
+          <Link href="/" className="p-2 -ml-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+            <Icon name="arrow_back" size={24} />
+          </Link>
+          <h1 className="text-xl font-bold flex-1">設定</h1>
+        </header>
+        <div className="flex-1 p-6 flex items-center justify-center h-[calc(100vh-60px)]">
+          <div className="opacity-50 text-lg">読み込み中...</div>
+        </div>
+      </div>
+    );
   }
 
   return (

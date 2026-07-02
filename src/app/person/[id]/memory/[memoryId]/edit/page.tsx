@@ -141,7 +141,21 @@ export default function EditMemoryPage() {
   };
 
   if (isLoading) {
-    return <div className="p-6 text-center">読み込み中...</div>;
+    return (
+      <main className="flex-1 p-6 relative pb-24">
+        <header className="flex items-center gap-4 mb-8">
+          <Link href={`/person/${personId}`}>
+            <Button variant="icon">
+              <Icon name="arrow_back" />
+            </Button>
+          </Link>
+          <h1 className="text-2xl font-bold">思い出を編集</h1>
+        </header>
+        <div className="flex items-center justify-center h-[calc(100vh-120px)]">
+          <div className="opacity-50 text-lg">読み込み中...</div>
+        </div>
+      </main>
+    );
   }
 
   return (
