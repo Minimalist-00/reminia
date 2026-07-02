@@ -201,13 +201,13 @@ export default function EditPersonPage() {
 
   return (
     <main className="flex-1 p-6 relative pb-24">
-      <header className="flex items-center gap-4 mb-8">
+      <header className="flex items-center gap-3 mb-6">
         <Link href={`/person/${id}`}>
           <Button variant="icon">
             <Icon name="arrow_back" />
           </Button>
         </Link>
-        <h1 className="text-2xl font-bold">情報を編集</h1>
+        <h1 className="text-xl font-bold">情報を編集</h1>
       </header>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">

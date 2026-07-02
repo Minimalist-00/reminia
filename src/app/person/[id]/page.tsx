@@ -209,13 +209,13 @@ export default function PersonDetailPage() {
   return (
     <main className="flex-1 p-6 relative pb-24">
       <header className="sticky top-0 z-50 flex items-center justify-between bg-background/80 backdrop-blur-md pt-6 pb-4 -mt-6 -mx-6 px-6 mb-6 border-b border-foreground/5 shadow-sm">
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <Link href="/">
             <Button variant="icon">
               <Icon name="arrow_back" />
             </Button>
           </Link>
-          <span className="text-xl font-bold truncate">プロフィール</span>
+          <h1 className="text-xl font-bold truncate">プロフィール</h1>
         </div>
         <Link href={`/person/${id}/edit`}>
           <Button variant="icon" className="hover:bg-foreground/10 transition-colors">
@@ -383,27 +383,37 @@ export default function PersonDetailPage() {
       {/* 思い出詳細ポップアップ */}
       {selectedMemory && (
         <div className="fixed inset-y-0 left-0 right-0 mx-auto max-w-md z-50 flex items-center justify-center p-6 bg-background/80 backdrop-blur-sm" onClick={() => setSelectedMemory(null)}>
-          <Card className="w-full max-w-sm overflow-hidden p-0" onClick={e => e.stopPropagation()}>
+          <Card className="w-full max-w-sm overflow-hidden p-0" noHover={true} onClick={e => e.stopPropagation()}>
             {selectedMemory.image_urls && selectedMemory.image_urls.length > 0 ? (
               <div className="relative w-full h-64 group">
                 <img src={selectedMemory.image_urls[currentImageIndex]} alt={selectedMemory.title || ''} className="w-full h-full object-cover transition-opacity duration-300" />
                 
                 {selectedMemory.image_urls.length > 1 && (
                   <>
+                    {/* 左右のタップ領域 */}
+                    <div 
+                      className="absolute left-0 top-0 w-[30%] h-full z-10 cursor-pointer"
+                      onClick={handlePrevImage}
+                    />
+                    <div 
+                      className="absolute right-0 top-0 w-[30%] h-full z-10 cursor-pointer"
+                      onClick={handleNextImage}
+                    />
+                    
                     <button 
                       onClick={handlePrevImage} 
-                      className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-all shadow-sm"
+                      className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1 transition-all shadow-sm z-20 pointer-events-none md:pointer-events-auto"
                     >
                       <Icon name="chevron_left" />
                     </button>
                     <button 
                       onClick={handleNextImage} 
-                      className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-all shadow-sm"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1 transition-all shadow-sm z-20 pointer-events-none md:pointer-events-auto"
                     >
                       <Icon name="chevron_right" />
                     </button>
                     
-                    <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5">
+                    <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5 z-20 pointer-events-none">
                       {selectedMemory.image_urls.map((_, idx) => (
                         <div 
                           key={idx} 
@@ -421,18 +431,18 @@ export default function PersonDetailPage() {
             )}
             <div className="p-6">
               <h3 className="text-xl font-bold mb-2">{selectedMemory.title || 'タイトルなし'}</h3>
-              <div className="flex items-center gap-2 text-sm opacity-70 mb-4">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm opacity-70 mb-4">
                 {selectedMemory.happened_at && (
-                  <>
+                  <div className="flex items-center gap-1">
                     <Icon name="calendar_today" size={16} />
                     <span>{selectedMemory.happened_at}</span>
-                  </>
+                  </div>
                 )}
                 {selectedMemory.location && (
-                  <>
-                    <Icon name="location_on" size={16} className="ml-2" />
+                  <div className="flex items-center gap-1">
+                    <Icon name="location_on" size={16} />
                     <span>{selectedMemory.location}</span>
-                  </>
+                  </div>
                 )}
               </div>
               {selectedMemory.description && <p className="text-sm whitespace-pre-wrap break-words">{selectedMemory.description}</p>}

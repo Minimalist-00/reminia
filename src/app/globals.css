@@ -171,7 +171,7 @@ body {
   transition: var(--transition-smooth);
 }
 
-.card-container:hover {
+.card-container:not(.no-hover):hover {
   box-shadow: var(--shadow-md);
   transform: translateY(-2px);
 }
@@ -186,6 +186,8 @@ body {
   transition: var(--transition-smooth);
   outline: none;
   width: 100%;
+  box-sizing: border-box;
+  max-width: 100%;
 }
 
 .input-field:focus {

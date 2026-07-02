@@ -16,6 +16,7 @@ import { compressAndUploadImage } from '@/utils/imageUpload';
 import { showAlert } from '@/utils/alert';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { useRecentTags } from '@/hooks/useRecentTags';
+import { parsePersonInfo } from '@/app/actions/parsePersonInfo';
 
 type ClosenessLevel = Database['public']['Enums']['closeness_level'];
 
@@ -35,6 +36,10 @@ export default function AddPersonPage() {
   const [metAt, setMetAt] = useState('');
   const [gender, setGender] = useState<Database['public']['Enums']['gender_type'] | ''>('');
   const [contactModes, setContactModes] = useState<string[]>([]);
+  
+  // AI入力用
+  const [aiInputText, setAiInputText] = useState('');
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
   
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
@@ -103,9 +108,48 @@ export default function AddPersonPage() {
     setTags(tags.filter(tag => tag !== tagToRemove));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAnalyze = async () => {
+    if (!aiInputText.trim()) return;
     
+    setIsAnalyzing(true);
+    try {
+      const result = await parsePersonInfo(aiInputText);
+      if (result) {
+        if (result.name) setName(result.name);
+        if (result.tags && result.tags.length > 0) {
+          // 既存のタグとマージ
+          setTags(prev => Array.from(new Set([...prev, ...result.tags])));
+        }
+        if (result.closeness && result.closeness !== 'none') setCloseness(result.closeness);
+        if (result.country_code) setCountry(result.country_code);
+        if (result.met_at) setMetAt(result.met_at);
+        if (result.gender) setGender(result.gender);
+        if (result.contact_modes && result.contact_modes.length > 0) {
+          setContactModes(result.contact_modes);
+        }
+        if (result.ageInfoText) setAgeInfo(result.ageInfoText);
+        if (result.memo) {
+          // 既存のメモとマージ
+          setMemo(prev => prev ? `${prev}\n\n${result.memo}` : result.memo);
+        }
+        showAlert('成功', '情報を自動振り分けしました。各項目を確認・修正してください。', 'success');
+      } else {
+        showAlert('エラー', '情報の抽出に失敗しました。', 'error');
+      }
+    } catch (error) {
+      console.error(error);
+      showAlert('エラー', '通信エラーが発生しました。', 'error');
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleSave = async (continueAdding: boolean) => {
+    if (!name.trim()) {
+      showAlert('エラー', '名前を入力してください', 'error');
+      return;
+    }
+
     setIsSubmitting(true);
     
     let birth_year: number | null = null;
@@ -145,29 +189,97 @@ export default function AddPersonPage() {
       return [newPerson, ...currentPeople];
     });
     
-    // 保存後はトップへ戻る
-    router.push('/');
+    if (continueAdding) {
+      showAlert('成功', `${name.trim()} さんを追加しました`, 'success');
+      // フォームをリセット
+      setName('');
+      setTagInput('');
+      setTags([]);
+      setCountry('JP');
+      setCloseness('none');
+      setAgeInfo('');
+      setMemo('');
+      setAvatarUrl('');
+      setMetAt('');
+      setGender('');
+      setContactModes([]);
+      setAiInputText('');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      // 保存後はトップへ戻る
+      router.push('/');
+    }
   };
 
   return (
     <main className="flex-1 p-6 relative pb-24">
-      <header className="flex items-center gap-4 mb-8">
+      <header className="flex items-center gap-3 mb-6">
         <Link href="/">
           <Button variant="icon">
             <Icon name="arrow_back" />
           </Button>
         </Link>
-        <h1 className="text-2xl font-bold">新しく出会った人</h1>
+        <h1 className="text-xl font-bold">新しく出会った人</h1>
       </header>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+      <div className="flex flex-col gap-6">
+        <Card>
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center gap-2 mb-2 text-primary">
+              <Icon name="smart_toy" size={24} />
+              <h2 className="text-lg font-bold">AIで自動振り分け</h2>
+            </div>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              出会った時のメモや音声文字起こしなどを入力すると、AIが下の項目に自動で振り分けます。
+            </p>
+            <Textarea 
+              label="" 
+              placeholder="例：昨日、ハッカソンで山田太郎さんと出会った。連絡先はLINEで交換した。年は22歳でアメリカ出身。またぜひ会いたい！" 
+              value={aiInputText}
+              onChange={(e) => setAiInputText(e.target.value)}
+              rows={4}
+            />
+            <div className="flex flex-col sm:flex-row gap-2 mt-2">
+              <Button 
+                type="button" 
+                onClick={handleAnalyze} 
+                disabled={isAnalyzing || !aiInputText.trim()}
+                className="flex-1"
+              >
+                {isAnalyzing ? (
+                  <><Icon name="sync" className="animate-spin mr-2" />解析中...</>
+                ) : (
+                  <><Icon name="auto_awesome" className="mr-2" />AIで解析して入力</>
+                )}
+              </Button>
+              {name.trim() && (
+                <Button 
+                  type="button" 
+                  onClick={() => handleSave(true)} 
+                  disabled={isSubmitting}
+                  className="bg-primary/20 text-primary hover:bg-primary/30 sm:w-auto w-full"
+                >
+                  <Icon name="person_add" className="mr-2" />保存して次へ
+                </Button>
+              )}
+            </div>
+          </div>
+        </Card>
+
         <Card>
           <div className="flex flex-col gap-6">
+            <h2 className="text-lg font-bold mb-2">手動入力・確認</h2>
             <Input 
               label="名前" 
               placeholder="例: Alice Smith" 
               value={name}
               onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && name.trim()) {
+                  e.preventDefault();
+                  handleSave(true);
+                }
+              }}
             />
             
             <div className="flex flex-col gap-2">
@@ -329,10 +441,25 @@ export default function AddPersonPage() {
           </div>
         </Card>
 
-        <Button type="submit" className="w-full py-4 text-lg mt-4" disabled={isSubmitting}>
-          {isSubmitting ? '保存中...' : '保存する'}
-        </Button>
-      </form>
+        <div className="flex gap-4 mt-4">
+          <Button 
+            type="button" 
+            className="flex-1 py-4 text-lg bg-gray-200 text-gray-800 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600" 
+            disabled={isSubmitting || !name.trim()}
+            onClick={() => handleSave(true)}
+          >
+            保存して次へ
+          </Button>
+          <Button 
+            type="button" 
+            className="flex-1 py-4 text-lg" 
+            disabled={isSubmitting || !name.trim()}
+            onClick={() => handleSave(false)}
+          >
+            {isSubmitting ? '保存中...' : '保存して終了'}
+          </Button>
+        </div>
+      </div>
 
       <ImageCropperModal
         isOpen={isCropperOpen}

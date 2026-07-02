@@ -17,7 +17,7 @@ import { ImageCropperModal } from '@/components/ImageCropperModal';
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterCountry, setFilterCountry] = useState<string>('');
+  const [filterCountry, setFilterCountry] = useState<string[]>([]);
   const [filterCloseness, setFilterCloseness] = useState<string>('');
   const [filterTag, setFilterTag] = useState<string>('');
   const [sortBy, setSortBy] = useState<string>('created_at_desc');
@@ -34,7 +34,14 @@ export default function Home() {
     const savedSortBy = sessionStorage.getItem('timeless_sortBy');
 
     if (savedSearchQuery) setSearchQuery(savedSearchQuery);
-    if (savedFilterCountry) setFilterCountry(savedFilterCountry);
+    if (savedFilterCountry) {
+      try {
+        const parsed = JSON.parse(savedFilterCountry);
+        setFilterCountry(Array.isArray(parsed) ? parsed : (savedFilterCountry ? [savedFilterCountry] : []));
+      } catch (e) {
+        setFilterCountry(savedFilterCountry ? [savedFilterCountry] : []);
+      }
+    }
     if (savedFilterCloseness) setFilterCloseness(savedFilterCloseness);
     if (savedFilterTag) setFilterTag(savedFilterTag);
     if (savedSortBy) setSortBy(savedSortBy);
@@ -46,7 +53,7 @@ export default function Home() {
   useEffect(() => {
     if (!isRestored) return; // 復元前は保存しない（初期値で上書きしてしまうため）
     sessionStorage.setItem('timeless_searchQuery', searchQuery);
-    sessionStorage.setItem('timeless_filterCountry', filterCountry);
+    sessionStorage.setItem('timeless_filterCountry', JSON.stringify(filterCountry));
     sessionStorage.setItem('timeless_filterCloseness', filterCloseness);
     sessionStorage.setItem('timeless_filterTag', filterTag);
     sessionStorage.setItem('timeless_sortBy', sortBy);
@@ -88,11 +95,11 @@ export default function Home() {
       onClear: () => setSortBy('created_at_desc')
     });
   }
-  if (filterCountry) {
+  if (filterCountry.length > 0) {
     activeFilters.push({
       id: 'country',
-      label: `国: ${getFlagEmoji(filterCountry)} ${getCountryNameEn(filterCountry)}`,
-      onClear: () => setFilterCountry('')
+      label: `国: ${filterCountry.map(c => getFlagEmoji(c)).join(' ')}`,
+      onClear: () => setFilterCountry([])
     });
   }
   if (filterCloseness) {
@@ -113,7 +120,7 @@ export default function Home() {
   const filteredPeople = people.filter(person => {
     const displayableName = person.name || 'unknown';
     const matchesName = displayableName.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCountry = filterCountry ? person.country_code === filterCountry : true;
+    const matchesCountry = filterCountry.length > 0 ? (person.country_code ? filterCountry.includes(person.country_code) : false) : true;
     
     // 親密度のフィルタリングロジック（「〜以上」で判定）
     let matchesCloseness = true;
@@ -252,10 +259,10 @@ export default function Home() {
         accept="image/*" 
         className="hidden" 
       />
-      <header className="flex items-center justify-between mb-4">
+      <header className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <img src="/icon.png" alt="Timeless Encounters Logo" className="w-8 h-8 rounded-lg shadow-sm" />
-          <h1 className="text-2xl font-bold">Timeless Encounters</h1>
+          <h1 className="text-xl font-bold">Timeless Encounters</h1>
         </div>
       </header>
 
@@ -291,7 +298,7 @@ export default function Home() {
                 <button 
                   onClick={() => {
                     setSortBy('created_at_desc');
-                    setFilterCountry('');
+                    setFilterCountry([]);
                     setFilterCloseness('');
                     setFilterTag('');
                   }}
@@ -323,14 +330,35 @@ export default function Home() {
                 <span className="text-xs font-bold opacity-60">国</span>
                 <select 
                   className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20"
-                  value={filterCountry}
-                  onChange={(e) => setFilterCountry(e.target.value)}
+                  value=""
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val && !filterCountry.includes(val)) {
+                      setFilterCountry([...filterCountry, val]);
+                    }
+                  }}
                 >
                   <option value="">すべて</option>
-                  {uniqueCountries.map(code => (
+                  {uniqueCountries.filter(code => !filterCountry.includes(code)).map(code => (
                     <option key={code} value={code}>{getFlagEmoji(code)} {getCountryNameEn(code)}</option>
                   ))}
                 </select>
+                {filterCountry.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {filterCountry.map(code => (
+                      <span key={code} className="bg-primary/20 text-foreground px-2 py-0.5 rounded-full text-xs font-bold border border-primary/30 flex items-center gap-1">
+                        {getFlagEmoji(code)} {getCountryNameEn(code)}
+                        <button 
+                          onClick={() => setFilterCountry(filterCountry.filter(c => c !== code))}
+                          className="hover:opacity-70 p-0.5 flex items-center justify-center"
+                          aria-label="削除"
+                        >
+                          <Icon name="close" size={14} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-col gap-1.5 col-span-2">

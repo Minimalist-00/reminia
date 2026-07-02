@@ -41,14 +41,22 @@ export default function EditMemoryPage() {
     
     setIsUploadingImage(true);
     
+    const uploadPromises = filesToUpload.map(file => compressAndUploadImage(file));
+    const results = await Promise.all(uploadPromises);
+    
     const newUrls: string[] = [];
-    for (const file of filesToUpload) {
-      const publicUrl = await compressAndUploadImage(file);
-      if (publicUrl) {
-        newUrls.push(publicUrl);
+    let hasError = false;
+    
+    results.forEach(url => {
+      if (url) {
+        newUrls.push(url);
       } else {
-        showAlert('エラー', '一部の画像のアップロードに失敗しました', 'error');
+        hasError = true;
       }
+    });
+    
+    if (hasError) {
+      showAlert('エラー', '一部の画像のアップロードに失敗しました', 'error');
     }
     
     if (newUrls.length > 0) {
