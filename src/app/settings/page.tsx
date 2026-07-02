@@ -32,7 +32,7 @@ export default function SettingsPage() {
         .from('profiles')
         .select('*')
         .eq('id', session.user.id)
-        .single();
+        .maybeSingle();
         
       if (data && !error) {
         setBirthDate(data.birth_date || '');
@@ -129,7 +129,7 @@ export default function SettingsPage() {
 
       <div className="p-4 flex flex-col gap-6 animate-in fade-in">
         
-        <div className="card-container p-5 flex flex-col gap-5">
+        <div className="card-container no-hover p-5 flex flex-col gap-5">
           <h2 className="font-bold border-b border-gray-100 dark:border-gray-800 pb-2">プロフィール</h2>
           
           <Input
@@ -140,7 +140,7 @@ export default function SettingsPage() {
           />
         </div>
 
-        <div className="card-container p-5 flex flex-col gap-5">
+        <div className="card-container no-hover p-5 flex flex-col gap-5">
           <h2 className="font-bold border-b border-gray-100 dark:border-gray-800 pb-2">アプリ設定</h2>
           
           <div className="flex flex-col gap-2">
