@@ -23,6 +23,7 @@ export default function Home() {
   const [sortBy, setSortBy] = useState<string>('created_at_desc');
   
   const [isRestored, setIsRestored] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   // マウント時にセッションストレージから復元
   useEffect(() => {
@@ -253,56 +254,96 @@ export default function Home() {
 
       {/* 検索バーとフィルター */}
       <div className="mb-6 sticky top-6 z-10 flex flex-col gap-3">
-        <div className="relative">
-          <Input 
-            placeholder="名前で検索..." 
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="!pl-10 shadow-sm"
-          />
-          <Icon name="search" size={20} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Input 
+              placeholder="名前で絞り込み..." 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="!pl-10 shadow-sm"
+            />
+            <Icon name="search" size={20} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+          </div>
+          <Button 
+            variant={isFilterOpen ? "primary" : "secondary"}
+            className="!px-3 flex-shrink-0 shadow-sm"
+            onClick={() => setIsFilterOpen(!isFilterOpen)}
+            aria-label="フィルターを開く"
+          >
+            <Icon name="tune" size={20} />
+          </Button>
         </div>
         
-        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-          <select 
-            className="filter-select text-sm px-3 py-1.5 min-w-max"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-          >
-            <option value="created_at_desc">追加順 (新)</option>
-            <option value="created_at_asc">追加順 (古)</option>
-            <option value="met_at_desc">出会った順 (新)</option>
-            <option value="met_at_asc">出会った順 (古)</option>
-            <option value="closeness_desc">親密度 (高)</option>
-            <option value="closeness_asc">親密度 (低)</option>
-          </select>
+        {isFilterOpen && (
+          <div className="flex flex-col gap-3 p-4 bg-[var(--card-bg)] rounded-2xl shadow-sm border border-black/5 dark:border-white/10 animate-in fade-in slide-in-from-top-2">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-bold opacity-80">詳細フィルター</span>
+              {activeFilters.length > 0 && (
+                <button 
+                  onClick={() => {
+                    setSortBy('created_at_desc');
+                    setFilterCountry('');
+                    setFilterCloseness('');
+                    setFilterTag('');
+                  }}
+                  className="text-xs font-bold text-primary hover:opacity-80 transition-opacity"
+                >
+                  リセット
+                </button>
+              )}
+            </div>
+            
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1.5">
+                <span className="text-xs font-bold opacity-60">並び替え</span>
+                <select 
+                  className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                >
+                  <option value="created_at_desc">追加順 (新)</option>
+                  <option value="created_at_asc">追加順 (古)</option>
+                  <option value="met_at_desc">出会った順 (新)</option>
+                  <option value="met_at_asc">出会った順 (古)</option>
+                  <option value="closeness_desc">親密度 (高)</option>
+                  <option value="closeness_asc">親密度 (低)</option>
+                </select>
+              </div>
 
-          <select 
-            className="filter-select text-sm px-3 py-1.5 min-w-max"
-            value={filterCountry}
-            onChange={(e) => setFilterCountry(e.target.value)}
-          >
-            <option value="">すべての国</option>
-            {uniqueCountries.map(code => (
-              <option key={code} value={code}>{code}</option>
-            ))}
-          </select>
-          
-          <select 
-            className="filter-select text-sm px-3 py-1.5 min-w-max"
-            value={filterCloseness}
-            onChange={(e) => setFilterCloseness(e.target.value)}
-          >
-            <option value="">すべての親密度</option>
-            <option value="none">無</option>
-            <option value="level_1">★以上</option>
-            <option value="level_2">★★以上</option>
-            <option value="level_3">★★★以上</option>
-            <option value="special">特別</option>
-          </select>
-        </div>
+              <div className="flex flex-col gap-1.5">
+                <span className="text-xs font-bold opacity-60">国</span>
+                <select 
+                  className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20"
+                  value={filterCountry}
+                  onChange={(e) => setFilterCountry(e.target.value)}
+                >
+                  <option value="">すべて</option>
+                  {uniqueCountries.map(code => (
+                    <option key={code} value={code}>{code}</option>
+                  ))}
+                </select>
+              </div>
 
-        {activeFilters.length > 0 && (
+              <div className="flex flex-col gap-1.5 col-span-2">
+                <span className="text-xs font-bold opacity-60">親密度</span>
+                <select 
+                  className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20"
+                  value={filterCloseness}
+                  onChange={(e) => setFilterCloseness(e.target.value)}
+                >
+                  <option value="">すべて</option>
+                  <option value="none">無</option>
+                  <option value="level_1">★以上</option>
+                  <option value="level_2">★★以上</option>
+                  <option value="level_3">★★★以上</option>
+                  <option value="special">特別</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeFilters.length > 0 && !isFilterOpen && (
           <div className="flex flex-wrap items-center gap-2 mt-1">
             <span className="text-sm font-bold opacity-70">適用中:</span>
             {activeFilters.map(filter => (
@@ -333,7 +374,15 @@ export default function Home() {
           sortedPeople.map((person) => {
             const displayableName = person.name || 'unknown';
             return (
-            <Link href={`/person/${person.id}`} key={person.id} className="block">
+            <Link 
+              href={`/person/${person.id}`} 
+              key={person.id} 
+              className="block"
+              onMouseEnter={() => {
+                // 詳細画面用のキャッシュを事前セットして遷移を高速化
+                mutate(`person-${person.id}`, person, false);
+              }}
+            >
               <Card className="flex items-center gap-3 cursor-pointer">
                 <div 
                   className="w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0 text-base overflow-hidden shadow-sm relative group"

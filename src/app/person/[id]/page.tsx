@@ -24,7 +24,6 @@ export default function PersonDetailPage() {
   
   const { person, isLoading: loadingPerson, isError: personError } = usePerson(id);
   const { memories, isLoading: loadingMemories, mutate: mutateMemories } = useMemories(id);
-  const loading = loadingPerson || loadingMemories;
   const [selectedMemory, setSelectedMemory] = useState<Memory | null>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
@@ -142,7 +141,7 @@ export default function PersonDetailPage() {
     });
   };
 
-  if (loading) {
+  if (loadingPerson) {
     return (
       <main className="flex-1 p-6 flex items-center justify-center h-screen">
         <div className="opacity-50 text-lg">読み込み中...</div>
@@ -290,34 +289,40 @@ export default function PersonDetailPage() {
         </div>
         
         <div className="grid grid-cols-3 gap-2">
-          {memories.map(memory => (
-            <div 
-              key={memory.id} 
-              className="aspect-square bg-foreground/5 rounded-xl overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-shadow relative"
-              onClick={() => {
-                setSelectedMemory(memory);
-                setCurrentImageIndex(0);
-              }}
-            >
-              {memory.image_urls && memory.image_urls.length > 0 ? (
-                <img src={memory.image_urls[0]} alt={memory.title || '思い出'} className="w-full h-full object-cover" />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center bg-foreground/10">
-                  <Icon name="photo" className="opacity-30" />
+          {loadingMemories ? (
+            <div className="col-span-3 text-center py-10 opacity-50 text-sm">思い出を読み込み中...</div>
+          ) : (
+            <>
+              {memories.map(memory => (
+                <div 
+                  key={memory.id} 
+                  className="aspect-square bg-foreground/5 rounded-xl overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-shadow relative"
+                  onClick={() => {
+                    setSelectedMemory(memory);
+                    setCurrentImageIndex(0);
+                  }}
+                >
+                  {memory.image_urls && memory.image_urls.length > 0 ? (
+                    <img src={memory.image_urls[0]} alt={memory.title || '思い出'} className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-foreground/10">
+                      <Icon name="photo" className="opacity-30" />
+                    </div>
+                  )}
+                  {/* タイトル表示 */}
+                  <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/70 via-black/40 to-transparent pt-6 pb-2 px-1 flex justify-center items-end">
+                    <span className="text-white text-[11px] font-medium text-center line-clamp-2 leading-tight drop-shadow-md">
+                      {memory.title || 'タイトルなし'}
+                    </span>
+                  </div>
                 </div>
-              )}
-              {/* タイトル表示 */}
-              <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/70 via-black/40 to-transparent pt-6 pb-2 px-1 flex justify-center items-end">
-                <span className="text-white text-[11px] font-medium text-center line-clamp-2 leading-tight drop-shadow-md">
-                  {memory.title || 'タイトルなし'}
-                </span>
-              </div>
-            </div>
-          ))}
-          {/* 追加用リンク */}
-          <Link href={`/person/${id}/memory/add`} className="aspect-square bg-foreground/5 rounded-xl flex items-center justify-center cursor-pointer hover:bg-foreground/10 transition-colors border-2 border-dashed border-foreground/10">
-            <Icon name="add" size={32} className="opacity-30" />
-          </Link>
+              ))}
+              {/* 追加用リンク */}
+              <Link href={`/person/${id}/memory/add`} className="aspect-square bg-foreground/5 rounded-xl flex items-center justify-center cursor-pointer hover:bg-foreground/10 transition-colors border-2 border-dashed border-foreground/10">
+                <Icon name="add" size={32} className="opacity-30" />
+              </Link>
+            </>
+          )}
         </div>
       </div>
 
