@@ -6,13 +6,33 @@ import { Input } from '@/components/Input';
 import { showAlert } from '@/utils/alert';
 import { supabase } from '@/utils/supabase/client';
 import { useRouter } from 'next/navigation';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    // ページロード時にURLのハッシュをチェック（メールリンクからの遷移判定）
+    const hash = window.location.hash;
+    if (hash && hash.includes('type=signup')) {
+      showAlert('成功', 'メールアドレス認証に成功しました。自動でログインしています...', 'success');
+    }
+
+    // 認証状態の変化を監視（自動ログインされた場合のハンドリング）
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' && session) {
+        router.push('/');
+        router.refresh();
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [router]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,14 +86,17 @@ export default function LoginPage() {
             required
             placeholder="you@example.com"
           />
-          <Input
-            label="パスワード"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            placeholder="••••••••"
-          />
+          <div className="flex flex-col gap-1">
+            <Input
+              label="パスワード"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              placeholder="••••••••"
+            />
+            <p className="text-xs text-gray-500 ml-1">※パスワードは6文字以上で入力してください</p>
+          </div>
 
           <div className="flex flex-col gap-3 mt-4">
             <Button type="submit" variant="primary" disabled={loading} className="w-full justify-center py-3">

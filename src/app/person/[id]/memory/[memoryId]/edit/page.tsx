@@ -190,7 +190,10 @@ export default function EditMemoryPage() {
             </div>
             
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold ml-1">思い出の画像 (最大5枚)</label>
+              <div className="flex justify-between items-end ml-1 mb-1">
+                <label className="text-sm font-bold">思い出の画像 (最大5枚)</label>
+                <span className="text-xs text-foreground/60 font-medium">{imageUrls.length} / 5 枚</span>
+              </div>
               
               <div className="flex flex-wrap gap-2">
                 {imageUrls.map((url, i) => (
@@ -224,7 +227,7 @@ export default function EditMemoryPage() {
                     className="bg-primary/20 text-primary hover:bg-primary/30 shadow-sm px-6 h-[42px] rounded-full w-full"
                     disabled={isUploadingImage}
                   >
-                    {isUploadingImage ? <Icon name="sync" className="animate-spin" /> : <><Icon name="upload" className="mr-2" />画像をアップロード ({imageUrls.length}/5)</>}
+                    {isUploadingImage ? <Icon name="sync" className="animate-spin" /> : <><Icon name="upload" className="mr-2" />画像をアップロード</>}
                   </Button>
                 </div>
               )}

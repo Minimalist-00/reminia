@@ -17,6 +17,7 @@ import { compressAndUploadImage } from '@/utils/imageUpload';
 import { showAlert, showConfirm } from '@/utils/alert';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { useRecentTags } from '@/hooks/useRecentTags';
+import { CountrySelect } from '@/components/CountrySelect';
 
 type ClosenessLevel = Database['public']['Enums']['closeness_level'];
 
@@ -297,11 +298,9 @@ export default function EditPersonPage() {
               )}
             </div>
 
-            <Input 
-              label="国籍 (国旗表示用 e.g. JP)" 
-              placeholder="例: JP, US" 
+            <CountrySelect
               value={country}
-              onChange={(e) => setCountry(e.target.value.toUpperCase())}
+              onChange={setCountry}
             />
 
             <Input 

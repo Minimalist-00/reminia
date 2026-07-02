@@ -67,8 +67,27 @@ export default function Home() {
   
   const { people, isLoading: loading } = usePeople();
   
-  // unique countries for the filter dropdown
-  const uniqueCountries = Array.from(new Set(people.map(p => p.country_code).filter(Boolean))) as string[];
+  // unique countries and their counts for the filter dropdown
+  const countryCounts = people.reduce((acc, p) => {
+    if (p.country_code) {
+      acc[p.country_code] = (acc[p.country_code] || 0) + 1;
+    }
+    return acc;
+  }, {} as Record<string, number>);
+  const uniqueCountries = Object.keys(countryCounts);
+  
+  // unique tags and their counts for the filter dropdown
+  const tagCounts = people.reduce((acc, p) => {
+    if (p.tags) {
+      p.tags.forEach(tag => {
+        acc[tag] = (acc[tag] || 0) + 1;
+      });
+    }
+    return acc;
+  }, {} as Record<string, number>);
+  const uniqueTags = Object.keys(tagCounts);
+
+  const totalPeopleCount = people.length;
   
   const sortLabels: Record<string, string> = {
     'created_at_desc': '追加順 (新)',
@@ -118,7 +137,7 @@ export default function Home() {
   }
 
   const filteredPeople = people.filter(person => {
-    const displayableName = person.name || 'unknown';
+    const displayableName = person.name || 'Unknown';
     const matchesName = displayableName.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCountry = filterCountry.length > 0 ? (person.country_code ? filterCountry.includes(person.country_code) : false) : true;
     
@@ -266,6 +285,9 @@ export default function Home() {
           </div>
           <h1 className="text-xl font-bold">Timeless Encounters</h1>
         </div>
+        <Link href="/settings" className="p-2 -mr-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+          <Icon name="settings" size={24} />
+        </Link>
       </header>
 
       {/* 検索バーとフィルター */}
@@ -295,7 +317,7 @@ export default function Home() {
         {isFilterOpen && (
           <div className="flex flex-col gap-3 p-4 bg-[var(--card-bg)] rounded-2xl shadow-sm border border-black/5 dark:border-white/10 animate-in fade-in slide-in-from-top-2">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold opacity-80">詳細フィルター</span>
+              <span className="text-sm font-bold opacity-80">詳細フィルター (全 {totalPeopleCount} 人)</span>
               {activeFilters.length > 0 && (
                 <button 
                   onClick={() => {
@@ -311,72 +333,95 @@ export default function Home() {
               )}
             </div>
             
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-bold opacity-60">並び替え</span>
-                <select 
-                  className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20"
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                >
-                  <option value="created_at_desc">追加順 (新)</option>
-                  <option value="created_at_asc">追加順 (古)</option>
-                  <option value="met_at_desc">出会った順 (新)</option>
-                  <option value="met_at_asc">出会った順 (古)</option>
-                  <option value="closeness_desc">親密度 (高)</option>
-                  <option value="closeness_asc">親密度 (低)</option>
-                </select>
-              </div>
+            {/* 並び替えセクション */}
+            <div className="flex flex-col gap-2 pb-3 border-b border-black/5 dark:border-white/10">
+              <span className="text-xs font-bold opacity-60 flex items-center gap-1">
+                <Icon name="sort" size={14} /> 並び替え
+              </span>
+              <select 
+                className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+              >
+                <option value="created_at_desc">追加順 (新)</option>
+                <option value="created_at_asc">追加順 (古)</option>
+                <option value="met_at_desc">出会った順 (新)</option>
+                <option value="met_at_asc">出会った順 (古)</option>
+                <option value="closeness_desc">親密度 (高)</option>
+                <option value="closeness_asc">親密度 (低)</option>
+              </select>
+            </div>
 
-              <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-bold opacity-60">国</span>
-                <select 
-                  className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20"
-                  value=""
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val && !filterCountry.includes(val)) {
-                      setFilterCountry([...filterCountry, val]);
-                    }
-                  }}
-                >
-                  <option value="">すべて</option>
-                  {uniqueCountries.filter(code => !filterCountry.includes(code)).map(code => (
-                    <option key={code} value={code}>{getFlagEmoji(code)} {getCountryNameEn(code)}</option>
-                  ))}
-                </select>
-                {filterCountry.length > 0 && (
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {filterCountry.map(code => (
-                      <span key={code} className="bg-primary/20 text-foreground px-2 py-0.5 rounded-full text-xs font-bold border border-primary/30 flex items-center gap-1">
-                        {getFlagEmoji(code)} {getCountryNameEn(code)}
-                        <button 
-                          onClick={() => setFilterCountry(filterCountry.filter(c => c !== code))}
-                          className="hover:opacity-70 p-0.5 flex items-center justify-center"
-                          aria-label="削除"
-                        >
-                          <Icon name="close" size={14} />
-                        </button>
-                      </span>
+            {/* 絞り込みセクション */}
+            <div className="flex flex-col gap-2 pt-1">
+              <span className="text-xs font-bold opacity-60 flex items-center gap-1">
+                <Icon name="filter_list" size={14} /> 絞り込み
+              </span>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs font-bold opacity-60">国</span>
+                  <select 
+                    className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20"
+                    value=""
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val && !filterCountry.includes(val)) {
+                        setFilterCountry([...filterCountry, val]);
+                      }
+                    }}
+                  >
+                    <option value="">すべて ({totalPeopleCount})</option>
+                    {uniqueCountries.filter(code => !filterCountry.includes(code)).map(code => (
+                      <option key={code} value={code}>{getFlagEmoji(code)} {getCountryNameEn(code)} ({countryCounts[code]})</option>
                     ))}
-                  </div>
-                )}
-              </div>
+                  </select>
+                  {filterCountry.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {filterCountry.map(code => (
+                        <span key={code} className="bg-primary/20 text-foreground px-2 py-0.5 rounded-full text-xs font-bold border border-primary/30 flex items-center gap-1">
+                          {getFlagEmoji(code)} {getCountryNameEn(code)}
+                          <button 
+                            onClick={() => setFilterCountry(filterCountry.filter(c => c !== code))}
+                            className="hover:opacity-70 p-0.5 flex items-center justify-center"
+                            aria-label="削除"
+                          >
+                            <Icon name="close" size={14} />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
 
-              <div className="flex flex-col gap-1.5 col-span-2">
-                <span className="text-xs font-bold opacity-60">親密度</span>
-                <select 
-                  className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20"
-                  value={filterCloseness}
-                  onChange={(e) => setFilterCloseness(e.target.value)}
-                >
-                  <option value="">すべて</option>
-                  <option value="none">無</option>
-                  <option value="level_1">★以上</option>
-                  <option value="level_2">★★以上</option>
-                  <option value="level_3">★★★以上</option>
-                  <option value="special">特別</option>
-                </select>
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs font-bold opacity-60">親密度</span>
+                  <select 
+                    className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20"
+                    value={filterCloseness}
+                    onChange={(e) => setFilterCloseness(e.target.value)}
+                  >
+                    <option value="">すべて</option>
+                    <option value="none">無</option>
+                    <option value="level_1">★以上</option>
+                    <option value="level_2">★★以上</option>
+                    <option value="level_3">★★★以上</option>
+                    <option value="special">特別</option>
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1.5 col-span-2">
+                  <span className="text-xs font-bold opacity-60">タグ</span>
+                  <select 
+                    className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20"
+                    value={filterTag}
+                    onChange={(e) => setFilterTag(e.target.value)}
+                  >
+                    <option value="">すべて ({totalPeopleCount})</option>
+                    {uniqueTags.map(tag => (
+                      <option key={tag} value={tag}>#{tag} ({tagCounts[tag]})</option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
           </div>
@@ -411,7 +456,7 @@ export default function Home() {
           </div>
         ) : (
           sortedPeople.map((person) => {
-            const displayableName = person.name || 'unknown';
+            const displayableName = person.name || 'Unknown';
             return (
             <Link 
               href={`/person/${person.id}`} 
@@ -473,20 +518,7 @@ export default function Home() {
                     {person.closeness === 'level_1' && <Icon name="star" size={14} />}
                   </div>
                   
-                  {person.contact_modes && person.contact_modes.length > 0 && (
-                    <div className="flex gap-1">
-                      {person.contact_modes.slice(0, 3).map(mode => (
-                        <div key={mode} className="w-4 h-4 rounded-full bg-primary/10 flex items-center justify-center text-[9px] font-bold text-primary" title={mode}>
-                          {mode.charAt(0)}
-                        </div>
-                      ))}
-                      {person.contact_modes.length > 3 && (
-                        <div className="w-4 h-4 rounded-full bg-foreground/10 flex items-center justify-center text-[9px] font-bold opacity-70">
-                          +
-                        </div>
-                      )}
-                    </div>
-                  )}
+
                 </div>
               </Card>
             </Link>

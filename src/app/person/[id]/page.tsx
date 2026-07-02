@@ -240,7 +240,7 @@ export default function PersonDetailPage() {
             </div>
           )}
           {person.avatar_url ? (
-            <img src={person.avatar_url} alt={person.name || 'unknown'} className="w-full h-full object-cover group-hover:opacity-50 transition-opacity" />
+            <img src={person.avatar_url} alt={person.name || 'Unknown'} className="w-full h-full object-cover group-hover:opacity-50 transition-opacity" />
           ) : (
             <Icon name="mood" size={48} className="opacity-70 group-hover:opacity-40 transition-opacity" />
           )}
@@ -255,7 +255,7 @@ export default function PersonDetailPage() {
             onClick={handleNameClick}
           >
             {person.country_code && <span className="text-xl" title={person.country_code}>{getFlagEmoji(person.country_code)}</span>}
-            <span>{person.name || 'unknown'}</span>
+            <span>{person.name || 'Unknown'}</span>
             <span className="absolute -right-7 flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
               <Icon name="edit" size={18} />
             </span>

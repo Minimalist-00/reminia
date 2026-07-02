@@ -42,8 +42,10 @@ export default function SettingsPage() {
         // 即座にテーマを適用
         if (data.theme === 'dark') {
           document.documentElement.classList.add('dark');
+          localStorage.setItem('timeless_theme', 'dark');
         } else {
           document.documentElement.classList.remove('dark');
+          localStorage.setItem('timeless_theme', 'light');
         }
       }
       setLoading(false);
@@ -73,8 +75,10 @@ export default function SettingsPage() {
       // 即座にテーマを適用
       if (theme === 'dark') {
         document.documentElement.classList.add('dark');
+        localStorage.setItem('timeless_theme', 'dark');
       } else {
         document.documentElement.classList.remove('dark');
+        localStorage.setItem('timeless_theme', 'light');
       }
     }
     setSaving(false);

@@ -21,22 +21,40 @@ export const viewport: Viewport = {
   userScalable: false,
 };
 
+import { ThemeProvider } from "@/components/ThemeProvider";
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ja" className={`${mPlusRounded.variable}`}>
+    <html lang="ja" className={`${mPlusRounded.variable}`} suppressHydrationWarning>
       <head>
         <link
           href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
           rel="stylesheet"
         />
+        {/* 初期ロード時のちらつき防止用スクリプト */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              try {
+                if (localStorage.getItem('timeless_theme') === 'dark' || (!('timeless_theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                  document.documentElement.classList.add('dark')
+                } else {
+                  document.documentElement.classList.remove('dark')
+                }
+              } catch (_) {}
+            `,
+          }}
+        />
       </head>
       <body className="min-h-screen bg-gray-100 dark:bg-neutral-900 text-[var(--foreground)]">
         <div className="mx-auto max-w-md min-h-screen flex flex-col bg-[var(--background)] shadow-xl relative overflow-x-hidden">
-          {children}
+          <ThemeProvider>
+            {children}
+          </ThemeProvider>
         </div>
       </body>
     </html>

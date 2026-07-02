@@ -17,6 +17,7 @@ import { showAlert } from '@/utils/alert';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { useRecentTags } from '@/hooks/useRecentTags';
 import { parsePersonInfo } from '@/app/actions/parsePersonInfo';
+import { CountrySelect } from '@/components/CountrySelect';
 
 type ClosenessLevel = Database['public']['Enums']['closeness_level'];
 
@@ -140,11 +141,6 @@ export default function AddPersonPage() {
   };
 
   const handleSave = async (continueAdding: boolean) => {
-    if (!name.trim()) {
-      showAlert('エラー', '名前を入力してください', 'error');
-      return;
-    }
-
     setIsSubmitting(true);
     
     let birth_year: number | null = null;
@@ -249,7 +245,7 @@ export default function AddPersonPage() {
                   <><Icon name="auto_awesome" className="mr-2" />AIで解析して入力</>
                 )}
               </Button>
-              {name.trim() && (
+              {true && (
                 <Button 
                   type="button" 
                   onClick={() => handleSave(true)} 
@@ -272,7 +268,7 @@ export default function AddPersonPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && name.trim()) {
+                if (e.key === 'Enter') {
                   e.preventDefault();
                   handleSave(true);
                 }
@@ -354,11 +350,9 @@ export default function AddPersonPage() {
               )}
             </div>
 
-            <Input 
-              label="国籍 (国旗表示用 e.g. JP)" 
-              placeholder="例: JP, US" 
+            <CountrySelect
               value={country}
-              onChange={(e) => setCountry(e.target.value.toUpperCase())}
+              onChange={setCountry}
             />
 
             <Input 
@@ -442,7 +436,7 @@ export default function AddPersonPage() {
           <Button 
             type="button" 
             className="flex-1 py-4 text-lg bg-gray-200 text-gray-800 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600" 
-            disabled={isSubmitting || !name.trim()}
+            disabled={isSubmitting}
             onClick={() => handleSave(true)}
           >
             保存して次へ
@@ -450,7 +444,7 @@ export default function AddPersonPage() {
           <Button 
             type="button" 
             className="flex-1 py-4 text-lg" 
-            disabled={isSubmitting || !name.trim()}
+            disabled={isSubmitting}
             onClick={() => handleSave(false)}
           >
             {isSubmitting ? '保存中...' : '保存して終了'}
