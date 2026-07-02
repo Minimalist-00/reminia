@@ -160,7 +160,7 @@ export default function PersonDetailPage() {
 
   return (
     <main className="flex-1 p-6 relative pb-24">
-      <header className="flex items-center justify-between mb-6">
+      <header className="sticky top-0 z-50 flex items-center justify-between bg-background/80 backdrop-blur-md pt-6 pb-4 -mt-6 -mx-6 px-6 mb-6 border-b border-foreground/5 shadow-sm">
         <div className="flex items-center gap-4">
           <Link href="/">
             <Button variant="icon">

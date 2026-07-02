@@ -35,14 +35,14 @@
   :root {
     --background: #121212; /* モダンなダークグレー */
     --foreground: #e5e7eb; /* 読みやすいオフホワイト */
-    --primary: #4ade80; /* ダークモードでも映える緑 */
-    --primary-hover: #22c55e;
+    --primary: #374151; /* 落ち着いたダークグレー */
+    --primary-hover: #4b5563;
     
     --card-bg: rgba(30, 30, 30, 0.7);
     --input-bg: rgba(30, 30, 30, 0.8);
     --input-focus-bg: #2a2a2a;
     --btn-icon-hover-bg: rgba(255, 255, 255, 0.1);
-    --focus-ring-color: rgba(74, 222, 128, 0.3);
+    --focus-ring-color: rgba(107, 114, 128, 0.3);
     --tag-bg: #2a2a2a;
     --filter-bg: #2a2a2a;
     --filter-border: rgba(255, 255, 255, 0.1);
@@ -54,14 +54,14 @@
 .dark {
   --background: #121212;
   --foreground: #e5e7eb;
-  --primary: #4ade80;
-  --primary-hover: #22c55e;
+  --primary: #374151;
+  --primary-hover: #4b5563;
   
   --card-bg: rgba(30, 30, 30, 0.7);
   --input-bg: rgba(30, 30, 30, 0.8);
   --input-focus-bg: #2a2a2a;
   --btn-icon-hover-bg: rgba(255, 255, 255, 0.1);
-  --focus-ring-color: rgba(74, 222, 128, 0.3);
+  --focus-ring-color: rgba(107, 114, 128, 0.3);
   --tag-bg: #2a2a2a;
   --filter-bg: #2a2a2a;
   --filter-border: rgba(255, 255, 255, 0.1);

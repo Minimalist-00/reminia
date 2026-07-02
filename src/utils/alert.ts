@@ -58,7 +58,7 @@ export const showPrompt = async (title: string, defaultValue: string = '', input
     didOpen: () => {
       const input = MySwal.getInput();
       if (input && input.tagName === 'TEXTAREA') {
-        const textarea = input as HTMLTextAreaElement;
+        const textarea = input as unknown as HTMLTextAreaElement;
         // 初期状態の高さ調整
         textarea.style.minHeight = '3rem'; // input-fieldと同等の高さ
         // 少し遅延させないとscrollHeightが正しく取れない場合がある
