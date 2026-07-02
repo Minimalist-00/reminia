@@ -11,3 +11,13 @@ export const getFlagEmoji = (countryCode: string | null | undefined): string => 
     
   return String.fromCodePoint(...codePoints);
 };
+
+export const getCountryNameEn = (countryCode: string | null | undefined): string => {
+  if (!countryCode) return '';
+  try {
+    const displayNames = new Intl.DisplayNames(['en'], { type: 'region' });
+    return displayNames.of(countryCode) || countryCode;
+  } catch (error) {
+    return countryCode;
+  }
+};

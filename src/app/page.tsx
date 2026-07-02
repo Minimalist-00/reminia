@@ -7,7 +7,7 @@ import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 
-import { getFlagEmoji } from '@/utils/country';
+import { getFlagEmoji, getCountryNameEn } from '@/utils/country';
 import { usePeople } from '@/hooks/usePeople';
 import { mutate } from 'swr';
 import { supabase } from '@/utils/supabase/client';
@@ -90,7 +90,7 @@ export default function Home() {
   if (filterCountry) {
     activeFilters.push({
       id: 'country',
-      label: `国: ${filterCountry}`,
+      label: `国: ${getFlagEmoji(filterCountry)} ${getCountryNameEn(filterCountry)}`,
       onClear: () => setFilterCountry('')
     });
   }
@@ -321,7 +321,7 @@ export default function Home() {
                 >
                   <option value="">すべて</option>
                   {uniqueCountries.map(code => (
-                    <option key={code} value={code}>{code}</option>
+                    <option key={code} value={code}>{getFlagEmoji(code)} {getCountryNameEn(code)}</option>
                   ))}
                 </select>
               </div>
