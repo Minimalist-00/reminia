@@ -112,6 +112,41 @@ export type Database = {
           }
         ]
       }
+      profiles: {
+        Row: {
+          id: string
+          birth_date: string | null
+          theme: 'light' | 'dark' | null
+          language: 'ja' | 'en' | null
+          created_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id: string
+          birth_date?: string | null
+          theme?: 'light' | 'dark' | null
+          language?: 'ja' | 'en' | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          birth_date?: string | null
+          theme?: 'light' | 'dark' | null
+          language?: 'ja' | 'en' | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
     }
     Views: {
       [_ in never]: never
