@@ -359,7 +359,7 @@ export default function EditPersonPage() {
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold ml-1">親密度</label>
               <select 
-                className="input-field appearance-none"
+                className="input-field appearance-none w-[100%]"
                 value={closeness}
                 onChange={(e) => setCloseness(e.target.value as ClosenessLevel)}
               >

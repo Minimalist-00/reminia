@@ -215,6 +215,16 @@ export default function AddPersonPage() {
         </div>
       </header>
 
+      {/* タブナビゲーション */}
+      <div className="flex bg-foreground/5 p-1 rounded-full mb-6 max-w-sm mx-auto">
+        <div className="flex-1 py-2 text-center text-sm font-bold rounded-full bg-white dark:bg-gray-800 text-foreground shadow-sm">
+          単体追加
+        </div>
+        <Link href="/person/bulk-add" className="flex-1 py-2 text-center text-sm font-bold rounded-full hover:opacity-80 transition-opacity">
+          一括追加
+        </Link>
+      </div>
+
       <div className="flex flex-col gap-6">
         <Card>
           <div className="flex flex-col gap-4">
@@ -411,7 +421,7 @@ export default function AddPersonPage() {
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold ml-1">親密度</label>
               <select 
-                className="input-field appearance-none"
+                className="input-field appearance-none w-[100%]"
                 value={closeness}
                 onChange={(e) => setCloseness(e.target.value as ClosenessLevel)}
               >

@@ -106,12 +106,12 @@ export const CountrySelect: React.FC<CountrySelectProps> = ({ value, onChange, l
   );
 
   return (
-    <div className="flex flex-col gap-2 relative" ref={wrapperRef}>
+    <div className="flex flex-col gap-2 relative w-[100%]" ref={wrapperRef}>
       <label className="text-sm font-bold ml-1">{label}</label>
       <div className="relative">
         <input
           type="text"
-          className="input-field w-full pr-8"
+          className="input-field w-[100%] pr-8"
           placeholder="国名 (日本語/英語) またはコードを入力"
           value={searchTerm}
           onChange={(e) => {

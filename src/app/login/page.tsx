@@ -65,6 +65,25 @@ export default function LoginPage() {
     setLoading(false);
   };
 
+  const handlePasswordKeyDown = async (e: React.KeyboardEvent<HTMLInputElement>) => {
+    // Alt/Option キーが押されている場合の制御
+    if (e.altKey) {
+      // option + V (Alt + V) での貼り付けをサポート (Macのセキュア入力対策)
+      if (e.code === 'KeyV' || e.key === 'v' || e.key === 'V' || e.key === '√') {
+        e.preventDefault();
+        try {
+          const text = await navigator.clipboard.readText();
+          setPassword(text);
+        } catch (err) {
+          console.error('Failed to read clipboard:', err);
+        }
+      } else {
+        // それ以外の option+キー による特殊文字入力 (µ˚ƒøåßなど) をブロック
+        e.preventDefault();
+      }
+    }
+  };
+
   return (
     <div className="flex flex-col flex-1 p-6 items-center justify-center relative min-h-[80vh]">
       <div className="w-full max-w-sm flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4">
@@ -92,6 +111,8 @@ export default function LoginPage() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              onKeyDown={handlePasswordKeyDown}
+              showTogglePassword
               required
               placeholder="••••••••"
             />
