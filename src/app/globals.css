@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+
 :root {
   /* Color Palette */
   --background: #f0fdf4; /* 極めて淡いミントグリーン */
@@ -31,25 +34,6 @@
   --transition-smooth: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #121212; /* モダンなダークグレー */
-    --foreground: #e5e7eb; /* 読みやすいオフホワイト */
-    --primary: #374151; /* 落ち着いたダークグレー */
-    --primary-hover: #4b5563;
-    
-    --card-bg: rgba(30, 30, 30, 0.7);
-    --input-bg: rgba(30, 30, 30, 0.8);
-    --input-focus-bg: #2a2a2a;
-    --btn-icon-hover-bg: rgba(255, 255, 255, 0.1);
-    --focus-ring-color: rgba(107, 114, 128, 0.3);
-    --tag-bg: #2a2a2a;
-    --filter-bg: #2a2a2a;
-    --filter-border: rgba(255, 255, 255, 0.1);
-    
-    --shadow-color: rgba(0, 0, 0, 0.5);
-  }
-}
 
 .dark {
   --background: #121212;
