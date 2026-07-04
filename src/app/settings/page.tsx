@@ -36,18 +36,25 @@ export default function SettingsPage() {
         
       if (data && !error) {
         setBirthDate(data.birth_date || '');
-        setTheme(data.theme || 'light');
         setLanguage(data.language || 'ja');
-        
-        // 即座にテーマを適用
-        if (data.theme === 'dark') {
-          document.documentElement.classList.add('dark');
-          localStorage.setItem('timeless_theme', 'dark');
-        } else {
-          document.documentElement.classList.remove('dark');
-          localStorage.setItem('timeless_theme', 'light');
-        }
       }
+      
+      // DBに値があればそれを優先し、なければ現在のUI状態(classList)に合わせる
+      const currentTheme = (data && data.theme) 
+        ? data.theme 
+        : (document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+
+      setTheme(currentTheme);
+
+      // 即座にテーマを適用
+      if (currentTheme === 'dark') {
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('timeless_theme', 'dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+        localStorage.setItem('timeless_theme', 'light');
+      }
+      
       setLoading(false);
     };
     
@@ -60,12 +67,12 @@ export default function SettingsPage() {
     
     const { error } = await supabase
       .from('profiles')
-      .update({
+      .upsert({
+        id: userId,
         birth_date: birthDate || null,
         theme,
         language,
-      })
-      .eq('id', userId);
+      });
       
     if (error) {
       showAlert('エラー', error.message, 'error');

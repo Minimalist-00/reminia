@@ -12,6 +12,7 @@
   
   /* UI Component Colors */
   --card-bg: rgba(255, 255, 255, 0.7);
+  --card-bg-active: rgba(235, 235, 235, 0.7);
   --input-bg: rgba(255, 255, 255, 0.8);
   --input-focus-bg: #ffffff;
   --btn-icon-hover-bg: rgba(74, 107, 101, 0.1);
@@ -42,6 +43,7 @@
   --primary-hover: #4b5563;
   
   --card-bg: rgba(30, 30, 30, 0.7);
+  --card-bg-active: rgba(50, 50, 50, 0.7);
   --input-bg: rgba(30, 30, 30, 0.8);
   --input-focus-bg: #2a2a2a;
   --btn-icon-hover-bg: rgba(255, 255, 255, 0.1);
@@ -158,6 +160,12 @@ body {
 .card-container:not(.no-hover):hover {
   box-shadow: var(--shadow-md);
   transform: translateY(-2px);
+}
+
+.card-container.is-navigating {
+  background-color: var(--card-bg-active);
+  transform: scale(0.98);
+  box-shadow: var(--shadow-sm);
 }
 
 .input-field {

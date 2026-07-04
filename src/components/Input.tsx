@@ -24,6 +24,7 @@ export const Input: React.FC<InputProps> = ({ label, className = '', id, type, s
         <input
           id={inputId}
           type={inputType}
+          autoComplete={props.autoComplete || "off"}
           className={`input-field ${className} ${isPassword && showTogglePassword ? 'pr-10' : ''}`}
           {...props}
         />

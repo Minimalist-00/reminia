@@ -1,0 +1,261 @@
+"use client";
+
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { mutate } from 'swr';
+import { Input } from '@/components/Input';
+import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
+import { Icon } from '@/components/Icon';
+import { supabase } from '@/utils/supabase/client';
+import { showAlert } from '@/utils/alert';
+import { compressAndUploadImage } from '@/utils/imageUpload';
+import { usePeople } from '@/hooks/usePeople';
+import { MultiPersonSelectModal } from '@/components/MultiPersonSelectModal';
+import { SortableImageList } from '@/components/SortableImageList';
+
+export default function GlobalAddMemoryPage() {
+  const router = useRouter();
+  const { people, isLoading: isPeopleLoading } = usePeople();
+  
+  const [title, setTitle] = useState('');
+  const [happenedAt, setHappenedAt] = useState('');
+  const [location, setLocation] = useState('');
+  const [description, setDescription] = useState('');
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  const [selectedPersonIds, setSelectedPersonIds] = useState<string[]>([]);
+  const [isPersonModalOpen, setIsPersonModalOpen] = useState(false);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    
+    const availableSlots = 5 - imageUrls.length;
+    const filesToUpload = files.slice(0, availableSlots);
+    
+    if (files.length > availableSlots) {
+      showAlert('制限', `画像は最大5枚までです。${filesToUpload.length}枚のみアップロードします。`, 'warning');
+    }
+    
+    setIsUploadingImage(true);
+    
+    const uploadPromises = filesToUpload.map(file => compressAndUploadImage(file));
+    const results = await Promise.all(uploadPromises);
+    
+    const newUrls: string[] = [];
+    let hasError = false;
+    
+    results.forEach(url => {
+      if (url) {
+        newUrls.push(url);
+      } else {
+        hasError = true;
+      }
+    });
+    
+    if (hasError) {
+      showAlert('エラー', '一部の画像のアップロードに失敗しました', 'error');
+    }
+    
+    if (newUrls.length > 0) {
+      setImageUrls(prev => [...prev, ...newUrls]);
+    }
+    
+    setIsUploadingImage(false);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (selectedPersonIds.length === 0) {
+      showAlert('エラー', '思い出を共有する人を1人以上選択してください', 'warning');
+      return;
+    }
+    
+    setIsSubmitting(true);
+
+    const memoryRecords = selectedPersonIds.map(personId => ({
+      person_id: personId,
+      title: title.trim() || null,
+      happened_at: happenedAt || null,
+      location: location.trim() || null,
+      description: description.trim() || null,
+      image_urls: imageUrls.length > 0 ? imageUrls : null,
+    }));
+
+    const { error, data: newMemories } = await supabase
+      .from('memories')
+      .insert(memoryRecords)
+      .select();
+
+    setIsSubmitting(false);
+
+    if (error) {
+      console.error('Error saving memories:', error);
+      showAlert('エラー', '保存に失敗しました', 'error');
+      return;
+    }
+    
+    // 選択された全員分のキャッシュを更新する
+    if (newMemories && Array.isArray(newMemories)) {
+      selectedPersonIds.forEach(personId => {
+        const memoriesForPerson = newMemories.filter(m => m.person_id === personId);
+        if (memoriesForPerson.length > 0) {
+          mutate(`memories-${personId}`, (currentMemories: any) => {
+            if (!Array.isArray(currentMemories)) return [...memoriesForPerson];
+            const updatedMemories = [...memoriesForPerson, ...currentMemories];
+            return updatedMemories.sort((a, b) => {
+              const dateA = a.happened_at ? new Date(a.happened_at).getTime() : 0;
+              const dateB = b.happened_at ? new Date(b.happened_at).getTime() : 0;
+              return dateB - dateA;
+            });
+          });
+        }
+      });
+    }
+    
+    // 保存後はホーム画面に戻る
+    router.push(`/`);
+  };
+
+  // 選択された人物のデータを取得
+  const selectedPeople = people.filter(p => selectedPersonIds.includes(p.id));
+
+  return (
+    <main className="flex-1 p-6 relative pb-24">
+      <header className="flex items-center gap-4 mb-8">
+        <Link href={`/`}>
+          <Button variant="icon">
+            <Icon name="arrow_back" />
+          </Button>
+        </Link>
+        <h1 className="text-2xl font-bold">特別な思い出を追加</h1>
+      </header>
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+        <Card>
+          <div className="flex flex-col gap-6">
+            
+            {/* 誰との思い出かを選択するUI */}
+            <div className="flex flex-col gap-2">
+              <div className="flex justify-between items-end ml-1 mb-1">
+                <label className="text-sm font-bold">誰との思い出？</label>
+              </div>
+              
+              <div 
+                className="input-field min-h-[56px] flex flex-wrap gap-2 items-center cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                onClick={() => setIsPersonModalOpen(true)}
+              >
+                {selectedPeople.length === 0 ? (
+                  <span className="text-foreground/50 text-sm">タップして人物を選択...</span>
+                ) : (
+                  <>
+                    {selectedPeople.map(person => (
+                      <div key={person.id} className="flex items-center gap-1.5 bg-primary/20 dark:bg-primary/30 px-2 py-1 rounded-full border border-primary/30">
+                        <div className="w-5 h-5 rounded-full overflow-hidden bg-primary/20">
+                          {person.avatar_url ? (
+                            <img src={person.avatar_url} alt={person.name} className="w-full h-full object-cover" />
+                          ) : (
+                            <Icon name="person" size={12} className="opacity-70 m-auto mt-0.5" />
+                          )}
+                        </div>
+                        <span className="text-xs font-bold whitespace-nowrap">{person.name}</span>
+                      </div>
+                    ))}
+                    <div className="ml-auto">
+                      <Icon name="edit" size={16} className="text-foreground/50" />
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <Input 
+              label="タイトル" 
+              placeholder="例: はじめてのご飯" 
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+
+            <Input 
+              label="いつ" 
+              type="date"
+              value={happenedAt}
+              onChange={(e) => setHappenedAt(e.target.value)}
+            />
+
+            <Input 
+              label="どこで" 
+              placeholder="例: 渋谷のカフェ" 
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+            />
+
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-bold ml-1">どんな思い出だったか</label>
+              <textarea 
+                className="input-field min-h-[100px] resize-none"
+                placeholder="自由に記述..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </div>
+            
+            <div className="flex flex-col gap-2">
+              <div className="flex justify-between items-end ml-1 mb-1">
+                <label className="text-sm font-bold">思い出の画像 (最大5枚)</label>
+                <span className="text-xs text-foreground/60 font-medium">{imageUrls.length} / 5 枚</span>
+              </div>
+              
+              <SortableImageList images={imageUrls} onChange={setImageUrls} />
+
+              {imageUrls.length < 5 && (
+                <div className="flex justify-center mt-2">
+                  <input 
+                    type="file" 
+                    ref={fileInputRef} 
+                    onChange={handleFileChange} 
+                    accept="image/*" 
+                    multiple
+                    className="hidden" 
+                  />
+                  <Button 
+                    type="button" 
+                    onClick={() => fileInputRef.current?.click()} 
+                    variant="icon" 
+                    className="bg-primary/20 text-primary hover:bg-primary/30 shadow-sm px-6 h-[42px] rounded-full w-full"
+                    disabled={isUploadingImage}
+                  >
+                    {isUploadingImage ? <Icon name="sync" className="animate-spin" /> : <><Icon name="upload" className="mr-2" />画像をアップロード</>}
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+        </Card>
+
+        <Button type="submit" className="w-full py-4 text-lg mt-4" disabled={isSubmitting || selectedPersonIds.length === 0}>
+          {isSubmitting ? '保存中...' : '保存する'}
+        </Button>
+      </form>
+
+      {/* 人物選択モーダル */}
+      {!isPeopleLoading && (
+        <MultiPersonSelectModal
+          isOpen={isPersonModalOpen}
+          onClose={() => setIsPersonModalOpen(false)}
+          people={people}
+          selectedPersonIds={selectedPersonIds}
+          onSelectComplete={setSelectedPersonIds}
+        />
+      )}
+    </main>
+  );
+}

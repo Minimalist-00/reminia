@@ -139,7 +139,7 @@ export default function BulkAddPersonPage() {
 
       <div className="flex flex-col gap-6">
         {parsedList.length === 0 ? (
-          <Card>
+          <Card noHover>
             <div className="flex flex-col gap-4">
               <div className="flex items-center gap-2 mb-2 text-primary">
                 <Icon name="auto_awesome" size={24} />
@@ -252,7 +252,10 @@ export default function BulkAddPersonPage() {
                     <Input 
                       label="生まれ年 (西暦)" 
                       placeholder="例: 2002 (自動計算済)" 
-                      type="number"
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      autoComplete="off"
                       value={person.birth_year || ''} 
                       onChange={(e) => handleUpdateField(index, 'birth_year', e.target.value ? Number(e.target.value) : null)} 
                     />

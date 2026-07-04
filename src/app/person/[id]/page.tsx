@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -19,6 +19,20 @@ import { compressAndUploadImage } from '@/utils/imageUpload';
 
 type Person = Database['public']['Tables']['people']['Row'];
 type Memory = Database['public']['Tables']['memories']['Row'];
+
+function UpdateAlert({ id }: { id: string }) {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  
+  useEffect(() => {
+    if (searchParams.get('updated') === 'true') {
+      showAlert('プロフィールを更新しました', '', 'success');
+      router.replace(`/person/${id}`);
+    }
+  }, [searchParams, id, router]);
+  
+  return null;
+}
 
 export default function PersonDetailPage() {
   const params = useParams();
@@ -225,6 +239,9 @@ export default function PersonDetailPage() {
 
   return (
     <main className="flex-1 p-6 relative pb-24">
+      <Suspense fallback={null}>
+        <UpdateAlert id={id} />
+      </Suspense>
       <header className="sticky top-0 z-50 flex items-center justify-between bg-background/80 backdrop-blur-md pt-6 pb-4 -mt-6 -mx-6 px-6 mb-6 border-b border-foreground/5 shadow-sm">
         <div className="flex items-center gap-3">
           <Link href="/" className="flex items-center justify-center w-10 h-10 -ml-2">

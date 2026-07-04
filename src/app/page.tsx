@@ -19,11 +19,12 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCountry, setFilterCountry] = useState<string[]>([]);
   const [filterCloseness, setFilterCloseness] = useState<string>('');
-  const [filterTag, setFilterTag] = useState<string>('');
+  const [filterTag, setFilterTag] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState<string>('created_at_desc');
   
   const [isRestored, setIsRestored] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [isSpeedDialOpen, setIsSpeedDialOpen] = useState(false);
 
   // マウント時にセッションストレージから復元
   useEffect(() => {
@@ -43,7 +44,14 @@ export default function Home() {
       }
     }
     if (savedFilterCloseness) setFilterCloseness(savedFilterCloseness);
-    if (savedFilterTag) setFilterTag(savedFilterTag);
+    if (savedFilterTag) {
+      try {
+        const parsed = JSON.parse(savedFilterTag);
+        setFilterTag(Array.isArray(parsed) ? parsed : (savedFilterTag ? [savedFilterTag] : []));
+      } catch (e) {
+        setFilterTag(savedFilterTag ? [savedFilterTag] : []);
+      }
+    }
     if (savedSortBy) setSortBy(savedSortBy);
     
     setIsRestored(true);
@@ -55,7 +63,7 @@ export default function Home() {
     sessionStorage.setItem('timeless_searchQuery', searchQuery);
     sessionStorage.setItem('timeless_filterCountry', JSON.stringify(filterCountry));
     sessionStorage.setItem('timeless_filterCloseness', filterCloseness);
-    sessionStorage.setItem('timeless_filterTag', filterTag);
+    sessionStorage.setItem('timeless_filterTag', JSON.stringify(filterTag));
     sessionStorage.setItem('timeless_sortBy', sortBy);
   }, [searchQuery, filterCountry, filterCloseness, filterTag, sortBy, isRestored]);
 
@@ -64,6 +72,7 @@ export default function Home() {
   const [uploadingPersonId, setUploadingPersonId] = useState<string | null>(null);
   const [isCropperOpen, setIsCropperOpen] = useState(false);
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
+  const [navigatingPersonId, setNavigatingPersonId] = useState<string | null>(null);
   
   const { people, isLoading: loading } = usePeople();
   
@@ -128,11 +137,11 @@ export default function Home() {
       onClear: () => setFilterCloseness('')
     });
   }
-  if (filterTag) {
+  if (filterTag.length > 0) {
     activeFilters.push({
       id: 'tag',
-      label: `タグ: #${filterTag}`,
-      onClear: () => setFilterTag('')
+      label: `タグ: ${filterTag.map(t => '#' + t).join(' ')}`,
+      onClear: () => setFilterTag([])
     });
   }
 
@@ -160,7 +169,7 @@ export default function Home() {
       }
     }
 
-    const matchesTag = filterTag ? person.tags?.includes(filterTag) : true;
+    const matchesTag = filterTag.length > 0 ? (person.tags ? filterTag.some(t => person.tags!.includes(t)) : false) : true;
     return matchesName && matchesCountry && matchesCloseness && matchesTag;
   });
 
@@ -324,7 +333,7 @@ export default function Home() {
                     setSortBy('created_at_desc');
                     setFilterCountry([]);
                     setFilterCloseness('');
-                    setFilterTag('');
+                    setFilterTag([]);
                   }}
                   className="text-xs font-bold text-primary hover:opacity-80 transition-opacity"
                 >
@@ -410,17 +419,38 @@ export default function Home() {
                 </div>
 
                 <div className="flex flex-col gap-1.5 col-span-2">
-                  <span className="text-xs font-bold opacity-60">タグ</span>
+                  <span className="text-xs font-bold opacity-60">コミュニティ・タグ</span>
                   <select 
                     className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20"
-                    value={filterTag}
-                    onChange={(e) => setFilterTag(e.target.value)}
+                    value=""
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val && !filterTag.includes(val)) {
+                        setFilterTag([...filterTag, val]);
+                      }
+                    }}
                   >
                     <option value="">すべて ({totalPeopleCount})</option>
-                    {uniqueTags.map(tag => (
+                    {uniqueTags.filter(tag => !filterTag.includes(tag)).map(tag => (
                       <option key={tag} value={tag}>#{tag} ({tagCounts[tag]})</option>
                     ))}
                   </select>
+                  {filterTag.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {filterTag.map(tag => (
+                        <span key={tag} className="bg-primary/20 text-foreground px-2 py-0.5 rounded-full text-xs font-bold border border-primary/30 flex items-center gap-1">
+                          #{tag}
+                          <button 
+                            onClick={() => setFilterTag(filterTag.filter(t => t !== tag))}
+                            className="hover:opacity-70 p-0.5 flex items-center justify-center"
+                            aria-label="削除"
+                          >
+                            <Icon name="close" size={14} />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -466,8 +496,9 @@ export default function Home() {
                 // 詳細画面用のキャッシュを事前セットして遷移を高速化
                 mutate(`person-${person.id}`, person, false);
               }}
+              onClick={() => setNavigatingPersonId(person.id)}
             >
-              <Card className="flex items-center gap-3 cursor-pointer">
+              <Card className={`flex items-center gap-3 cursor-pointer ${navigatingPersonId === person.id ? 'is-navigating' : ''}`}>
                 <div 
                   className="w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0 text-base overflow-hidden shadow-sm relative group"
                   onClick={(e) => handleAvatarClick(e, person.id)}
@@ -497,7 +528,9 @@ export default function Home() {
                         className="tag-badge text-[10px] px-1.5 py-0.5 cursor-pointer hover:bg-primary/20 transition-colors"
                         onClick={(e) => {
                           e.preventDefault();
-                          setFilterTag(tag);
+                          if (!filterTag.includes(tag)) {
+                            setFilterTag([...filterTag, tag]);
+                          }
                         }}
                       >
                         #{tag}
@@ -527,13 +560,48 @@ export default function Home() {
         )}
       </div>
 
-      {/* 追加ボタン (FAB) */}
-      <div className="fixed bottom-8 left-0 right-0 mx-auto max-w-md z-20 pointer-events-none px-6 flex justify-end">
-        <Link href="/person/add" className="pointer-events-auto">
-          <Button variant="primary" className="w-14 h-14 !p-0 !rounded-full shadow-lg">
+      {/* スピードダイヤル用背景オーバーレイ */}
+      {isSpeedDialOpen && (
+        <div 
+          className="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-20 animate-in fade-in duration-300"
+          onClick={() => setIsSpeedDialOpen(false)}
+        />
+      )}
+
+      {/* 追加ボタン (スピードダイヤル) */}
+      <div className="fixed bottom-8 left-0 right-0 mx-auto max-w-md z-30 pointer-events-none px-6 flex justify-end">
+        <div className="relative pointer-events-auto flex flex-col items-end gap-3">
+          {/* 展開されるメニュー */}
+          {isSpeedDialOpen && (
+            <div className="flex flex-col gap-4 mb-2 items-end">
+              <Link href="/memory/add" className="flex items-center gap-3 group animate-in slide-in-from-bottom-8 fade-in zoom-in-90 duration-300 fill-mode-both" onClick={() => setIsSpeedDialOpen(false)}>
+                <span className="bg-background text-foreground text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-foreground/5 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">思い出を追加</span>
+                <Button variant="icon" className="w-12 h-12 !p-0 !rounded-full shadow-md bg-[var(--card-bg)] hover:bg-[var(--primary-hover)] border border-foreground/5 transition-transform hover:scale-105">
+                  <Icon name="history_edu" size={24} className="text-primary" />
+                </Button>
+              </Link>
+              <Link href="/person/add" className="flex items-center gap-3 group animate-in slide-in-from-bottom-4 fade-in zoom-in-90 duration-200 fill-mode-both" onClick={() => setIsSpeedDialOpen(false)}>
+                <span className="bg-background text-foreground text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-foreground/5 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">人物を追加</span>
+                <Button variant="icon" className="w-12 h-12 !p-0 !rounded-full shadow-md bg-[var(--card-bg)] hover:bg-[var(--primary-hover)] border border-foreground/5 transition-transform hover:scale-105">
+                  <Icon name="person_add" size={24} className="text-primary" />
+                </Button>
+              </Link>
+            </div>
+          )}
+          
+          {/* メインボタン */}
+          <Button 
+            variant="primary" 
+            className={`w-14 h-14 !p-0 !rounded-full shadow-lg transition-all duration-300 ease-out ${
+              isSpeedDialOpen 
+                ? 'rotate-[135deg] !bg-gray-500 hover:!bg-gray-600 dark:!bg-gray-600 dark:hover:!bg-gray-500 !border-transparent scale-110 shadow-xl' 
+                : 'hover:scale-105 hover:shadow-xl'
+            }`}
+            onClick={() => setIsSpeedDialOpen(!isSpeedDialOpen)}
+          >
             <Icon name="add" size={28} />
           </Button>
-        </Link>
+        </div>
       </div>
 
       <ImageCropperModal

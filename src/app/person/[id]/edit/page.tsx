@@ -170,7 +170,7 @@ export default function EditPersonPage() {
       return currentPeople.map((p: any) => p.id === id ? updatedPerson : p);
     });
     
-    router.push(`/person/${id}`);
+    router.push(`/person/${id}?updated=true`);
   };
 
   const handleDelete = async () => {
@@ -269,7 +269,7 @@ export default function EditPersonPage() {
             </div>
 
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold ml-1">出会ったきっかけ (タグ)</label>
+              <label className="text-sm font-bold ml-1">コミュニティ / 共通点 (タグ)</label>
               <div className="flex gap-2">
                 <Input 
                   placeholder="例: 留学, ハッカソン" 

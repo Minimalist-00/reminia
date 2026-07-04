@@ -255,16 +255,6 @@ export default function AddPersonPage() {
                   <><Icon name="auto_awesome" className="mr-2" />AIで解析して入力</>
                 )}
               </Button>
-              {true && (
-                <Button 
-                  type="button" 
-                  onClick={() => handleSave(true)} 
-                  disabled={isSubmitting}
-                  className="bg-primary/20 text-primary hover:bg-primary/30 sm:w-auto w-full"
-                >
-                  <Icon name="person_add" className="mr-2" />保存して次へ
-                </Button>
-              )}
             </div>
           </div>
         </Card>
@@ -315,7 +305,7 @@ export default function AddPersonPage() {
             </div>
 
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold ml-1">出会ったきっかけ (タグ)</label>
+              <label className="text-sm font-bold ml-1">コミュニティ / 共通点 (タグ)</label>
               <div className="flex gap-2">
                 <Input 
                   placeholder="例: 留学, ハッカソン" 

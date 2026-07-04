@@ -111,6 +111,7 @@ export const CountrySelect: React.FC<CountrySelectProps> = ({ value, onChange, l
       <div className="relative">
         <input
           type="text"
+          autoComplete="off"
           className="input-field w-[100%] pr-8"
           placeholder="国名 (日本語/英語) またはコードを入力"
           value={searchTerm}

@@ -11,6 +11,7 @@ import { Icon } from '@/components/Icon';
 import { supabase } from '@/utils/supabase/client';
 import { showAlert } from '@/utils/alert';
 import { compressAndUploadImage } from '@/utils/imageUpload';
+import { SortableImageList } from '@/components/SortableImageList';
 
 export default function AddMemoryPage() {
   const params = useParams();
@@ -162,20 +163,7 @@ export default function AddMemoryPage() {
                 <span className="text-xs text-foreground/60 font-medium">{imageUrls.length} / 5 枚</span>
               </div>
               
-              <div className="flex flex-wrap gap-2">
-                {imageUrls.map((url, i) => (
-                  <div key={i} className="relative w-20 h-20 bg-gray-100 rounded-2xl overflow-hidden shadow-sm">
-                    <img src={url} alt="Memory" className="w-full h-full object-cover" />
-                    <button 
-                      type="button" 
-                      onClick={() => setImageUrls(imageUrls.filter((_, index) => index !== i))} 
-                      className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-1 hover:bg-black/70 transition-colors"
-                    >
-                      <Icon name="close" size={14} />
-                    </button>
-                  </div>
-                ))}
-              </div>
+              <SortableImageList images={imageUrls} onChange={setImageUrls} />
 
               {imageUrls.length < 5 && (
                 <div className="flex justify-center mt-2">
