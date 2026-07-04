@@ -302,7 +302,7 @@ export default function Home() {
       }
       headerRightElement={
         <Link href="/settings" className="btn-icon btn-icon-settings -mr-2">
-          <Icon name="settings_suggest" size={24} />
+          <Icon name="settings" size={24} />
         </Link>
       }
     >
