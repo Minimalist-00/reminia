@@ -4,10 +4,8 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/utils/supabase/client';
 import { Input } from '@/components/Input';
-import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { toast } from 'sonner';
-import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { PageContainer } from '@/components/PageContainer';
 
@@ -41,14 +39,12 @@ export default function SettingsPage() {
         if (data.language) setLanguage(data.language as 'ja' | 'en');
       }
       
-      // DBに値があればそれを優先し、なければ現在のUI状態(classList)に合わせる
       const currentTheme = (data && data.theme) 
         ? data.theme 
         : (document.documentElement.classList.contains('dark') ? 'dark' : 'light');
 
       setTheme(currentTheme);
 
-      // 即座にテーマを適用
       if (currentTheme === 'dark') {
         document.documentElement.classList.add('dark');
         localStorage.setItem('timeless_theme', 'dark');
@@ -80,7 +76,6 @@ export default function SettingsPage() {
     } else {
       toast.success(t('保存しました'), { description: t('設定を更新しました') });
       
-      // 即座にテーマを適用
       if (theme === 'dark') {
         document.documentElement.classList.add('dark');
         localStorage.setItem('timeless_theme', 'dark');
@@ -101,7 +96,6 @@ export default function SettingsPage() {
   const handleThemeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newTheme = e.target.value as 'light' | 'dark';
     setTheme(newTheme);
-    // 即座に見た目だけ適用（DB保存は「設定を保存」ボタン押下時）
     if (newTheme === 'dark') {
       document.documentElement.classList.add('dark');
     } else {
@@ -109,39 +103,70 @@ export default function SettingsPage() {
     }
   };
 
+  const headerProps = {
+    title: "Timeless Encounters",
+    onTitleClick: () => router.push('/'),
+    headerLeftElement: (
+      <div className="flex items-center justify-center w-10 h-10 -ml-2">
+        <img src="/icon.png" alt="Timeless Encounters Logo" className="w-8 h-8 rounded-lg shadow-sm" />
+      </div>
+    ),
+    headerRightElement: (
+      <div className="btn-icon btn-icon-settings -mr-2 opacity-40 cursor-default pointer-events-none">
+        <Icon name="settings" size={24} />
+      </div>
+    ),
+  };
+
   if (loading) {
     return (
-      <PageContainer title={t('設定')} backHref="/">
-        <div className="flex-1 flex items-center justify-center h-[calc(100vh-120px)]">
-          <div className="opacity-50 text-lg">{t('読み込み中...')}</div>
+      <PageContainer {...headerProps}>
+        <div className="settings-page-title">
+          <Icon name="settings" size={26} className="settings-page-title-icon" />
+          <h1 className="settings-page-title-text">{t('設定')}</h1>
+        </div>
+        <div className="flex-1 flex items-center justify-center h-[calc(100vh-180px)]">
+          <div className="opacity-40 text-base">{t('読み込み中...')}</div>
         </div>
       </PageContainer>
     );
   }
 
   return (
-    <PageContainer title={t('設定')} backHref="/">
+    <PageContainer {...headerProps}>
+      {/* ページタイトル */}
+      <div className="settings-page-title">
+        <Icon name="settings" size={26} className="settings-page-title-icon" />
+        <h1 className="settings-page-title-text">{t('設定')}</h1>
+      </div>
 
-      <div className="flex flex-col gap-6">
-        
-        <div className="card-container no-hover p-5 flex flex-col gap-5">
-          <h2 className="font-bold border-b border-gray-100 dark:border-gray-800 pb-2">{t('プロフィール')}</h2>
-          
-          <Input
-            label={t('生年月日')}
-            type="date"
-            value={birthDate}
-            onChange={(e) => setBirthDate(e.target.value)}
-          />
+      <div className="settings-content">
+
+        {/* プロフィールカード */}
+        <div className="settings-card">
+          <h2 className="settings-card-title">{t('プロフィール')}</h2>
+          <div className="settings-card-divider" />
+          <div className="settings-field-group">
+            <label className="settings-field-label">{t('生年月日')}</label>
+            <div className="settings-input">
+              <Input
+                type="date"
+                value={birthDate}
+                onChange={(e) => setBirthDate(e.target.value)}
+              />
+            </div>
+          </div>
         </div>
 
-        <div className="card-container no-hover p-5 flex flex-col gap-5">
-          <h2 className="font-bold border-b border-gray-100 dark:border-gray-800 pb-2">{t('アプリ設定')}</h2>
-          
-          <div className="flex flex-col gap-2">
-            <label className="text-sm font-bold">{t('テーマ')}</label>
+        {/* アプリ設定カード */}
+        <div className="settings-card">
+          <h2 className="settings-card-title">{t('アプリ設定')}</h2>
+          <div className="settings-card-divider" />
+
+          <div className="settings-field-group">
+            <label className="settings-field-label">{t('テーマ')}</label>
             <select
-              className="filter-select text-base px-3 py-3 w-full !bg-white/50 dark:!bg-black/20 rounded-xl"
+              className="settings-select"
               value={theme}
               onChange={handleThemeChange}
             >
@@ -150,10 +175,10 @@ export default function SettingsPage() {
             </select>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <label className="text-sm font-bold">{t('言語')}</label>
+          <div className="settings-field-group">
+            <label className="settings-field-label">{t('言語')}</label>
             <select
-              className="filter-select text-base px-3 py-3 w-full !bg-white/50 dark:!bg-black/20 rounded-xl"
+              className="settings-select"
               value={language}
               onChange={(e) => setLanguage(e.target.value as 'ja' | 'en')}
             >
@@ -163,14 +188,22 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 mt-4">
-          <Button variant="primary" className="w-full py-4 text-lg justify-center" onClick={handleSave} disabled={saving}>
+        {/* ボタン群 */}
+        <div className="settings-actions">
+          <button
+            className="settings-btn-save"
+            onClick={handleSave}
+            disabled={saving}
+          >
             {saving ? t('保存中...') : t('設定を保存')}
-          </Button>
-          
-          <Button variant="danger" className="w-full py-4 text-lg justify-center" onClick={handleLogout}>
+          </button>
+
+          <button
+            className="settings-btn-logout"
+            onClick={handleLogout}
+          >
             {t('ログアウト')}
-          </Button>
+          </button>
         </div>
 
       </div>
