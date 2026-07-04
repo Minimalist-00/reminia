@@ -20,6 +20,9 @@ export type Database = {
           country_code: string | null
           contact_modes: string[] | null
           birth_year: number | null
+          birth_date: string | null
+          birth_month_day: string | null
+          age_difference: number | null
           gender: 'male' | 'female' | 'other' | null
           memo: string | null
           closeness: 'none' | 'level_1' | 'level_2' | 'level_3' | 'special' | null
@@ -36,6 +39,9 @@ export type Database = {
           country_code?: string | null
           contact_modes?: string[] | null
           birth_year?: number | null
+          birth_date?: string | null
+          birth_month_day?: string | null
+          age_difference?: number | null
           gender?: 'male' | 'female' | 'other' | null
           memo?: string | null
           closeness?: 'none' | 'level_1' | 'level_2' | 'level_3' | 'special' | null
@@ -52,6 +58,9 @@ export type Database = {
           country_code?: string | null
           contact_modes?: string[] | null
           birth_year?: number | null
+          birth_date?: string | null
+          birth_month_day?: string | null
+          age_difference?: number | null
           gender?: 'male' | 'female' | 'other' | null
           memo?: string | null
           closeness?: 'none' | 'level_1' | 'level_2' | 'level_3' | 'special' | null

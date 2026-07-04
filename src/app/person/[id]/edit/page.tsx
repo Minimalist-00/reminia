@@ -34,7 +34,9 @@ export default function EditPersonPage() {
   const recentTags = useRecentTags(5);
   const [country, setCountry] = useState('JP');
   const [closeness, setCloseness] = useState<ClosenessLevel>('none');
-  const [ageInfo, setAgeInfo] = useState('');
+  const [birthDate, setBirthDate] = useState('');
+  const [birthMonthDay, setBirthMonthDay] = useState('');
+  const [ageDifference, setAgeDifference] = useState('');
   const [memo, setMemo] = useState('');
   
   const [avatarUrl, setAvatarUrl] = useState('');
@@ -97,7 +99,9 @@ export default function EditPersonPage() {
       setTags(person.tags || []);
       setCountry(person.country_code || 'JP');
       setCloseness(person.closeness || 'none');
-      setAgeInfo(person.birth_year ? `${person.birth_year}年生まれ` : '');
+      setBirthDate(person.birth_date || '');
+      setBirthMonthDay(person.birth_month_day || '');
+      setAgeDifference(person.age_difference !== null && person.age_difference !== undefined ? person.age_difference.toString() : '');
       setMemo(person.memo || '');
       setAvatarUrl(person.avatar_url || '');
       setMetAt(person.met_at || '');
@@ -131,11 +135,7 @@ export default function EditPersonPage() {
     
     setIsSubmitting(true);
     
-    let birth_year: number | null = person?.birth_year || null;
-    if (ageInfo.trim() && ageInfo.trim() !== `${person?.birth_year}年生まれ`) {
-      const result = await parseAgeInfo(ageInfo.trim());
-      if (result.birthYear) birth_year = result.birthYear;
-    }
+    let finalAgeDiff = ageDifference ? parseInt(ageDifference, 10) : null;
 
     const { error, data: updatedPerson } = await supabase
       .from('people')
@@ -147,7 +147,9 @@ export default function EditPersonPage() {
         country_code: country,
         contact_modes: contactModes.length > 0 ? contactModes : null,
         closeness: closeness,
-        birth_year: birth_year,
+        birth_date: birthDate || null,
+        birth_month_day: birthMonthDay || null,
+        age_difference: finalAgeDiff,
         gender: gender || null,
         memo: memo.trim() || null,
       })
@@ -365,12 +367,36 @@ export default function EditPersonPage() {
               </div>
             </div>
 
-            <Input 
-              label="年齢・年齢差情報 (AIが自動計算します)" 
-              placeholder="例: 22歳, 3歳年下, 2000年生まれ" 
-              value={ageInfo}
-              onChange={(e) => setAgeInfo(e.target.value)}
-            />
+            <div className="flex flex-col gap-3 p-4 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-gray-100 dark:border-gray-700">
+              <h3 className="text-sm font-bold text-gray-700 dark:text-gray-300">年齢・生年月日</h3>
+              <p className="text-xs text-gray-500 mb-1">わかる範囲で入力してください。</p>
+              
+              <Input 
+                label="生年月日 (年/月/日)" 
+                type="date"
+                value={birthDate}
+                onChange={(e) => setBirthDate(e.target.value)}
+              />
+              <div className="flex gap-4">
+                <div className="flex-1">
+                  <Input 
+                    label="月日のみ" 
+                    placeholder="例: 12-05" 
+                    value={birthMonthDay}
+                    onChange={(e) => setBirthMonthDay(e.target.value)}
+                  />
+                </div>
+                <div className="flex-1">
+                  <Input 
+                    label="年齢差" 
+                    type="number"
+                    placeholder="例: 3 (3歳年上)" 
+                    value={ageDifference}
+                    onChange={(e) => setAgeDifference(e.target.value)}
+                  />
+                </div>
+              </div>
+            </div>
             
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold ml-1">親密度</label>

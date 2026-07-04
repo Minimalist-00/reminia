@@ -8,7 +8,7 @@ import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
 import { usePerson, useMemories } from '@/hooks/usePerson';
 import { Database } from '@/types/database.types';
-import { getAgeDifferenceString } from '@/utils/age';
+import { getAgeDifferenceString, getAgeDisplayString } from '@/utils/age';
 import { getFlagEmoji } from '@/utils/country';
 import { mutate } from 'swr';
 import { supabase } from '@/utils/supabase/client';
@@ -294,9 +294,9 @@ export default function PersonDetailPage() {
               <Icon name="edit" size={18} />
             </span>
           </h1>
-          {person.birth_year && (
+          {(person.birth_year || person.birth_date || person.birth_month_day || person.age_difference !== null) && (
             <span className="text-sm text-foreground/70">
-              {getAgeDifferenceString(person.birth_year)}
+              {getAgeDisplayString(person)}
             </span>
           )}
         </div>
@@ -357,7 +357,7 @@ export default function PersonDetailPage() {
           onClick={handleMemoClick}
         >
           {person.memo ? (
-            <p className="opacity-90 text-left whitespace-pre-wrap leading-snug break-words">{person.memo}</p>
+            <p className="opacity-90 text-center whitespace-pre-wrap leading-snug break-words">{person.memo}</p>
           ) : (
             <p className="opacity-50 italic text-center">メモを追加...</p>
           )}
