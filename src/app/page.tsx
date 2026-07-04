@@ -6,6 +6,7 @@ import { Card } from '@/components/Card';
 import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
+import { PageHeader } from '@/components/PageHeader';
 
 import { getFlagEmoji, getCountryNameEn } from '@/utils/country';
 import { usePeople } from '@/hooks/usePeople';
@@ -27,6 +28,7 @@ export default function Home() {
   const [isRestored, setIsRestored] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isSpeedDialOpen, setIsSpeedDialOpen] = useState(false);
+  const [navigatingAction, setNavigatingAction] = useState<'memory' | 'person' | null>(null);
 
   // マウント時にセッションストレージから復元
   useEffect(() => {
@@ -290,17 +292,27 @@ export default function Home() {
         accept="image/*" 
         className="hidden" 
       />
-      <header className="sticky top-0 z-50 flex items-center justify-between bg-background/80 backdrop-blur-md pt-6 pb-4 -mt-6 -mx-6 px-6 mb-6 border-b border-foreground/5 shadow-sm">
-        <div className="flex items-center gap-3">
+      <PageHeader
+        title="Timeless Encounters"
+        onTitleClick={() => {
+          setSearchQuery('');
+          setSortBy('created_at_desc');
+          setFilterCountry([]);
+          setFilterCloseness('');
+          setFilterTag([]);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        leftElement={
           <div className="flex items-center justify-center w-10 h-10 -ml-2">
             <img src="/icon.png" alt="Timeless Encounters Logo" className="w-8 h-8 rounded-lg shadow-sm" />
           </div>
-          <h1 className="text-xl font-bold">Timeless Encounters</h1>
-        </div>
-        <Link href="/settings" className="p-2 -mr-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
-          <Icon name="settings" size={24} />
-        </Link>
-      </header>
+        }
+        rightElement={
+          <Link href="/settings" className="btn-icon -mr-2">
+            <Icon name="settings" size={24} />
+          </Link>
+        }
+      />
 
       {/* 検索バーとフィルター */}
       <div className="mb-6 sticky top-6 z-10 flex flex-col gap-3">
@@ -468,7 +480,7 @@ export default function Home() {
                 <span>{filter.label}</span>
                 <button 
                   onClick={filter.onClear}
-                  className="ml-1 hover:bg-foreground/10 rounded-full p-0.5 flex items-center justify-center transition-colors cursor-pointer"
+                  className="ml-1 hover:bg-foreground/10 rounded-full p-0.5 flex items-center justify-center transition-colors cursor-pointer aspect-square"
                   aria-label="条件解除"
                 >
                   <Icon name="close" size={16} />
@@ -578,16 +590,24 @@ export default function Home() {
           {/* 展開されるメニュー */}
           {isSpeedDialOpen && (
             <div className="flex flex-col gap-4 mb-2 items-end">
-              <Link href="/memory/add" className="flex items-center gap-3 group animate-in slide-in-from-bottom-8 fade-in zoom-in-90 duration-300 fill-mode-both" onClick={() => setIsSpeedDialOpen(false)}>
+              <Link href="/memory/add" className="flex items-center gap-3 group animate-in slide-in-from-bottom-8 fade-in zoom-in-90 duration-300 fill-mode-both" onClick={() => setNavigatingAction('memory')}>
                 <span className="bg-background text-foreground text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-foreground/5 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">{t('思い出を追加')}</span>
                 <Button variant="icon" className="w-12 h-12 !p-0 !rounded-full shadow-md bg-[var(--card-bg)] hover:bg-[var(--primary-hover)] border border-foreground/5 transition-transform hover:scale-105">
-                  <Icon name="history_edu" size={24} className="text-primary" />
+                  {navigatingAction === 'memory' ? (
+                    <Icon name="sync" size={24} className="text-primary animate-spin" />
+                  ) : (
+                    <Icon name="history_edu" size={24} className="text-primary" />
+                  )}
                 </Button>
               </Link>
-              <Link href="/person/add" className="flex items-center gap-3 group animate-in slide-in-from-bottom-4 fade-in zoom-in-90 duration-200 fill-mode-both" onClick={() => setIsSpeedDialOpen(false)}>
+              <Link href="/person/add" className="flex items-center gap-3 group animate-in slide-in-from-bottom-4 fade-in zoom-in-90 duration-200 fill-mode-both" onClick={() => setNavigatingAction('person')}>
                 <span className="bg-background text-foreground text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-foreground/5 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">{t('人物を追加')}</span>
                 <Button variant="icon" className="w-12 h-12 !p-0 !rounded-full shadow-md bg-[var(--card-bg)] hover:bg-[var(--primary-hover)] border border-foreground/5 transition-transform hover:scale-105">
-                  <Icon name="person_add" size={24} className="text-primary" />
+                  {navigatingAction === 'person' ? (
+                    <Icon name="sync" size={24} className="text-primary animate-spin" />
+                  ) : (
+                    <Icon name="person_add" size={24} className="text-primary" />
+                  )}
                 </Button>
               </Link>
             </div>

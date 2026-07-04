@@ -9,6 +9,7 @@ import { Textarea } from '@/components/Textarea';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
+import { PageHeader } from '@/components/PageHeader';
 import { supabase } from '@/utils/supabase/client';
 import { Database } from '@/types/database.types';
 import { parseAgeInfo } from '@/app/actions/parseAge';
@@ -215,16 +216,7 @@ export default function AddPersonPage() {
 
   return (
     <main className="flex-1 p-6 relative pb-24">
-      <header className="sticky top-0 z-50 flex items-center justify-between bg-background/80 backdrop-blur-md pt-6 pb-4 -mt-6 -mx-6 px-6 mb-6 border-b border-foreground/5 shadow-sm">
-        <div className="flex items-center gap-3">
-          <Link href="/" className="flex items-center justify-center w-10 h-10 -ml-2">
-            <Button variant="icon" className="w-10 h-10 !p-0">
-              <Icon name="arrow_back" />
-            </Button>
-          </Link>
-          <h1 className="text-xl font-bold">{t('新しく出会った人')}</h1>
-        </div>
-      </header>
+      <PageHeader title={t('新しく出会った人')} backHref="/" />
 
       {/* タブナビゲーション */}
       <div className="flex bg-foreground/5 p-1 rounded-full mb-6 max-w-sm mx-auto">

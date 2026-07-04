@@ -65,7 +65,7 @@ export function MultiPersonSelectModal({
           <h2 className="text-lg font-bold">{t('誰との思い出ですか？')}</h2>
           <button
             onClick={onClose}
-            className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+            className="btn-icon"
           >
             <Icon name="close" />
           </button>

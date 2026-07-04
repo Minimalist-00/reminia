@@ -12,6 +12,7 @@ import { supabase } from '@/utils/supabase/client';
 import { toast } from 'sonner';
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { SortableImageList } from '@/components/SortableImageList';
+import { PageHeader } from '@/components/PageHeader';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function AddMemoryPage() {
@@ -115,14 +116,7 @@ export default function AddMemoryPage() {
 
   return (
     <main className="flex-1 p-6 relative pb-24">
-      <header className="flex items-center gap-4 mb-8">
-        <Link href={`/person/${personId}`}>
-          <Button variant="icon">
-            <Icon name="arrow_back" />
-          </Button>
-        </Link>
-        <h1 className="text-2xl font-bold">{t('特別な思い出を追加')}</h1>
-      </header>
+      <PageHeader title={t('特別な思い出を追加')} backHref={`/person/${personId}`} />
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <Card>

@@ -15,6 +15,7 @@ import { usePeople } from '@/hooks/usePeople';
 import { MultiPersonSelectModal } from '@/components/MultiPersonSelectModal';
 import { SortableImageList } from '@/components/SortableImageList';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { PageHeader } from '@/components/PageHeader';
 
 export default function GlobalAddMemoryPage() {
   const router = useRouter();
@@ -131,14 +132,7 @@ export default function GlobalAddMemoryPage() {
 
   return (
     <main className="flex-1 p-6 relative pb-24">
-      <header className="flex items-center gap-4 mb-8">
-        <Link href={`/`}>
-          <Button variant="icon">
-            <Icon name="arrow_back" />
-          </Button>
-        </Link>
-        <h1 className="text-2xl font-bold">{t('特別な思い出を追加')}</h1>
-      </header>
+      <PageHeader title={t('特別な思い出を追加')} backHref="/" />
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <Card>

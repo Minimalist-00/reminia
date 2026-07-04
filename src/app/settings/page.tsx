@@ -9,6 +9,7 @@ import { Icon } from '@/components/Icon';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { PageHeader } from '@/components/PageHeader';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -112,12 +113,7 @@ export default function SettingsPage() {
   if (loading) {
     return (
       <div className="flex flex-col min-h-screen">
-        <header className="sticky top-0 z-30 bg-white/80 dark:bg-neutral-900/80 backdrop-blur-md border-b border-black/5 dark:border-white/5 px-4 py-3 flex items-center gap-3">
-          <Link href="/" className="p-2 -ml-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
-            <Icon name="arrow_back" size={24} />
-          </Link>
-          <h1 className="text-xl font-bold flex-1">{t('設定')}</h1>
-        </header>
+        <PageHeader title={t('設定')} backHref="/" />
         <div className="flex-1 p-6 flex items-center justify-center h-[calc(100vh-60px)]">
           <div className="opacity-50 text-lg">{t('読み込み中...')}</div>
         </div>
@@ -128,12 +124,7 @@ export default function SettingsPage() {
   return (
     <div className="flex flex-col min-h-screen">
       {/* Header */}
-      <header className="sticky top-0 z-30 bg-white/80 dark:bg-neutral-900/80 backdrop-blur-md border-b border-black/5 dark:border-white/5 px-4 py-3 flex items-center gap-3">
-        <Link href="/" className="p-2 -ml-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
-          <Icon name="arrow_back" size={24} />
-        </Link>
-        <h1 className="text-xl font-bold flex-1">{t('設定')}</h1>
-      </header>
+      <PageHeader title={t('設定')} backHref="/" />
 
       <div className="p-4 flex flex-col gap-6 animate-in fade-in">
         
@@ -181,7 +172,7 @@ export default function SettingsPage() {
             {saving ? t('保存中...') : t('設定を保存')}
           </Button>
           
-          <Button variant="danger" className="w-full py-4 text-lg justify-center mt-8" onClick={handleLogout}>
+          <Button variant="danger" className="w-full py-4 text-lg justify-center" onClick={handleLogout}>
             {t('ログアウト')}
           </Button>
         </div>

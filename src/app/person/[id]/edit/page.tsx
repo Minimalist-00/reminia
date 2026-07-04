@@ -19,6 +19,7 @@ import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { CountrySelect } from '@/components/CountrySelect';
 import { getAgeDisplayString } from '@/utils/age';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { PageHeader } from '@/components/PageHeader';
 
 type ClosenessLevel = Database['public']['Enums']['closeness_level'];
 
@@ -206,16 +207,7 @@ export default function EditPersonPage() {
   if (isLoading) {
     return (
       <main className="flex-1 p-6 relative pb-24">
-        <header className="sticky top-0 z-50 flex items-center justify-between bg-background/80 backdrop-blur-md pt-6 pb-4 -mt-6 -mx-6 px-6 mb-6 border-b border-foreground/5 shadow-sm">
-          <div className="flex items-center gap-3">
-            <Link href={`/person/${id}`} className="flex items-center justify-center w-10 h-10 -ml-2">
-              <Button variant="icon" className="w-10 h-10 !p-0">
-                <Icon name="arrow_back" />
-              </Button>
-            </Link>
-            <h1 className="text-xl font-bold">{t('情報を編集')}</h1>
-          </div>
-        </header>
+        <PageHeader title={t('情報を編集')} backHref={`/person/${id}`} />
         <div className="flex items-center justify-center h-[calc(100vh-120px)]">
           <div className="opacity-50 text-lg">{t('読み込み中...')}</div>
         </div>
@@ -225,16 +217,7 @@ export default function EditPersonPage() {
 
   return (
     <main className="flex-1 p-6 relative pb-24">
-      <header className="sticky top-0 z-50 flex items-center justify-between bg-background/80 backdrop-blur-md pt-6 pb-4 -mt-6 -mx-6 px-6 mb-6 border-b border-foreground/5 shadow-sm">
-        <div className="flex items-center gap-3">
-          <Link href={`/person/${id}`} className="flex items-center justify-center w-10 h-10 -ml-2">
-            <Button variant="icon" className="w-10 h-10 !p-0">
-              <Icon name="arrow_back" />
-            </Button>
-          </Link>
-          <h1 className="text-xl font-bold">{t('情報を編集')}</h1>
-        </div>
-      </header>
+      <PageHeader title={t('情報を編集')} backHref={`/person/${id}`} />
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <Card>

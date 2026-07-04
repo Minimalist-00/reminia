@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { SortableImageList } from '@/components/SortableImageList';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { PageHeader } from '@/components/PageHeader';
 
 export default function EditMemoryPage() {
   const params = useParams();
@@ -145,14 +146,7 @@ export default function EditMemoryPage() {
   if (isLoading) {
     return (
       <main className="flex-1 p-6 relative pb-24">
-        <header className="flex items-center gap-4 mb-8">
-          <Link href={`/person/${personId}`}>
-            <Button variant="icon">
-              <Icon name="arrow_back" />
-            </Button>
-          </Link>
-          <h1 className="text-2xl font-bold">{t('思い出を編集')}</h1>
-        </header>
+        <PageHeader title={t('思い出を編集')} backHref={`/person/${personId}`} />
         <div className="flex items-center justify-center h-[calc(100vh-120px)]">
           <div className="opacity-50 text-lg">{t('読み込み中...')}</div>
         </div>
@@ -162,14 +156,7 @@ export default function EditMemoryPage() {
 
   return (
     <main className="flex-1 p-6 relative pb-24">
-      <header className="flex items-center gap-4 mb-8">
-        <Link href={`/person/${personId}`}>
-          <Button variant="icon">
-            <Icon name="arrow_back" />
-          </Button>
-        </Link>
-        <h1 className="text-2xl font-bold">{t('思い出を編集')}</h1>
-      </header>
+      <PageHeader title={t('思い出を編集')} backHref={`/person/${personId}`} />
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <Card>

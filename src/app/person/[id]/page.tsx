@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { PageHeader } from '@/components/PageHeader';
 
 
 type Person = Database['public']['Tables']['people']['Row'];
@@ -210,21 +211,17 @@ export default function PersonDetailPage() {
   if (loadingPerson) {
     return (
       <main className="flex-1 p-6 relative pb-24">
-        <header className="sticky top-0 z-50 flex items-center justify-between bg-background/80 backdrop-blur-md pt-6 pb-4 -mt-6 -mx-6 px-6 mb-6 border-b border-foreground/5 shadow-sm">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center justify-center w-10 h-10 -ml-2">
-              <Button variant="icon" className="w-10 h-10 !p-0">
-                <Icon name="arrow_back" />
+        <PageHeader
+          title={t('プロフィール')}
+          backHref="/"
+          rightElement={
+            <Link href={`/person/${id}/edit`}>
+              <Button variant="icon" className="hover:bg-foreground/10 transition-colors w-10 h-10 !p-0 disabled:opacity-50" disabled>
+                <Icon name="edit" />
               </Button>
             </Link>
-            <h1 className="text-xl font-bold truncate">{t('プロフィール')}</h1>
-          </div>
-          <Link href={`/person/${id}/edit`}>
-            <Button variant="icon" className="hover:bg-foreground/10 transition-colors w-10 h-10 !p-0 disabled:opacity-50" disabled>
-              <Icon name="edit" />
-            </Button>
-          </Link>
-        </header>
+          }
+        />
         <div className="flex items-center justify-center h-[calc(100vh-120px)]">
           <div className="opacity-50 text-lg">{t('読み込み中...')}</div>
         </div>
@@ -245,21 +242,17 @@ export default function PersonDetailPage() {
       <Suspense fallback={null}>
         <UpdateAlert id={id} />
       </Suspense>
-      <header className="sticky top-0 z-50 flex items-center justify-between bg-background/80 backdrop-blur-md pt-6 pb-4 -mt-6 -mx-6 px-6 mb-6 border-b border-foreground/5 shadow-sm">
-        <div className="flex items-center gap-3">
-          <Link href="/" className="flex items-center justify-center w-10 h-10 -ml-2">
-            <Button variant="icon" className="w-10 h-10 !p-0">
-              <Icon name="arrow_back" />
+      <PageHeader
+        title={t('プロフィール')}
+        backHref="/"
+        rightElement={
+          <Link href={`/person/${id}/edit`}>
+            <Button variant="icon" className="hover:bg-foreground/10 transition-colors w-10 h-10 !p-0">
+              <Icon name="edit" />
             </Button>
           </Link>
-          <h1 className="text-xl font-bold truncate">{t('プロフィール')}</h1>
-        </div>
-        <Link href={`/person/${id}/edit`}>
-          <Button variant="icon" className="hover:bg-foreground/10 transition-colors w-10 h-10 !p-0">
-            <Icon name="edit" />
-          </Button>
-        </Link>
-      </header>
+        }
+      />
 
       {/* プロフィールヘッダー */}
       <Card className="mb-8 flex flex-col items-center text-center relative overflow-hidden">
