@@ -9,14 +9,16 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
 import { supabase } from '@/utils/supabase/client';
-import { showAlert } from '@/utils/alert';
+import { toast } from 'sonner';
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { SortableImageList } from '@/components/SortableImageList';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function AddMemoryPage() {
   const params = useParams();
   const router = useRouter();
   const personId = typeof params.id === 'string' ? params.id : '';
+  const { t } = useLanguage();
   
   const [title, setTitle] = useState('');
   const [happenedAt, setHappenedAt] = useState('');
@@ -35,7 +37,7 @@ export default function AddMemoryPage() {
     const filesToUpload = files.slice(0, availableSlots);
     
     if (files.length > availableSlots) {
-      showAlert('制限', `画像は最大5枚までです。${filesToUpload.length}枚のみアップロードします。`, 'warning');
+      toast.warning(t('制限'), { description: t('画像は最大5枚までです。') + `${filesToUpload.length}` + t('枚のみアップロードします。') });
     }
     
     setIsUploadingImage(true);
@@ -55,7 +57,7 @@ export default function AddMemoryPage() {
     });
     
     if (hasError) {
-      showAlert('エラー', '一部の画像のアップロードに失敗しました', 'error');
+      toast.error(t('エラー'), { description: t('一部の画像のアップロードに失敗しました') });
     }
     
     if (newUrls.length > 0) {
@@ -93,7 +95,7 @@ export default function AddMemoryPage() {
 
     if (error) {
       console.error('Error saving memory:', error);
-      showAlert('エラー', '保存に失敗しました', 'error');
+      toast.error(t('エラー'), { description: t('保存に失敗しました') });
       return;
     }
     
@@ -120,38 +122,38 @@ export default function AddMemoryPage() {
             <Icon name="arrow_back" />
           </Button>
         </Link>
-        <h1 className="text-2xl font-bold">特別な思い出を追加</h1>
+        <h1 className="text-2xl font-bold">{t('特別な思い出を追加')}</h1>
       </header>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <Card>
           <div className="flex flex-col gap-6">
             <Input 
-              label="タイトル" 
-              placeholder="例: はじめてのご飯" 
+              label={t('タイトル')} 
+              placeholder={t('例: はじめてのご飯')} 
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
 
             <Input 
-              label="いつ" 
+              label={t('いつ')} 
               type="date"
               value={happenedAt}
               onChange={(e) => setHappenedAt(e.target.value)}
             />
 
             <Input 
-              label="どこで" 
-              placeholder="例: 渋谷のカフェ" 
+              label={t('どこで')} 
+              placeholder={t('例: 渋谷のカフェ')} 
               value={location}
               onChange={(e) => setLocation(e.target.value)}
             />
 
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold ml-1">どんな思い出だったか</label>
+              <label className="text-sm font-bold ml-1">{t('どんな思い出だったか')}</label>
               <textarea 
                 className="input-field min-h-[100px] resize-none"
-                placeholder="自由に記述..."
+                placeholder={t('自由に記述...')}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
@@ -159,8 +161,8 @@ export default function AddMemoryPage() {
             
             <div className="flex flex-col gap-2">
               <div className="flex justify-between items-end ml-1 mb-1">
-                <label className="text-sm font-bold">思い出の画像 (最大5枚)</label>
-                <span className="text-xs text-foreground/60 font-medium">{imageUrls.length} / 5 枚</span>
+                <label className="text-sm font-bold">{t('思い出の画像 (最大5枚)')}</label>
+                <span className="text-xs text-foreground/60 font-medium">{imageUrls.length} / 5 {t('枚')}</span>
               </div>
               
               <SortableImageList images={imageUrls} onChange={setImageUrls} />
@@ -182,7 +184,7 @@ export default function AddMemoryPage() {
                     className="bg-primary/20 text-primary hover:bg-primary/30 shadow-sm px-6 h-[42px] rounded-full w-full"
                     disabled={isUploadingImage}
                   >
-                    {isUploadingImage ? <Icon name="sync" className="animate-spin" /> : <><Icon name="upload" className="mr-2" />画像をアップロード</>}
+                    {isUploadingImage ? <Icon name="sync" className="animate-spin" /> : <><Icon name="upload" className="mr-2" />{t('画像をアップロード')}</>}
                   </Button>
                 </div>
               )}
@@ -191,7 +193,7 @@ export default function AddMemoryPage() {
         </Card>
 
         <Button type="submit" className="w-full py-4 text-lg mt-4" disabled={isSubmitting}>
-          {isSubmitting ? '保存中...' : '保存する'}
+          {isSubmitting ? t('保存中...') : t('保存する')}
         </Button>
       </form>
     </main>

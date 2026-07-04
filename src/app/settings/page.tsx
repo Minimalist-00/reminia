@@ -6,8 +6,9 @@ import { supabase } from '@/utils/supabase/client';
 import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
-import { showAlert } from '@/utils/alert';
+import { toast } from 'sonner';
 import Link from 'next/link';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -15,7 +16,7 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [birthDate, setBirthDate] = useState('');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
-  const [language, setLanguage] = useState<'ja' | 'en'>('ja');
+  const { language, setLanguage, t } = useLanguage();
   const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -36,7 +37,7 @@ export default function SettingsPage() {
         
       if (data && !error) {
         setBirthDate(data.birth_date || '');
-        setLanguage(data.language || 'ja');
+        if (data.language) setLanguage(data.language as 'ja' | 'en');
       }
       
       // DBに値があればそれを優先し、なければ現在のUI状態(classList)に合わせる
@@ -67,17 +68,17 @@ export default function SettingsPage() {
     
     const { error } = await supabase
       .from('profiles')
-      .upsert({
-        id: userId,
+      .update({
         birth_date: birthDate || null,
         theme,
         language,
-      });
+      })
+      .eq('id', userId);
       
     if (error) {
-      showAlert('エラー', error.message, 'error');
+      toast.error(t('エラー'), { description: error.message });
     } else {
-      showAlert('保存しました', '設定を更新しました', 'success');
+      toast.success(t('保存しました'), { description: t('設定を更新しました') });
       
       // 即座にテーマを適用
       if (theme === 'dark') {
@@ -115,10 +116,10 @@ export default function SettingsPage() {
           <Link href="/" className="p-2 -ml-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
             <Icon name="arrow_back" size={24} />
           </Link>
-          <h1 className="text-xl font-bold flex-1">設定</h1>
+          <h1 className="text-xl font-bold flex-1">{t('設定')}</h1>
         </header>
         <div className="flex-1 p-6 flex items-center justify-center h-[calc(100vh-60px)]">
-          <div className="opacity-50 text-lg">読み込み中...</div>
+          <div className="opacity-50 text-lg">{t('読み込み中...')}</div>
         </div>
       </div>
     );
@@ -131,16 +132,16 @@ export default function SettingsPage() {
         <Link href="/" className="p-2 -ml-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
           <Icon name="arrow_back" size={24} />
         </Link>
-        <h1 className="text-xl font-bold flex-1">設定</h1>
+        <h1 className="text-xl font-bold flex-1">{t('設定')}</h1>
       </header>
 
       <div className="p-4 flex flex-col gap-6 animate-in fade-in">
         
         <div className="card-container no-hover p-5 flex flex-col gap-5">
-          <h2 className="font-bold border-b border-gray-100 dark:border-gray-800 pb-2">プロフィール</h2>
+          <h2 className="font-bold border-b border-gray-100 dark:border-gray-800 pb-2">{t('プロフィール')}</h2>
           
           <Input
-            label="生年月日"
+            label={t('生年月日')}
             type="date"
             value={birthDate}
             onChange={(e) => setBirthDate(e.target.value)}
@@ -148,40 +149,40 @@ export default function SettingsPage() {
         </div>
 
         <div className="card-container no-hover p-5 flex flex-col gap-5">
-          <h2 className="font-bold border-b border-gray-100 dark:border-gray-800 pb-2">アプリ設定</h2>
+          <h2 className="font-bold border-b border-gray-100 dark:border-gray-800 pb-2">{t('アプリ設定')}</h2>
           
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-bold ml-1">テーマ</label>
+            <label className="text-sm font-bold ml-1">{t('テーマ')}</label>
             <select
               className="filter-select text-base px-3 py-3 w-full !bg-white/50 dark:!bg-black/20 rounded-xl"
               value={theme}
               onChange={handleThemeChange}
             >
-              <option value="light">ライトモード</option>
-              <option value="dark">ダークモード</option>
+              <option value="light">{t('ライトモード')}</option>
+              <option value="dark">{t('ダークモード')}</option>
             </select>
           </div>
 
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-bold ml-1">言語</label>
+            <label className="text-sm font-bold ml-1">{t('言語')}</label>
             <select
               className="filter-select text-base px-3 py-3 w-full !bg-white/50 dark:!bg-black/20 rounded-xl"
               value={language}
               onChange={(e) => setLanguage(e.target.value as 'ja' | 'en')}
             >
-              <option value="ja">日本語</option>
-              <option value="en">English</option>
+              <option value="ja">{t('日本語')}</option>
+              <option value="en">{t('English')}</option>
             </select>
           </div>
         </div>
 
         <div className="flex flex-col gap-3 mt-4">
           <Button variant="primary" className="w-full py-4 text-lg justify-center" onClick={handleSave} disabled={saving}>
-            {saving ? '保存中...' : '設定を保存'}
+            {saving ? t('保存中...') : t('設定を保存')}
           </Button>
           
           <Button variant="danger" className="w-full py-4 text-lg justify-center mt-8" onClick={handleLogout}>
-            ログアウト
+            {t('ログアウト')}
           </Button>
         </div>
 

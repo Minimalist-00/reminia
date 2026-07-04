@@ -12,9 +12,10 @@ import { getAgeDifferenceString, getAgeDisplayString } from '@/utils/age';
 import { getFlagEmoji } from '@/utils/country';
 import { mutate } from 'swr';
 import { supabase } from '@/utils/supabase/client';
-import { showPrompt, showAlert, showConfirm } from '@/utils/alert';
+import { toast } from 'sonner';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { compressAndUploadImage } from '@/utils/imageUpload';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 
 type Person = Database['public']['Tables']['people']['Row'];
@@ -23,10 +24,11 @@ type Memory = Database['public']['Tables']['memories']['Row'];
 function UpdateAlert({ id }: { id: string }) {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { t } = useLanguage();
   
   useEffect(() => {
     if (searchParams.get('updated') === 'true') {
-      showAlert('プロフィールを更新しました', '', 'success');
+      toast.success(t('プロフィールを更新しました'));
       router.replace(`/person/${id}`);
     }
   }, [searchParams, id, router]);
@@ -38,6 +40,7 @@ export default function PersonDetailPage() {
   const params = useParams();
   const router = useRouter();
   const id = typeof params.id === 'string' ? params.id : '';
+  const { t } = useLanguage();
   
   const { person, isLoading: loadingPerson, isError: personError } = usePerson(id);
   const { memories, isLoading: loadingMemories, mutate: mutateMemories } = useMemories(id);
@@ -95,7 +98,7 @@ export default function PersonDetailPage() {
     
     const publicUrl = await compressAndUploadImage(croppedFile);
     if (!publicUrl) {
-      showAlert('エラー', '画像のアップロードに失敗しました', 'error');
+      toast.error(t('エラー'), { description: t('画像のアップロードに失敗しました') });
       setIsUploadingImage(false);
       return;
     }
@@ -109,7 +112,7 @@ export default function PersonDetailPage() {
       
     if (error) {
       console.error('Error updating image:', error);
-      showAlert('エラー', '画像の更新に失敗しました', 'error');
+      toast.error(t('エラー'), { description: t('画像の更新に失敗しました') });
       setIsUploadingImage(false);
       return;
     }
@@ -138,10 +141,10 @@ export default function PersonDetailPage() {
 
   const handleNameClick = async () => {
     if (!person) return;
-    const newName = await showPrompt('名前を変更:', person.name || '');
+    const newName = window.prompt(t('名前を変更:'), person.name || '');
     if (newName === null) return;
     
-    const { error, data: updatedPerson } = await supabase
+    const { data: updatedPerson, error } = await supabase
       .from('people')
       .update({ name: newName.trim() || undefined })
       .eq('id', id)
@@ -150,7 +153,7 @@ export default function PersonDetailPage() {
       
     if (error) {
       console.error('Error updating name:', error);
-      showAlert('エラー', '名前の更新に失敗しました', 'error');
+      toast.error(t('エラー'), { description: t('名前の更新に失敗しました') });
       return;
     }
     
@@ -163,10 +166,10 @@ export default function PersonDetailPage() {
 
   const handleMemoClick = async () => {
     if (!person) return;
-    const newMemo = await showPrompt('メモを変更:', person.memo || '');
+    const newMemo = window.prompt(t('メモを変更:'), person.memo || '');
     if (newMemo === null) return;
     
-    const { error, data: updatedPerson } = await supabase
+    const { data: updatedPerson, error } = await supabase
       .from('people')
       .update({ memo: newMemo.trim() || null })
       .eq('id', id)
@@ -175,7 +178,7 @@ export default function PersonDetailPage() {
       
     if (error) {
       console.error('Error updating memo:', error);
-      showAlert('エラー', 'メモの更新に失敗しました', 'error');
+      toast.error(t('エラー'), { description: t('メモの更新に失敗しました') });
       return;
     }
     
@@ -183,7 +186,7 @@ export default function PersonDetailPage() {
   };
 
   const handleDeleteMemory = async (memoryId: string) => {
-    const confirmed = await showConfirm('思い出の削除', 'この思い出を削除してもよろしいですか？\nこの操作は取り消せません。');
+    const confirmed = window.confirm(t('この思い出を削除してもよろしいですか？\nこの操作は取り消せません。'));
     if (!confirmed) return;
 
     const { error } = await supabase
@@ -193,7 +196,7 @@ export default function PersonDetailPage() {
 
     if (error) {
       console.error('Error deleting memory:', error);
-      showAlert('エラー', '思い出の削除に失敗しました', 'error');
+      toast.error(t('エラー'), { description: t('思い出の削除に失敗しました') });
       return;
     }
 
@@ -214,7 +217,7 @@ export default function PersonDetailPage() {
                 <Icon name="arrow_back" />
               </Button>
             </Link>
-            <h1 className="text-xl font-bold truncate">プロフィール</h1>
+            <h1 className="text-xl font-bold truncate">{t('プロフィール')}</h1>
           </div>
           <Link href={`/person/${id}/edit`}>
             <Button variant="icon" className="hover:bg-foreground/10 transition-colors w-10 h-10 !p-0 disabled:opacity-50" disabled>
@@ -223,7 +226,7 @@ export default function PersonDetailPage() {
           </Link>
         </header>
         <div className="flex items-center justify-center h-[calc(100vh-120px)]">
-          <div className="opacity-50 text-lg">読み込み中...</div>
+          <div className="opacity-50 text-lg">{t('読み込み中...')}</div>
         </div>
       </main>
     );
@@ -232,7 +235,7 @@ export default function PersonDetailPage() {
   if (!person) {
     return (
       <main className="flex-1 p-6 flex items-center justify-center h-screen">
-        <div className="opacity-50 text-lg">データが見つかりません</div>
+        <div className="opacity-50 text-lg">{t('データが見つかりません')}</div>
       </main>
     );
   }
@@ -249,7 +252,7 @@ export default function PersonDetailPage() {
               <Icon name="arrow_back" />
             </Button>
           </Link>
-          <h1 className="text-xl font-bold truncate">プロフィール</h1>
+          <h1 className="text-xl font-bold truncate">{t('プロフィール')}</h1>
         </div>
         <Link href={`/person/${id}/edit`}>
           <Button variant="icon" className="hover:bg-foreground/10 transition-colors w-10 h-10 !p-0">
@@ -265,7 +268,7 @@ export default function PersonDetailPage() {
         <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-primary/5 rounded-full blur-2xl"></div>
         
         <div 
-          className={`w-24 h-24 bg-primary/20 rounded-full flex items-center justify-center text-4xl mb-4 shadow-sm z-10 overflow-hidden cursor-pointer relative group ${isUploadingImage ? 'opacity-50 pointer-events-none' : ''}`}
+          className={`w-24 h-24 mt-6 bg-primary/20 rounded-full flex items-center justify-center text-4xl mb-4 shadow-sm z-10 overflow-hidden cursor-pointer relative group ${isUploadingImage ? 'opacity-50 pointer-events-none' : ''}`}
           onClick={handleAvatarClick}
         >
           {isUploadingImage && (
@@ -306,7 +309,7 @@ export default function PersonDetailPage() {
             {person.closeness === 'special' && (
               <div className="flex items-center gap-1 bg-pink-100 text-pink-600 px-3 py-1 rounded-full text-xs font-bold border border-pink-200 shadow-sm">
                 <Icon name="favorite" size={16} />
-                特別な存在
+                {t('特別な存在')}
               </div>
             )}
             {person.closeness === 'level_3' && <><Icon name="star" size={24} /><Icon name="star" size={24} /><Icon name="star" size={24} /></>}
@@ -330,13 +333,13 @@ export default function PersonDetailPage() {
             {person.met_at && (
               <div className="flex items-center gap-1">
                 <Icon name="calendar_month" size={16} />
-                <span>{person.met_at}に出会った</span>
+                <span>{person.met_at}{t('に出会った')}</span>
               </div>
             )}
             {person.gender && (
               <div className="flex items-center gap-1">
                 <Icon name="person" size={16} />
-                <span>{person.gender === 'male' ? '男性' : person.gender === 'female' ? '女性' : 'その他'}</span>
+                <span>{person.gender === 'male' ? t('男性') : person.gender === 'female' ? t('女性') : t('その他')}</span>
               </div>
             )}
           </div>
@@ -359,7 +362,7 @@ export default function PersonDetailPage() {
           {person.memo ? (
             <p className="opacity-90 text-center whitespace-pre-wrap leading-snug break-words">{person.memo}</p>
           ) : (
-            <p className="opacity-50 italic text-center">メモを追加...</p>
+            <p className="opacity-50 italic text-center">{t('メモを追加...')}</p>
           )}
           <Icon name="edit" size={16} className="absolute right-3 top-3 opacity-0 group-hover:opacity-70 transition-opacity" />
         </div>
@@ -368,7 +371,7 @@ export default function PersonDetailPage() {
       {/* 思い出 (アルバム) */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-bold">特別な思い出</h2>
+          <h2 className="text-xl font-bold">{t('特別な思い出')}</h2>
           <Link href={`/person/${id}/memory/add`}>
             <Button variant="icon" className="bg-primary/20 hover:bg-primary/30 transition-colors">
               <Icon name="add" />
@@ -378,7 +381,7 @@ export default function PersonDetailPage() {
         
         <div className="grid grid-cols-3 gap-2">
           {loadingMemories ? (
-            <div className="col-span-3 text-center py-10 opacity-50 text-sm">思い出を読み込み中...</div>
+            <div className="col-span-3 text-center py-10 opacity-50 text-sm">{t('思い出を読み込み中...')}</div>
           ) : (
             <>
               {memories.map(memory => (
@@ -391,7 +394,7 @@ export default function PersonDetailPage() {
                   }}
                 >
                   {memory.image_urls && memory.image_urls.length > 0 ? (
-                    <img src={memory.image_urls[0]} alt={memory.title || '思い出'} className="w-full h-full object-cover" />
+                    <img src={memory.image_urls[0]} alt={memory.title || t('思い出')} className="w-full h-full object-cover" />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center bg-foreground/10">
                       <Icon name="photo" className="opacity-30" />
@@ -400,7 +403,7 @@ export default function PersonDetailPage() {
                   {/* タイトル表示 */}
                   <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/70 via-black/40 to-transparent pt-6 pb-2 px-1 flex justify-center items-end">
                     <span className="text-white text-[11px] font-medium text-center line-clamp-2 leading-tight drop-shadow-md">
-                      {memory.title || 'タイトルなし'}
+                      {memory.title || t('タイトルなし')}
                     </span>
                   </div>
                 </div>
@@ -464,7 +467,7 @@ export default function PersonDetailPage() {
               </div>
             )}
             <div className="p-6">
-              <h3 className="text-xl font-bold mb-2">{selectedMemory.title || 'タイトルなし'}</h3>
+              <h3 className="text-xl font-bold mb-2">{selectedMemory.title || t('タイトルなし')}</h3>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm opacity-70 mb-4">
                 {selectedMemory.happened_at && (
                   <div className="flex items-center gap-1">
@@ -487,7 +490,7 @@ export default function PersonDetailPage() {
                   <Button 
                     variant="icon" 
                     className="text-foreground hover:bg-foreground/10 transition-colors"
-                    title="思い出を編集"
+                    title={t('思い出を編集')}
                   >
                     <Icon name="edit" />
                   </Button>
@@ -496,12 +499,12 @@ export default function PersonDetailPage() {
                   variant="icon" 
                   className="text-red-500 hover:bg-red-500/10 transition-colors"
                   onClick={() => handleDeleteMemory(selectedMemory.id)}
-                  title="思い出を削除"
+                  title={t('思い出を削除')}
                 >
                   <Icon name="delete" />
                 </Button>
               </div>
-              <Button variant="primary" onClick={() => setSelectedMemory(null)}>閉じる</Button>
+              <Button variant="primary" onClick={() => setSelectedMemory(null)}>{t('閉じる')}</Button>
             </div>
           </Card>
         </div>

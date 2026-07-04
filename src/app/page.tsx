@@ -12,8 +12,9 @@ import { usePeople } from '@/hooks/usePeople';
 import { mutate } from 'swr';
 import { supabase } from '@/utils/supabase/client';
 import { compressAndUploadImage } from '@/utils/imageUpload';
-import { showAlert } from '@/utils/alert';
+import { toast } from 'sonner';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -21,6 +22,7 @@ export default function Home() {
   const [filterCloseness, setFilterCloseness] = useState<string>('');
   const [filterTag, setFilterTag] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState<string>('created_at_desc');
+  const { t } = useLanguage();
   
   const [isRestored, setIsRestored] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -99,48 +101,48 @@ export default function Home() {
   const totalPeopleCount = people.length;
   
   const sortLabels: Record<string, string> = {
-    'created_at_desc': '追加順 (新)',
-    'created_at_asc': '追加順 (古)',
-    'met_at_desc': '出会った順 (新)',
-    'met_at_asc': '出会った順 (古)',
-    'closeness_desc': '親密度 (高)',
-    'closeness_asc': '親密度 (低)',
+    'created_at_desc': t('追加順 (新)'),
+    'created_at_asc': t('追加順 (古)'),
+    'met_at_desc': t('出会った順 (新)'),
+    'met_at_asc': t('出会った順 (古)'),
+    'closeness_desc': t('親密度 (高)'),
+    'closeness_asc': t('親密度 (低)'),
   };
 
   const closenessLabels: Record<string, string> = {
-    'none': '無',
-    'level_1': '★以上',
-    'level_2': '★★以上',
-    'level_3': '★★★以上',
-    'special': '特別'
+    'none': t('無'),
+    'level_1': t('★以上'),
+    'level_2': t('★★以上'),
+    'level_3': t('★★★以上'),
+    'special': t('特別')
   };
 
   const activeFilters = [];
   if (sortBy !== 'created_at_desc') {
     activeFilters.push({
       id: 'sort',
-      label: `並び替え: ${sortLabels[sortBy]}`,
+      label: `${t('並び替え')}: ${sortLabels[sortBy]}`,
       onClear: () => setSortBy('created_at_desc')
     });
   }
   if (filterCountry.length > 0) {
     activeFilters.push({
       id: 'country',
-      label: `国: ${filterCountry.map(c => getFlagEmoji(c)).join(' ')}`,
+      label: `${t('国')}: ${filterCountry.map(c => getFlagEmoji(c)).join(' ')}`,
       onClear: () => setFilterCountry([])
     });
   }
   if (filterCloseness) {
     activeFilters.push({
       id: 'closeness',
-      label: `親密度: ${closenessLabels[filterCloseness]}`,
+      label: `${t('親密度')}: ${closenessLabels[filterCloseness]}`,
       onClear: () => setFilterCloseness('')
     });
   }
   if (filterTag.length > 0) {
     activeFilters.push({
       id: 'tag',
-      label: `タグ: ${filterTag.map(t => '#' + t).join(' ')}`,
+      label: `${t('タグ')}: ${filterTag.map(t => '#' + t).join(' ')}`,
       onClear: () => setFilterTag([])
     });
   }
@@ -238,7 +240,7 @@ export default function Home() {
     // アップロード＆圧縮
     const publicUrl = await compressAndUploadImage(croppedFile);
     if (!publicUrl) {
-      showAlert('エラー', '画像のアップロードに失敗しました', 'error');
+      toast.error(t('エラー'), { description: t('画像のアップロードに失敗しました') });
       setUploadingPersonId(null);
       return;
     }
@@ -252,7 +254,7 @@ export default function Home() {
       
     if (error) {
       console.error('Error updating image:', error);
-      showAlert('エラー', '画像の更新に失敗しました', 'error');
+      toast.error(t('エラー'), { description: t('画像の更新に失敗しました') });
     } else {
       mutate(`person-${personId}`, updatedPerson);
       mutate('people', (currentPeople: any) => {
@@ -305,7 +307,7 @@ export default function Home() {
         <div className="flex gap-2 items-center">
           <div className="relative flex-1">
             <Input 
-              placeholder="名前で絞り込み..." 
+              placeholder={t('名前で絞り込み...')} 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="!pl-10 !h-11 shadow-sm !py-0"
@@ -327,7 +329,7 @@ export default function Home() {
         {isFilterOpen && (
           <div className="flex flex-col gap-3 p-4 bg-[var(--card-bg)] rounded-2xl shadow-sm border border-black/5 dark:border-white/10 animate-in fade-in slide-in-from-top-2">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold opacity-80">詳細フィルター (全 {totalPeopleCount} 人)</span>
+              <span className="text-sm font-bold opacity-80">{t('詳細フィルター')} ({t('全')} {totalPeopleCount} {t('人')})</span>
               {activeFilters.length > 0 && (
                 <button 
                   onClick={() => {
@@ -338,7 +340,7 @@ export default function Home() {
                   }}
                   className="text-xs font-bold text-primary hover:opacity-80 transition-opacity"
                 >
-                  リセット
+                  {t('リセット')}
                 </button>
               )}
             </div>
@@ -346,30 +348,30 @@ export default function Home() {
             {/* 並び替えセクション */}
             <div className="flex flex-col gap-2 pb-3 border-b border-black/5 dark:border-white/10">
               <span className="text-xs font-bold opacity-60 flex items-center gap-1">
-                <Icon name="sort" size={14} /> 並び替え
+                <Icon name="sort" size={14} /> {t('並び替え')}
               </span>
               <select 
                 className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
               >
-                <option value="created_at_desc">追加順 (新)</option>
-                <option value="created_at_asc">追加順 (古)</option>
-                <option value="met_at_desc">出会った順 (新)</option>
-                <option value="met_at_asc">出会った順 (古)</option>
-                <option value="closeness_desc">親密度 (高)</option>
-                <option value="closeness_asc">親密度 (低)</option>
+                <option value="created_at_desc">{t('追加順 (新)')}</option>
+                <option value="created_at_asc">{t('追加順 (古)')}</option>
+                <option value="met_at_desc">{t('出会った順 (新)')}</option>
+                <option value="met_at_asc">{t('出会った順 (古)')}</option>
+                <option value="closeness_desc">{t('親密度 (高)')}</option>
+                <option value="closeness_asc">{t('親密度 (低)')}</option>
               </select>
             </div>
 
             {/* 絞り込みセクション */}
             <div className="flex flex-col gap-2 pt-1">
               <span className="text-xs font-bold opacity-60 flex items-center gap-1">
-                <Icon name="filter_list" size={14} /> 絞り込み
+                <Icon name="filter_list" size={14} /> {t('絞り込み')}
               </span>
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-xs font-bold opacity-60">国</span>
+                  <span className="text-xs font-bold opacity-60">{t('国')}</span>
                   <select 
                     className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20"
                     value=""
@@ -380,7 +382,7 @@ export default function Home() {
                       }
                     }}
                   >
-                    <option value="">すべて ({totalPeopleCount})</option>
+                    <option value="">{t('すべて')} ({totalPeopleCount})</option>
                     {uniqueCountries.filter(code => !filterCountry.includes(code)).map(code => (
                       <option key={code} value={code}>{getFlagEmoji(code)} {getCountryNameEn(code)} ({countryCounts[code]})</option>
                     ))}
@@ -404,23 +406,23 @@ export default function Home() {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-xs font-bold opacity-60">親密度</span>
+                  <span className="text-xs font-bold opacity-60">{t('親密度')}</span>
                   <select 
                     className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20"
                     value={filterCloseness}
                     onChange={(e) => setFilterCloseness(e.target.value)}
                   >
-                    <option value="">すべて</option>
-                    <option value="none">無</option>
-                    <option value="level_1">★以上</option>
-                    <option value="level_2">★★以上</option>
-                    <option value="level_3">★★★以上</option>
-                    <option value="special">特別</option>
+                    <option value="">{t('すべて')}</option>
+                    <option value="none">{t('無')}</option>
+                    <option value="level_1">{t('★以上')}</option>
+                    <option value="level_2">{t('★★以上')}</option>
+                    <option value="level_3">{t('★★★以上')}</option>
+                    <option value="special">{t('特別')}</option>
                   </select>
                 </div>
 
                 <div className="flex flex-col gap-1.5 col-span-2">
-                  <span className="text-xs font-bold opacity-60">コミュニティ・タグ</span>
+                  <span className="text-xs font-bold opacity-60">{t('コミュニティ・タグ')}</span>
                   <select 
                     className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20"
                     value=""
@@ -431,7 +433,7 @@ export default function Home() {
                       }
                     }}
                   >
-                    <option value="">すべて ({totalPeopleCount})</option>
+                    <option value="">{t('すべて')} ({totalPeopleCount})</option>
                     {uniqueTags.filter(tag => !filterTag.includes(tag)).map(tag => (
                       <option key={tag} value={tag}>#{tag} ({tagCounts[tag]})</option>
                     ))}
@@ -460,7 +462,7 @@ export default function Home() {
 
         {activeFilters.length > 0 && !isFilterOpen && (
           <div className="flex flex-wrap items-center gap-2 mt-1">
-            <span className="text-sm font-bold opacity-70">適用中:</span>
+            <span className="text-sm font-bold opacity-70">{t('適用中:')}</span>
             {activeFilters.map(filter => (
               <div key={filter.id} className="flex items-center gap-1 bg-primary/20 text-foreground px-3 py-1.5 rounded-full text-sm font-bold border border-primary/30 shadow-sm">
                 <span>{filter.label}</span>
@@ -480,10 +482,10 @@ export default function Home() {
       {/* つながり一覧 */}
       <div className="flex flex-col gap-3">
         {loading ? (
-          <div className="text-center py-10 opacity-50">読み込み中...</div>
+          <div className="text-center py-10 opacity-50">{t('読み込み中...')}</div>
         ) : sortedPeople.length === 0 ? (
           <div className="text-center py-10 opacity-50">
-            {searchQuery ? '見つかりませんでした' : 'まだ誰も登録されていません'}
+            {searchQuery ? t('見つかりませんでした') : t('まだ誰も登録されていません')}
           </div>
         ) : (
           sortedPeople.map((person) => {
@@ -545,7 +547,7 @@ export default function Home() {
                     {person.closeness === 'special' && (
                       <div className="flex items-center gap-0.5 bg-pink-100 text-pink-600 px-1.5 py-0.5 rounded-full text-[9px] font-bold border border-pink-200 shadow-sm">
                         <Icon name="favorite" size={12} />
-                        特別
+                        {t('特別')}
                       </div>
                     )}
                     {person.closeness === 'level_3' && <><Icon name="star" size={14} /><Icon name="star" size={14} /><Icon name="star" size={14} /></>}
@@ -577,13 +579,13 @@ export default function Home() {
           {isSpeedDialOpen && (
             <div className="flex flex-col gap-4 mb-2 items-end">
               <Link href="/memory/add" className="flex items-center gap-3 group animate-in slide-in-from-bottom-8 fade-in zoom-in-90 duration-300 fill-mode-both" onClick={() => setIsSpeedDialOpen(false)}>
-                <span className="bg-background text-foreground text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-foreground/5 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">思い出を追加</span>
+                <span className="bg-background text-foreground text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-foreground/5 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">{t('思い出を追加')}</span>
                 <Button variant="icon" className="w-12 h-12 !p-0 !rounded-full shadow-md bg-[var(--card-bg)] hover:bg-[var(--primary-hover)] border border-foreground/5 transition-transform hover:scale-105">
                   <Icon name="history_edu" size={24} className="text-primary" />
                 </Button>
               </Link>
               <Link href="/person/add" className="flex items-center gap-3 group animate-in slide-in-from-bottom-4 fade-in zoom-in-90 duration-200 fill-mode-both" onClick={() => setIsSpeedDialOpen(false)}>
-                <span className="bg-background text-foreground text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-foreground/5 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">人物を追加</span>
+                <span className="bg-background text-foreground text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-foreground/5 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">{t('人物を追加')}</span>
                 <Button variant="icon" className="w-12 h-12 !p-0 !rounded-full shadow-md bg-[var(--card-bg)] hover:bg-[var(--primary-hover)] border border-foreground/5 transition-transform hover:scale-105">
                   <Icon name="person_add" size={24} className="text-primary" />
                 </Button>

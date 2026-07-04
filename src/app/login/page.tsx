@@ -3,22 +3,24 @@
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { Input } from '@/components/Input';
-import { showAlert } from '@/utils/alert';
+import { toast } from 'sonner';
 import { supabase } from '@/utils/supabase/client';
 import { useRouter } from 'next/navigation';
 import React, { useState, useEffect } from 'react';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const { t } = useLanguage();
 
   useEffect(() => {
     // ページロード時にURLのハッシュをチェック（メールリンクからの遷移判定）
     const hash = window.location.hash;
     if (hash && hash.includes('type=signup')) {
-      showAlert('成功', 'メールアドレス認証に成功しました。自動でログインしています...', 'success');
+      toast.success(t('成功'), { description: t('メールアドレス認証に成功しました。自動でログインしています...') });
     }
 
     // 認証状態の変化を監視（自動ログインされた場合のハンドリング）
@@ -39,9 +41,9 @@ export default function LoginPage() {
     setLoading(true);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
-      showAlert('エラー', error.message, 'error');
+      toast.error(t('エラー'), { description: error.message });
     } else {
-      showAlert('成功', 'ログインしました。', 'success');
+      toast.success(t('成功'), { description: t('ログインしました。') });
       router.push('/');
       router.refresh();
     }
@@ -50,15 +52,15 @@ export default function LoginPage() {
 
   const handleSignUp = async () => {
     if (!email || !password) {
-      showAlert('エラー', 'メールアドレスとパスワードを入力してください', 'error');
+      toast.error(t('エラー'), { description: t('メールアドレスとパスワードを入力してください') });
       return;
     }
     setLoading(true);
     const { error } = await supabase.auth.signUp({ email, password });
     if (error) {
-      showAlert('エラー', error.message, 'error');
+      toast.error(t('エラー'), { description: error.message });
     } else {
-      showAlert('成功', '確認メールを送信しました（設定によっては自動ログインされます）。', 'success');
+      toast.success(t('成功'), { description: t('確認メールを送信しました（設定によっては自動ログインされます）。') });
       router.push('/');
       router.refresh();
     }
@@ -93,12 +95,12 @@ export default function LoginPage() {
             <Icon name="lock" size={32} />
           </div>
           <h1 className="text-2xl font-bold">Timeless Encounters</h1>
-          <p className="text-sm text-gray-500">繋がりをもう忘れないために、サインインして記録しよう</p>
+          <p className="text-sm text-gray-500">{t('繋がりをもう忘れないために、サインインして記録しよう')}</p>
         </div>
 
         <form onSubmit={handleLogin} className="flex flex-col gap-4">
           <Input
-            label="メールアドレス"
+            label={t('メールアドレス')}
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -107,7 +109,7 @@ export default function LoginPage() {
           />
           <div className="flex flex-col gap-1">
             <Input
-              label="パスワード"
+              label={t('パスワード')}
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -116,12 +118,12 @@ export default function LoginPage() {
               required
               placeholder="••••••••"
             />
-            <p className="text-xs text-gray-500 ml-1">※パスワードは6文字以上で入力してください</p>
+            <p className="text-xs text-gray-500 ml-1">{t('※パスワードは6文字以上で入力してください')}</p>
           </div>
 
           <div className="flex flex-col gap-3 mt-4">
             <Button type="submit" variant="primary" disabled={loading} className="w-full justify-center py-3">
-              {loading ? '処理中...' : 'ログイン'}
+              {loading ? t('処理中...') : t('ログイン')}
             </Button>
             <button
               type="button"
@@ -129,7 +131,7 @@ export default function LoginPage() {
               disabled={loading}
               className="w-full justify-center py-3 rounded-2xl font-bold transition-all bg-white dark:bg-neutral-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-white/10 hover:-translate-y-0.5 hover:shadow-md disabled:opacity-50 disabled:transform-none"
             >
-              新規登録
+              {t('新規登録')}
             </button>
           </div>
         </form>

@@ -13,13 +13,15 @@ import { CountrySelect } from '@/components/CountrySelect';
 import { supabase } from '@/utils/supabase/client';
 import { Database } from '@/types/database.types';
 import { parsePeopleBulk, BulkParsedPerson } from '@/app/actions/parsePeopleBulk';
-import { showAlert } from '@/utils/alert';
+import { toast } from 'sonner';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 type ClosenessLevel = Database['public']['Enums']['closeness_level'];
 type GenderType = Database['public']['Enums']['gender_type'];
 
 export default function BulkAddPersonPage() {
   const router = useRouter();
+  const { t } = useLanguage();
   
   // 入力用
   const [bulkText, setBulkText] = useState('');
@@ -44,13 +46,13 @@ export default function BulkAddPersonPage() {
           tags: initialTags
         }));
         setParsedList(mapped);
-        showAlert('成功', `${results.length}人のデータをパースしました。内容を確認・編集してください。`, 'success');
+        toast.success(t('成功'), { description: `${results.length}${t('人のデータをパースしました。内容を確認・編集してください。')}` });
       } else {
-        showAlert('エラー', 'データの抽出に失敗しました。フォーマットを確認してください。', 'error');
+        toast.error(t('エラー'), { description: t('データの抽出に失敗しました。フォーマットを確認してください。') });
       }
     } catch (error) {
       console.error(error);
-      showAlert('エラー', '解析中にエラーが発生しました。', 'error');
+      toast.error(t('エラー'), { description: t('解析中にエラーが発生しました。') });
     } finally {
       setIsAnalyzing(false);
     }
@@ -94,7 +96,7 @@ export default function BulkAddPersonPage() {
 
       if (error) {
         console.error('Error batch inserting people:', error);
-        showAlert('エラー', '保存に失敗しました。', 'error');
+        toast.error(t('エラー'), { description: t('保存に失敗しました。') });
         return;
       }
 
@@ -104,11 +106,11 @@ export default function BulkAddPersonPage() {
         return [...(data || []), ...currentPeople];
       });
 
-      showAlert('成功', `${parsedList.length}人の追加に成功しました！`, 'success');
+      toast.success(t('成功'), { description: `${parsedList.length}${t('人の追加に成功しました！')}` });
       router.push('/');
     } catch (e) {
       console.error(e);
-      showAlert('エラー', '保存処理中にエラーが発生しました。', 'error');
+      toast.error(t('エラー'), { description: t('保存処理中にエラーが発生しました。') });
     } finally {
       setIsSubmitting(false);
     }
@@ -123,17 +125,17 @@ export default function BulkAddPersonPage() {
               <Icon name="arrow_back" />
             </Button>
           </Link>
-          <h1 className="text-xl font-bold">人物の一括追加</h1>
+          <h1 className="text-xl font-bold">{t('人物の一括追加')}</h1>
         </div>
       </header>
 
       {/* タブナビゲーション */}
       <div className="flex bg-foreground/5 p-1 rounded-full mb-6 max-w-sm mx-auto">
         <Link href="/person/add" className="flex-1 py-2 text-center text-sm font-bold rounded-full hover:opacity-80 transition-opacity">
-          単体追加
+          {t('単体追加')}
         </Link>
         <div className="flex-1 py-2 text-center text-sm font-bold rounded-full bg-white dark:bg-gray-800 text-foreground shadow-sm">
-          一括追加
+          {t('一括追加')}
         </div>
       </div>
 
@@ -143,15 +145,15 @@ export default function BulkAddPersonPage() {
             <div className="flex flex-col gap-4">
               <div className="flex items-center gap-2 mb-2 text-primary">
                 <Icon name="auto_awesome" size={24} />
-                <h2 className="text-lg font-bold">なぐり書きリストから一括登録</h2>
+                <h2 className="text-lg font-bold">{t('なぐり書きリストから一括登録')}</h2>
               </div>
               <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
-                複数行のテキストを貼り付けると、AIが名前、国籍、親密度（☆の数）、年齢、メモなどを一度にパースしてリスト化します。
+                {t('複数行のテキストを貼り付けると、AIが名前、国籍、親密度（☆の数）、年齢、メモなどを一度にパースしてリスト化します。')}
               </p>
               
               <Textarea 
-                label="人物リスト" 
-                placeholder={`【入力フォーマットの例】\n🇯🇵☀️momo:（27）/ 渋谷でバーテンダーしてる / ☆☆\n🇹🇼Lonny / カップルでスノボインストラクターをしてる / 男性 / ☆\n🇸🇦Osama / 最初の方に仲良くなった / 男性 / ☆☆`}
+                label={t('人物リスト')} 
+                placeholder={t('【入力フォーマットの例】\n🇯🇵☀️momo:（27）/ 渋谷でバーテンダーしてる / ☆☆\n🇹🇼Lonny / カップルでスノボインストラクターをしてる / 男性 / ☆\n🇸🇦Osama / 最初の方に仲良くなった / 男性 / ☆☆')}
                 value={bulkText}
                 onChange={(e) => setBulkText(e.target.value)}
                 rows={8}
@@ -159,8 +161,8 @@ export default function BulkAddPersonPage() {
               />
 
               <Input 
-                label="一括適用するタグ (カンマ区切り)" 
-                placeholder="例: フィリピン留学, 友達" 
+                label={t('一括適用するタグ (カンマ区切り)')} 
+                placeholder={t('例: フィリピン留学, 友達')} 
                 value={defaultTagsInput}
                 onChange={(e) => setDefaultTagsInput(e.target.value)}
               />
@@ -172,9 +174,9 @@ export default function BulkAddPersonPage() {
                 className="mt-2 w-full py-4 text-base flex justify-center items-center"
               >
                 {isAnalyzing ? (
-                  <><Icon name="sync" className="animate-spin mr-2" />AI解析中...</>
+                  <><Icon name="sync" className="animate-spin mr-2" />{t('AI解析中...')}</>
                 ) : (
-                  <><Icon name="auto_awesome" className="mr-2" />AIで一括パースする</>
+                  <><Icon name="auto_awesome" className="mr-2" />{t('AIで一括パースする')}</>
                 )}
               </Button>
             </div>
@@ -182,12 +184,12 @@ export default function BulkAddPersonPage() {
         ) : (
           <div className="flex flex-col gap-6">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold">解析結果の確認・編集 ({parsedList.length}人)</h2>
+              <h2 className="text-lg font-bold">{t('解析結果の確認・編集')} ({parsedList.length}{t('人')})</h2>
               <Button 
                 variant="icon" 
                 className="text-red-500 hover:bg-red-500/10 rounded-full"
                 onClick={() => setParsedList([])}
-                title="やり直す"
+                title={t('やり直す')}
               >
                 <Icon name="restart_alt" />
               </Button>
@@ -200,17 +202,17 @@ export default function BulkAddPersonPage() {
                     type="button" 
                     onClick={() => handleRemovePerson(index)} 
                     className="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition-colors p-1"
-                    title="この人物を削除"
+                    title={t('この人物を削除')}
                   >
                     <Icon name="delete" size={20} />
                   </button>
 
-                  <div className="text-xs font-bold text-gray-400 mb-3">#{index + 1} 人目</div>
+                  <div className="text-xs font-bold text-gray-400 mb-3">#{index + 1} {t('人目')}</div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Input 
-                      label="名前" 
-                      placeholder="名前" 
+                      label={t('名前')} 
+                      placeholder={t('名前')} 
                       value={person.name} 
                       onChange={(e) => handleUpdateField(index, 'name', e.target.value)} 
                     />
@@ -221,37 +223,37 @@ export default function BulkAddPersonPage() {
                     />
 
                     <div className="flex flex-col gap-2">
-                      <label className="text-sm font-bold ml-1">性別</label>
+                      <label className="text-sm font-bold ml-1">{t('性別')}</label>
                       <select 
                         className="input-field"
                         value={person.gender}
                         onChange={(e) => handleUpdateField(index, 'gender', e.target.value as GenderType | '')}
                       >
-                        <option value="">未設定</option>
-                        <option value="male">男性</option>
-                        <option value="female">女性</option>
-                        <option value="other">その他</option>
+                        <option value="">{t('未設定')}</option>
+                        <option value="male">{t('男性')}</option>
+                        <option value="female">{t('女性')}</option>
+                        <option value="other">{t('その他')}</option>
                       </select>
                     </div>
 
                     <div className="flex flex-col gap-2">
-                      <label className="text-sm font-bold ml-1">親密度</label>
+                      <label className="text-sm font-bold ml-1">{t('親密度')}</label>
                       <select 
                         className="input-field"
                         value={person.closeness}
                         onChange={(e) => handleUpdateField(index, 'closeness', e.target.value as ClosenessLevel)}
                       >
-                        <option value="none">無 (★なし)</option>
-                        <option value="level_1">★ (繋がりがある)</option>
-                        <option value="level_2">★★ (会う機会があれば)</option>
-                        <option value="level_3">★★★ (会いたい！)</option>
-                        <option value="special">特別 (特別な存在)</option>
+                        <option value="none">{t('無 (★なし)')}</option>
+                        <option value="level_1">{t('★ (繋がりがある)')}</option>
+                        <option value="level_2">{t('★★ (会う機会があれば)')}</option>
+                        <option value="level_3">{t('★★★ (会いたい！)')}</option>
+                        <option value="special">{t('特別 (特別な存在)')}</option>
                       </select>
                     </div>
 
                     <Input 
-                      label="生まれ年 (西暦)" 
-                      placeholder="例: 2002 (自動計算済)" 
+                      label={t('生まれ年 (西暦)')} 
+                      placeholder={t('例: 2002 (自動計算済)')} 
                       type="text"
                       inputMode="numeric"
                       pattern="[0-9]*"
@@ -261,16 +263,16 @@ export default function BulkAddPersonPage() {
                     />
 
                     <Input 
-                      label="タグ (カンマ区切り)" 
-                      placeholder="例: 留学, 友達" 
+                      label={t('タグ (カンマ区切り)')} 
+                      placeholder={t('例: 留学, 友達')} 
                       value={person.tags.join(', ')} 
                       onChange={(e) => handleUpdateField(index, 'tags', e.target.value.split(',').map(t => t.trim()).filter(Boolean))} 
                     />
 
                     <div className="md:col-span-2">
                       <Textarea 
-                        label="メモ" 
-                        placeholder="メモ" 
+                        label={t('メモ')} 
+                        placeholder={t('メモ')} 
                         value={person.memo} 
                         onChange={(e) => handleUpdateField(index, 'memo', e.target.value)} 
                         rows={2}
@@ -288,7 +290,7 @@ export default function BulkAddPersonPage() {
                 onClick={() => setParsedList([])}
                 disabled={isSubmitting}
               >
-                キャンセル
+                {t('キャンセル')}
               </Button>
               <Button 
                 type="button" 
@@ -297,9 +299,9 @@ export default function BulkAddPersonPage() {
                 disabled={isSubmitting}
               >
                 {isSubmitting ? (
-                  <><Icon name="sync" className="animate-spin mr-2" />保存中...</>
+                  <><Icon name="sync" className="animate-spin mr-2" />{t('保存中...')}</>
                 ) : (
-                  <><Icon name="save" className="mr-2" />一括保存して終了</>
+                  <><Icon name="save" className="mr-2" />{t('一括保存して終了')}</>
                 )}
               </Button>
             </div>

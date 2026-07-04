@@ -14,11 +14,11 @@ import { Database } from '@/types/database.types';
 import { parseAgeInfo } from '@/app/actions/parseAge';
 import { usePerson } from '@/hooks/usePerson';
 import { compressAndUploadImage } from '@/utils/imageUpload';
-import { showAlert, showConfirm } from '@/utils/alert';
+import { toast } from 'sonner';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
-import { useRecentTags } from '@/hooks/useRecentTags';
 import { CountrySelect } from '@/components/CountrySelect';
 import { getAgeDisplayString } from '@/utils/age';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 type ClosenessLevel = Database['public']['Enums']['closeness_level'];
 
@@ -26,6 +26,7 @@ export default function EditPersonPage() {
   const router = useRouter();
   const params = useParams();
   const id = typeof params.id === 'string' ? params.id : '';
+  const { t } = useLanguage();
   
   const { person, isLoading } = usePerson(id);
 
@@ -73,7 +74,7 @@ export default function EditPersonPage() {
     if (publicUrl) {
       setAvatarUrl(publicUrl);
     } else {
-      showAlert('エラー', '画像のアップロードに失敗しました', 'error');
+      toast.error(t('エラー'), { description: t('画像のアップロードに失敗しました') });
     }
     setIsUploadingImage(false);
     
@@ -167,7 +168,7 @@ export default function EditPersonPage() {
 
     if (error) {
       console.error('Error updating person:', error);
-      showAlert('エラー', '更新に失敗しました', 'error');
+      toast.error(t('エラー'), { description: t('更新に失敗しました') });
       return;
     }
     
@@ -182,7 +183,7 @@ export default function EditPersonPage() {
   };
 
   const handleDelete = async () => {
-    const isConfirmed = await showConfirm('確認', '本当に削除しますか？この操作は取り消せません。');
+    const isConfirmed = window.confirm(t('本当に削除しますか？この操作は取り消せません。'));
     if (!isConfirmed) return;
     
     setIsDeleting(true);
@@ -195,7 +196,7 @@ export default function EditPersonPage() {
     
     if (error) {
       console.error('Error deleting person:', error);
-      showAlert('エラー', '削除に失敗しました', 'error');
+      toast.error(t('エラー'), { description: t('削除に失敗しました') });
       return;
     }
     
@@ -214,11 +215,11 @@ export default function EditPersonPage() {
                 <Icon name="arrow_back" />
               </Button>
             </Link>
-            <h1 className="text-xl font-bold">情報を編集</h1>
+            <h1 className="text-xl font-bold">{t('情報を編集')}</h1>
           </div>
         </header>
         <div className="flex items-center justify-center h-[calc(100vh-120px)]">
-          <div className="opacity-50 text-lg">読み込み中...</div>
+          <div className="opacity-50 text-lg">{t('読み込み中...')}</div>
         </div>
       </main>
     );
@@ -233,7 +234,7 @@ export default function EditPersonPage() {
               <Icon name="arrow_back" />
             </Button>
           </Link>
-          <h1 className="text-xl font-bold">情報を編集</h1>
+          <h1 className="text-xl font-bold">{t('情報を編集')}</h1>
         </div>
       </header>
 
@@ -241,14 +242,14 @@ export default function EditPersonPage() {
         <Card>
           <div className="flex flex-col gap-6">
             <Input 
-              label="名前" 
-              placeholder="例: Alice Smith" 
+              label={t('名前')} 
+              placeholder={t('例: Alice Smith')} 
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
             
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold ml-1">プロフィール画像 (任意)</label>
+              <label className="text-sm font-bold ml-1">{t('プロフィール画像 (任意)')}</label>
               <div className="flex flex-col gap-3">
                 {avatarUrl && (
                   <div className="w-20 h-20 bg-gray-100 rounded-full overflow-hidden shadow-sm mx-auto">
@@ -270,17 +271,17 @@ export default function EditPersonPage() {
                     className="bg-primary/20 text-primary hover:bg-primary/30 shadow-sm px-6 h-[42px] rounded-full w-full"
                     disabled={isUploadingImage}
                   >
-                    {isUploadingImage ? <Icon name="sync" className="animate-spin" /> : <><Icon name="upload" className="mr-2" />画像をアップロード</>}
+                    {isUploadingImage ? <Icon name="sync" className="animate-spin" /> : <><Icon name="upload" className="mr-2" />{t('画像をアップロード')}</>}
                   </Button>
                 </div>
               </div>
             </div>
 
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold ml-1">コミュニティ / 共通点 (タグ)</label>
+              <label className="text-sm font-bold ml-1">{t('コミュニティ / 共通点 (タグ)')}</label>
               <div className="flex gap-2">
                 <Input 
-                  placeholder="例: 留学, ハッカソン" 
+                  placeholder={t('例: 留学, ハッカソン')} 
                   value={tagInput}
                   onChange={(e) => setTagInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddTag())}
@@ -291,7 +292,7 @@ export default function EditPersonPage() {
               </div>
               {recentTags.length > 0 && (
                 <div className="flex flex-wrap gap-2 mt-1">
-                  <span className="text-xs text-gray-500 my-auto">最近:</span>
+                  <span className="text-xs text-gray-500 my-auto">{t('最近:')}</span>
                   {recentTags.map(tag => (
                     <button
                       key={tag}
@@ -328,36 +329,36 @@ export default function EditPersonPage() {
             />
 
             <Input 
-              label="いつ出会ったか" 
+              label={t('いつ出会ったか')} 
               type="date"
               value={metAt}
               onChange={(e) => setMetAt(e.target.value)}
             />
 
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold ml-1">性別</label>
+              <label className="text-sm font-bold ml-1">{t('性別')}</label>
               <div className="flex gap-4 ml-1">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="radio" name="gender" value="" checked={gender === ''} onChange={() => setGender('')} className="accent-primary" />
-                  <span>未設定</span>
+                  <span>{t('未設定')}</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="radio" name="gender" value="male" checked={gender === 'male'} onChange={() => setGender('male')} className="accent-primary" />
-                  <span>男性</span>
+                  <span>{t('男性')}</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="radio" name="gender" value="female" checked={gender === 'female'} onChange={() => setGender('female')} className="accent-primary" />
-                  <span>女性</span>
+                  <span>{t('女性')}</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="radio" name="gender" value="other" checked={gender === 'other'} onChange={() => setGender('other')} className="accent-primary" />
-                  <span>その他</span>
+                  <span>{t('その他')}</span>
                 </label>
               </div>
             </div>
 
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold ml-1">連絡手段</label>
+              <label className="text-sm font-bold ml-1">{t('連絡手段')}</label>
               <div className="flex flex-wrap gap-3 ml-1">
                 {['LINE', 'Instagram', 'Facebook', 'X', 'Slack', 'Phone', 'Email'].map(mode => (
                   <label key={mode} className="flex items-center gap-2 cursor-pointer">
@@ -374,30 +375,30 @@ export default function EditPersonPage() {
             </div>
 
             <Input 
-              label="年齢・年齢差・生年月日 (AIが自動計算します)" 
-              placeholder="例: 22歳, 3歳年下, 2000年12月5日生まれ, 12月5日生" 
+              label={t('年齢・年齢差・生年月日 (AIが自動計算します)')} 
+              placeholder={t('例: 22歳, 3歳年下, 2000年12月5日生まれ, 12月5日生')} 
               value={ageInfo}
               onChange={(e) => setAgeInfo(e.target.value)}
             />
             
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold ml-1">親密度</label>
+              <label className="text-sm font-bold ml-1">{t('親密度')}</label>
               <select 
                 className="input-field appearance-none w-[100%]"
                 value={closeness}
                 onChange={(e) => setCloseness(e.target.value as ClosenessLevel)}
               >
-                <option value="none">無 (連絡をとる気がない)</option>
-                <option value="level_1">★ (繋がりがある)</option>
-                <option value="level_2">★★ (会う機会があれば)</option>
-                <option value="level_3">★★★ (会いたい！)</option>
-                <option value="special">特別 (特別な存在)</option>
+                <option value="none">{t('無 (連絡をとる気がない)')}</option>
+                <option value="level_1">{t('★ (繋がりがある)')}</option>
+                <option value="level_2">{t('★★ (会う機会があれば)')}</option>
+                <option value="level_3">{t('★★★ (会いたい！)')}</option>
+                <option value="special">{t('特別 (特別な存在)')}</option>
               </select>
             </div>
             
             <Textarea 
-              label="メモ" 
-              placeholder="自由に記述..." 
+              label={t('メモ')} 
+              placeholder={t('自由に記述...')} 
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
             />
@@ -406,11 +407,11 @@ export default function EditPersonPage() {
 
         <div className="flex flex-col gap-3 mt-4">
           <Button type="submit" className="w-full py-4 text-lg" disabled={isSubmitting}>
-            {isSubmitting ? '保存中...' : '更新する'}
+            {isSubmitting ? t('保存中...') : t('更新する')}
           </Button>
           
           <Button variant="danger" type="button" onClick={handleDelete} className="w-full py-4 text-lg mt-8" disabled={isDeleting}>
-            {isDeleting ? '削除中...' : 'このつながりを削除'}
+            {isDeleting ? t('削除中...') : t('このつながりを削除')}
           </Button>
         </div>
       </form>

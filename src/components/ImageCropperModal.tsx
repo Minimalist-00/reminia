@@ -3,6 +3,7 @@ import Cropper from 'react-easy-crop';
 import { Button } from './Button';
 import { Card } from './Card';
 import getCroppedImg from '@/utils/cropImage';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface ImageCropperModalProps {
   isOpen: boolean;
@@ -21,6 +22,7 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<any>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const { t } = useLanguage();
 
   const onCropComplete = useCallback((croppedArea: any, croppedAreaPixels: any) => {
     setCroppedAreaPixels(croppedAreaPixels);
@@ -50,13 +52,14 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
       <div className="w-full max-w-md animate-in slide-in-from-bottom-4 duration-300">
         <Card>
           <div className="flex flex-col gap-4">
-            <h2 className="text-xl font-bold">画像の調整</h2>
+            <h2 className="text-xl font-bold">{t('画像の調整')}</h2>
             
             <div className="relative w-full h-64 sm:h-80 bg-gray-900 rounded-lg overflow-hidden">
               <Cropper
                 image={imageSrc}
                 crop={crop}
                 zoom={zoom}
+                maxZoom={5}
                 aspect={1}
                 onCropChange={setCrop}
                 onCropComplete={onCropComplete}
@@ -66,7 +69,7 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
             </div>
 
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold">ズーム</label>
+              <label className="text-sm font-bold">{t('ズーム')}</label>
               <input
                 type="range"
                 value={zoom}
@@ -88,7 +91,7 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
                 className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 dark:bg-gray-800 dark:hover:bg-gray-700 dark:text-gray-200" 
                 onClick={onClose}
               >
-                キャンセル
+                {t('キャンセル')}
               </Button>
               <Button 
                 type="button" 
@@ -96,7 +99,7 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
                 onClick={handleSave}
                 disabled={isProcessing}
               >
-                {isProcessing ? '処理中...' : '決定'}
+                {isProcessing ? t('処理中...') : t('決定')}
               </Button>
             </div>
           </div>

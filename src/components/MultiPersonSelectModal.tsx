@@ -3,6 +3,7 @@ import { Icon } from '@/components/Icon';
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
 import { Database } from '@/types/database.types';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 type Person = Database['public']['Tables']['people']['Row'];
 
@@ -23,6 +24,7 @@ export function MultiPersonSelectModal({
 }: MultiPersonSelectModalProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [tempSelectedIds, setTempSelectedIds] = useState<string[]>([]);
+  const { t } = useLanguage();
 
   // モーダルが開かれたときに、親から渡された選択状態を初期化
   React.useEffect(() => {
@@ -60,7 +62,7 @@ export function MultiPersonSelectModal({
         
         {/* ヘッダー */}
         <div className="flex items-center justify-between p-4 border-b border-black/5 dark:border-white/10">
-          <h2 className="text-lg font-bold">誰との思い出ですか？</h2>
+          <h2 className="text-lg font-bold">{t('誰との思い出ですか？')}</h2>
           <button
             onClick={onClose}
             className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
@@ -73,7 +75,7 @@ export function MultiPersonSelectModal({
         <div className="p-4 border-b border-black/5 dark:border-white/10">
           <div className="relative">
             <Input
-              placeholder="名前で検索..."
+              placeholder={t('名前で検索...')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="!pl-10 !py-2 !h-10 text-sm"
@@ -90,7 +92,7 @@ export function MultiPersonSelectModal({
         <div className="flex-1 overflow-y-auto p-2">
           {filteredPeople.length === 0 ? (
             <div className="p-8 text-center text-foreground/50 text-sm font-bold">
-              見つかりませんでした
+              {t('見つかりませんでした')}
             </div>
           ) : (
             <div className="flex flex-col gap-1">
@@ -139,8 +141,8 @@ export function MultiPersonSelectModal({
         <div className="p-4 border-t border-black/5 dark:border-white/10">
           <Button onClick={handleComplete} className="w-full py-3">
             {tempSelectedIds.length > 0
-              ? `${tempSelectedIds.length}人を選択して決定`
-              : '誰も選択せずに決定'}
+              ? `${tempSelectedIds.length}${t('人を選択して決定')}`
+              : t('誰も選択せずに決定')}
           </Button>
         </div>
 
