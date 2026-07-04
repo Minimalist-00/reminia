@@ -52,8 +52,8 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen bg-gray-100 dark:bg-neutral-900 text-[var(--foreground)]">
-        <div className="mx-auto max-w-md min-h-screen flex flex-col bg-[var(--background)] shadow-xl relative overflow-x-hidden">
+      <body className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
+        <div className="mx-auto max-w-5xl w-full min-h-screen flex flex-col relative overflow-x-hidden">
           <ThemeProvider>
             <LanguageProvider>
               {children}

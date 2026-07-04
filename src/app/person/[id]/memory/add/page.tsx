@@ -12,7 +12,7 @@ import { supabase } from '@/utils/supabase/client';
 import { toast } from 'sonner';
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { SortableImageList } from '@/components/SortableImageList';
-import { PageHeader } from '@/components/PageHeader';
+import { PageContainer } from '@/components/PageContainer';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function AddMemoryPage() {
@@ -115,8 +115,7 @@ export default function AddMemoryPage() {
   };
 
   return (
-    <main className="flex-1 p-6 relative pb-24">
-      <PageHeader title={t('特別な思い出を追加')} backHref={`/person/${personId}`} />
+    <PageContainer title={t('特別な思い出を追加')} backHref={`/person/${personId}`}>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <Card>
@@ -143,7 +142,7 @@ export default function AddMemoryPage() {
             />
 
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold ml-1">{t('どんな思い出だったか')}</label>
+              <label className="text-sm font-bold">{t('どんな思い出だったか')}</label>
               <textarea 
                 className="input-field min-h-[100px] resize-none"
                 placeholder={t('自由に記述...')}
@@ -153,7 +152,7 @@ export default function AddMemoryPage() {
             </div>
             
             <div className="flex flex-col gap-2">
-              <div className="flex justify-between items-end ml-1 mb-1">
+              <div className="flex justify-between items-end mb-1">
                 <label className="text-sm font-bold">{t('思い出の画像 (最大5枚)')}</label>
                 <span className="text-xs text-foreground/60 font-medium">{imageUrls.length} / 5 {t('枚')}</span>
               </div>
@@ -189,6 +188,6 @@ export default function AddMemoryPage() {
           {isSubmitting ? <><Icon name="sync" className="animate-spin mr-2" />{t('保存中...')}</> : t('保存する')}
         </Button>
       </form>
-    </main>
+    </PageContainer>
   );
 }

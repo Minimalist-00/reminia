@@ -9,11 +9,12 @@ interface PageHeaderProps {
   leftElement?: React.ReactNode;
   rightElement?: React.ReactNode;
   onTitleClick?: () => void;
+  className?: string;
 }
 
-export const PageHeader: React.FC<PageHeaderProps> = ({ title, backHref, leftElement, rightElement, onTitleClick }) => {
+export const PageHeader: React.FC<PageHeaderProps> = ({ title, backHref, leftElement, rightElement, onTitleClick, className }) => {
   return (
-    <header className="sticky top-0 z-50 flex items-center justify-between bg-background/80 backdrop-blur-md pt-6 pb-4 -mt-6 -mx-6 px-6 mb-6 border-b border-foreground/5 shadow-sm">
+    <header className={`sticky top-0 z-50 flex items-center justify-between bg-white dark:bg-[#121212] px-6 min-h-[60px] py-2 ${className}`}>
       <div className="flex items-center gap-3">
         {backHref && (
           <Link href={backHref} className="flex items-center justify-center w-10 h-10 -ml-2">

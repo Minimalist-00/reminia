@@ -5,10 +5,10 @@
 
 :root {
   /* Color Palette */
-  --background: #f0fdf4; /* 極めて淡いミントグリーン */
+  --background: #eaf5f0; /* 指定された背景色 */
   --foreground: #4A6B65; /* 深みのある緑 */
-  --primary: #86efac;    /* アクセントになる緑 */
-  --primary-hover: #bbf7d0;
+  --primary: #a0d4c8;    /* 落ち着いたミントグリーン */
+  --primary-hover: #8bc2b5;
   
   /* UI Component Colors */
   --card-bg: rgba(255, 255, 255, 0.7);
@@ -16,7 +16,7 @@
   --input-bg: rgba(255, 255, 255, 0.8);
   --input-focus-bg: #ffffff;
   --btn-icon-hover-bg: rgba(74, 107, 101, 0.1);
-  --focus-ring-color: rgba(134, 239, 172, 0.3);
+  --focus-ring-color: rgba(160, 212, 200, 0.4);
   --tag-bg: #ffffff;
   --filter-bg: #ffffff;
   --filter-border: rgba(0, 0, 0, 0.1);
@@ -149,6 +149,24 @@ body {
   background-color: var(--btn-icon-hover-bg);
 }
 
+.btn-icon-settings {
+  background-color: rgba(168, 85, 247, 0.1);
+  color: #a855f7;
+}
+
+.btn-icon-settings:hover {
+  background-color: rgba(168, 85, 247, 0.2);
+}
+
+.dark .btn-icon-settings {
+  background-color: rgba(168, 85, 247, 0.2);
+  color: #c084fc;
+}
+
+.dark .btn-icon-settings:hover {
+  background-color: rgba(168, 85, 247, 0.3);
+}
+
 .card-container {
   background-color: var(--card-bg);
   backdrop-filter: blur(10px);
@@ -176,7 +194,7 @@ body {
   padding: 12px 16px;
   color: var(--foreground);
   font-family: inherit;
-  transition: var(--transition-smooth);
+  transition: border-color 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), background-color 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
   outline: none;
   width: 100%;
   box-sizing: border-box;
@@ -196,6 +214,7 @@ body {
   box-shadow: var(--shadow-sm);
   display: inline-flex;
   align-items: center;
+  font-weight: 500;
 }
 
 .filter-select {
@@ -206,6 +225,7 @@ body {
   outline: none;
   box-shadow: var(--shadow-sm);
   transition: var(--transition-smooth);
+  font-weight: 500;
   
   /* 矢印のデザインをカスタマイズして右端の余白を確保 */
   appearance: none;

@@ -16,7 +16,7 @@ export const Input: React.FC<InputProps> = ({ label, className = '', id, type, s
   return (
     <div className="flex flex-col gap-2 w-[100%]">
       {label && (
-        <label htmlFor={inputId} className="text-sm font-bold ml-1">
+        <label htmlFor={inputId} className="text-sm font-bold">
           {label}
         </label>
       )}

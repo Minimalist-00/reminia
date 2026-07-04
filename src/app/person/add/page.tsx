@@ -9,7 +9,7 @@ import { Textarea } from '@/components/Textarea';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
-import { PageHeader } from '@/components/PageHeader';
+import { PageContainer } from '@/components/PageContainer';
 import { supabase } from '@/utils/supabase/client';
 import { Database } from '@/types/database.types';
 import { parseAgeInfo } from '@/app/actions/parseAge';
@@ -215,8 +215,7 @@ export default function AddPersonPage() {
   };
 
   return (
-    <main className="flex-1 p-6 relative pb-24">
-      <PageHeader title={t('新しく出会った人')} backHref="/" />
+    <PageContainer title={t('新しく出会った人')} backHref="/">
 
       {/* タブナビゲーション */}
       <div className="flex bg-foreground/5 p-1 rounded-full mb-6 max-w-sm mx-auto">
@@ -279,7 +278,7 @@ export default function AddPersonPage() {
             />
             
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold ml-1">{t('プロフィール画像 (任意)')}</label>
+              <label className="text-sm font-bold">{t('プロフィール画像 (任意)')}</label>
               <div className="flex flex-col gap-3">
                 {avatarUrl && (
                   <div className="w-20 h-20 bg-gray-100 rounded-full overflow-hidden shadow-sm mx-auto">
@@ -308,7 +307,7 @@ export default function AddPersonPage() {
             </div>
 
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold ml-1">{t('コミュニティ / 共通点 (タグ)')}</label>
+              <label className="text-sm font-bold">{t('コミュニティ / 共通点 (タグ)')}</label>
               <div className="flex gap-2">
                 <Input 
                   placeholder={t('例: 留学, ハッカソン')} 
@@ -366,8 +365,8 @@ export default function AddPersonPage() {
             />
 
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold ml-1">{t('性別')}</label>
-              <div className="flex gap-4 ml-1">
+              <label className="text-sm font-bold">{t('性別')}</label>
+              <div className="flex gap-4">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="radio" name="gender" value="" checked={gender === ''} onChange={() => setGender('')} className="accent-primary" />
                   <span>{t('未設定')}</span>
@@ -388,8 +387,8 @@ export default function AddPersonPage() {
             </div>
 
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold ml-1">{t('連絡手段')}</label>
-              <div className="flex flex-wrap gap-3 ml-1">
+              <label className="text-sm font-bold">{t('連絡手段')}</label>
+              <div className="flex flex-wrap gap-3">
                 {['LINE', 'Instagram', 'Facebook', 'X', 'Slack', 'Phone', 'Email'].map(mode => (
                   <label key={mode} className="flex items-center gap-2 cursor-pointer">
                     <input 
@@ -412,7 +411,7 @@ export default function AddPersonPage() {
             />
             
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold ml-1">{t('親密度')}</label>
+              <label className="text-sm font-bold">{t('親密度')}</label>
               <select 
                 className="input-field appearance-none w-[100%]"
                 value={closeness}
@@ -461,6 +460,6 @@ export default function AddPersonPage() {
         onClose={handleCropClose}
         onCropCompleteAction={handleCropComplete}
       />
-    </main>
+    </PageContainer>
   );
 }

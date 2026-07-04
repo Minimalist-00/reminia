@@ -118,7 +118,7 @@ export default function LoginPage() {
               required
               placeholder="••••••••"
             />
-            <p className="text-xs text-gray-500 ml-1">{t('※パスワードは6文字以上で入力してください')}</p>
+            <p className="text-xs text-gray-500">{t('※パスワードは6文字以上で入力してください')}</p>
           </div>
 
           <div className="flex flex-col gap-3 mt-4">

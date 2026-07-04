@@ -10,7 +10,7 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
 import { CountrySelect } from '@/components/CountrySelect';
-import { PageHeader } from '@/components/PageHeader';
+import { PageContainer } from '@/components/PageContainer';
 import { supabase } from '@/utils/supabase/client';
 import { Database } from '@/types/database.types';
 import { parsePeopleBulk, BulkParsedPerson } from '@/app/actions/parsePeopleBulk';
@@ -118,8 +118,7 @@ export default function BulkAddPersonPage() {
   };
 
   return (
-    <main className="flex-1 p-6 relative pb-24">
-      <PageHeader title={t('人物の一括追加')} backHref="/" />
+    <PageContainer title={t('人物の一括追加')} backHref="/">
 
       {/* タブナビゲーション */}
       <div className="flex bg-foreground/5 p-1 rounded-full mb-6 max-w-sm mx-auto">
@@ -215,7 +214,7 @@ export default function BulkAddPersonPage() {
                     />
 
                     <div className="flex flex-col gap-2">
-                      <label className="text-sm font-bold ml-1">{t('性別')}</label>
+                      <label className="text-sm font-bold">{t('性別')}</label>
                       <select 
                         className="input-field"
                         value={person.gender}
@@ -229,7 +228,7 @@ export default function BulkAddPersonPage() {
                     </div>
 
                     <div className="flex flex-col gap-2">
-                      <label className="text-sm font-bold ml-1">{t('親密度')}</label>
+                      <label className="text-sm font-bold">{t('親密度')}</label>
                       <select 
                         className="input-field"
                         value={person.closeness}
@@ -300,6 +299,6 @@ export default function BulkAddPersonPage() {
           </div>
         )}
       </div>
-    </main>
+    </PageContainer>
   );
 }

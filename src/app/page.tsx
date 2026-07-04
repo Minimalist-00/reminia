@@ -6,7 +6,7 @@ import { Card } from '@/components/Card';
 import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
-import { PageHeader } from '@/components/PageHeader';
+import { PageContainer } from '@/components/PageContainer';
 
 import { getFlagEmoji, getCountryNameEn } from '@/utils/country';
 import { usePeople } from '@/hooks/usePeople';
@@ -284,34 +284,34 @@ export default function Home() {
   };
 
   return (
-    <main className="flex-1 p-6 relative pb-24">
+    <PageContainer
+      isWide={true}
+      title="Timeless Encounters"
+      onTitleClick={() => {
+        setSearchQuery('');
+        setSortBy('created_at_desc');
+        setFilterCountry([]);
+        setFilterCloseness('');
+        setFilterTag([]);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }}
+      headerLeftElement={
+        <div className="flex items-center justify-center w-10 h-10 -ml-2">
+          <img src="/icon.png" alt="Timeless Encounters Logo" className="w-8 h-8 rounded-lg shadow-sm" />
+        </div>
+      }
+      headerRightElement={
+        <Link href="/settings" className="btn-icon btn-icon-settings -mr-2">
+          <Icon name="settings_suggest" size={24} />
+        </Link>
+      }
+    >
       <input 
         type="file" 
         ref={fileInputRef} 
         onChange={handleFileChange} 
         accept="image/*" 
         className="hidden" 
-      />
-      <PageHeader
-        title="Timeless Encounters"
-        onTitleClick={() => {
-          setSearchQuery('');
-          setSortBy('created_at_desc');
-          setFilterCountry([]);
-          setFilterCloseness('');
-          setFilterTag([]);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-        leftElement={
-          <div className="flex items-center justify-center w-10 h-10 -ml-2">
-            <img src="/icon.png" alt="Timeless Encounters Logo" className="w-8 h-8 rounded-lg shadow-sm" />
-          </div>
-        }
-        rightElement={
-          <Link href="/settings" className="btn-icon -mr-2">
-            <Icon name="settings" size={24} />
-          </Link>
-        }
       />
 
       {/* 検索バーとフィルター */}
@@ -492,7 +492,7 @@ export default function Home() {
       </div>
 
       {/* つながり一覧 */}
-      <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
         {loading ? (
           <div className="text-center py-10 opacity-50">{t('読み込み中...')}</div>
         ) : sortedPeople.length === 0 ? (
@@ -585,7 +585,7 @@ export default function Home() {
       )}
 
       {/* 追加ボタン (スピードダイヤル) */}
-      <div className="fixed bottom-8 left-0 right-0 mx-auto max-w-md z-30 pointer-events-none px-6 flex justify-end">
+      <div className="fixed bottom-8 right-6 md:right-12 z-30 pointer-events-none flex justify-end">
         <div className="relative pointer-events-auto flex flex-col items-end gap-3">
           {/* 展開されるメニュー */}
           {isSpeedDialOpen && (
@@ -634,6 +634,6 @@ export default function Home() {
         onClose={handleCropClose}
         onCropCompleteAction={handleCropComplete}
       />
-    </main>
+    </PageContainer>
   );
 }

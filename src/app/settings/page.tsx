@@ -9,7 +9,7 @@ import { Icon } from '@/components/Icon';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { PageHeader } from '@/components/PageHeader';
+import { PageContainer } from '@/components/PageContainer';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -66,15 +66,14 @@ export default function SettingsPage() {
   const handleSave = async () => {
     if (!userId) return;
     setSaving(true);
-    
     const { error } = await supabase
       .from('profiles')
-      .update({
+      .upsert({
+        id: userId,
         birth_date: birthDate || null,
         theme,
         language,
-      })
-      .eq('id', userId);
+      });
       
     if (error) {
       toast.error(t('エラー'), { description: error.message });
@@ -112,21 +111,18 @@ export default function SettingsPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col min-h-screen">
-        <PageHeader title={t('設定')} backHref="/" />
-        <div className="flex-1 p-6 flex items-center justify-center h-[calc(100vh-60px)]">
+      <PageContainer title={t('設定')} backHref="/">
+        <div className="flex-1 flex items-center justify-center h-[calc(100vh-120px)]">
           <div className="opacity-50 text-lg">{t('読み込み中...')}</div>
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
   return (
-    <div className="flex flex-col min-h-screen">
-      {/* Header */}
-      <PageHeader title={t('設定')} backHref="/" />
+    <PageContainer title={t('設定')} backHref="/">
 
-      <div className="p-4 flex flex-col gap-6 animate-in fade-in">
+      <div className="flex flex-col gap-6">
         
         <div className="card-container no-hover p-5 flex flex-col gap-5">
           <h2 className="font-bold border-b border-gray-100 dark:border-gray-800 pb-2">{t('プロフィール')}</h2>
@@ -143,7 +139,7 @@ export default function SettingsPage() {
           <h2 className="font-bold border-b border-gray-100 dark:border-gray-800 pb-2">{t('アプリ設定')}</h2>
           
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-bold ml-1">{t('テーマ')}</label>
+            <label className="text-sm font-bold">{t('テーマ')}</label>
             <select
               className="filter-select text-base px-3 py-3 w-full !bg-white/50 dark:!bg-black/20 rounded-xl"
               value={theme}
@@ -155,7 +151,7 @@ export default function SettingsPage() {
           </div>
 
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-bold ml-1">{t('言語')}</label>
+            <label className="text-sm font-bold">{t('言語')}</label>
             <select
               className="filter-select text-base px-3 py-3 w-full !bg-white/50 dark:!bg-black/20 rounded-xl"
               value={language}
@@ -178,6 +174,6 @@ export default function SettingsPage() {
         </div>
 
       </div>
-    </div>
+    </PageContainer>
   );
 }

@@ -13,7 +13,7 @@ import { toast } from 'sonner';
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { SortableImageList } from '@/components/SortableImageList';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { PageHeader } from '@/components/PageHeader';
+import { PageContainer } from '@/components/PageContainer';
 
 export default function EditMemoryPage() {
   const params = useParams();
@@ -145,18 +145,16 @@ export default function EditMemoryPage() {
 
   if (isLoading) {
     return (
-      <main className="flex-1 p-6 relative pb-24">
-        <PageHeader title={t('思い出を編集')} backHref={`/person/${personId}`} />
+      <PageContainer title={t('思い出を編集')} backHref={`/person/${personId}`}>
         <div className="flex items-center justify-center h-[calc(100vh-120px)]">
           <div className="opacity-50 text-lg">{t('読み込み中...')}</div>
         </div>
-      </main>
+      </PageContainer>
     );
   }
 
   return (
-    <main className="flex-1 p-6 relative pb-24">
-      <PageHeader title={t('思い出を編集')} backHref={`/person/${personId}`} />
+    <PageContainer title={t('思い出を編集')} backHref={`/person/${personId}`}>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <Card>
@@ -183,7 +181,7 @@ export default function EditMemoryPage() {
             />
 
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold ml-1">{t('どんな思い出だったか')}</label>
+              <label className="text-sm font-bold">{t('どんな思い出だったか')}</label>
               <textarea 
                 className="input-field min-h-[100px] resize-none"
                 placeholder={t('自由に記述...')}
@@ -193,7 +191,7 @@ export default function EditMemoryPage() {
             </div>
             
             <div className="flex flex-col gap-2">
-              <div className="flex justify-between items-end ml-1 mb-1">
+              <div className="flex justify-between items-end mb-1">
                 <label className="text-sm font-bold">{t('思い出の画像 (最大5枚)')}</label>
                 <span className="text-xs text-foreground/60 font-medium">{imageUrls.length} / 5 {t('枚')}</span>
               </div>
@@ -229,6 +227,6 @@ export default function EditMemoryPage() {
           {isSubmitting ? <><Icon name="sync" className="animate-spin mr-2" />{t('更新中...')}</> : t('更新する')}
         </Button>
       </form>
-    </main>
+    </PageContainer>
   );
 }

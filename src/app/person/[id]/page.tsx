@@ -16,7 +16,7 @@ import { toast } from 'sonner';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { PageHeader } from '@/components/PageHeader';
+import { PageContainer } from '@/components/PageContainer';
 
 
 type Person = Database['public']['Tables']['people']['Row'];
@@ -210,49 +210,49 @@ export default function PersonDetailPage() {
 
   if (loadingPerson) {
     return (
-      <main className="flex-1 p-6 relative pb-24">
-        <PageHeader
-          title={t('プロフィール')}
-          backHref="/"
-          rightElement={
-            <Link href={`/person/${id}/edit`}>
-              <Button variant="icon" className="hover:bg-foreground/10 transition-colors w-10 h-10 !p-0 disabled:opacity-50" disabled>
-                <Icon name="edit" />
-              </Button>
-            </Link>
-          }
-        />
+      <PageContainer
+        title={t('プロフィール')}
+        backHref="/"
+        headerRightElement={
+          <Link href={`/person/${id}/edit`}>
+            <Button variant="icon" className="hover:bg-foreground/10 transition-colors w-10 h-10 !p-0 disabled:opacity-50" disabled>
+              <Icon name="edit" />
+            </Button>
+          </Link>
+        }
+      >
         <div className="flex items-center justify-center h-[calc(100vh-120px)]">
           <div className="opacity-50 text-lg">{t('読み込み中...')}</div>
         </div>
-      </main>
+      </PageContainer>
     );
   }
 
   if (!person) {
     return (
-      <main className="flex-1 p-6 flex items-center justify-center h-screen">
-        <div className="opacity-50 text-lg">{t('データが見つかりません')}</div>
-      </main>
+      <PageContainer>
+        <div className="flex items-center justify-center h-full">
+          <div className="opacity-50 text-lg">{t('データが見つかりません')}</div>
+        </div>
+      </PageContainer>
     );
   }
 
   return (
-    <main className="flex-1 p-6 relative pb-24">
+    <PageContainer
+      title={t('プロフィール')}
+      backHref="/"
+      headerRightElement={
+        <Link href={`/person/${id}/edit`}>
+          <Button variant="icon" className="hover:bg-foreground/10 transition-colors w-10 h-10 !p-0">
+            <Icon name="edit" />
+          </Button>
+        </Link>
+      }
+    >
       <Suspense fallback={null}>
         <UpdateAlert id={id} />
       </Suspense>
-      <PageHeader
-        title={t('プロフィール')}
-        backHref="/"
-        rightElement={
-          <Link href={`/person/${id}/edit`}>
-            <Button variant="icon" className="hover:bg-foreground/10 transition-colors w-10 h-10 !p-0">
-              <Icon name="edit" />
-            </Button>
-          </Link>
-        }
-      />
 
       {/* プロフィールヘッダー */}
       <Card className="mb-8 flex flex-col items-center text-center relative overflow-hidden">
@@ -372,7 +372,7 @@ export default function PersonDetailPage() {
           </Link>
         </div>
         
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
           {loadingMemories ? (
             <div className="col-span-3 text-center py-10 opacity-50 text-sm">{t('思い出を読み込み中...')}</div>
           ) : (
@@ -412,7 +412,7 @@ export default function PersonDetailPage() {
 
       {/* 思い出詳細ポップアップ */}
       {selectedMemory && (
-        <div className="fixed inset-y-0 left-0 right-0 mx-auto max-w-md z-50 flex items-center justify-center p-6 bg-background/80 backdrop-blur-sm" onClick={() => setSelectedMemory(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-background/80 backdrop-blur-sm" onClick={() => setSelectedMemory(null)}>
           <Card className="w-full max-w-sm overflow-hidden p-0" noHover={true} onClick={e => e.stopPropagation()}>
             {selectedMemory.image_urls && selectedMemory.image_urls.length > 0 ? (
               <div className="relative w-full h-64 group">
@@ -517,6 +517,6 @@ export default function PersonDetailPage() {
         imageSrc={cropImageSrc || ''}
         onCropCompleteAction={handleCropComplete}
       />
-    </main>
+    </PageContainer>
   );
 }

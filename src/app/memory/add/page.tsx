@@ -15,7 +15,7 @@ import { usePeople } from '@/hooks/usePeople';
 import { MultiPersonSelectModal } from '@/components/MultiPersonSelectModal';
 import { SortableImageList } from '@/components/SortableImageList';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { PageHeader } from '@/components/PageHeader';
+import { PageContainer } from '@/components/PageContainer';
 
 export default function GlobalAddMemoryPage() {
   const router = useRouter();
@@ -131,8 +131,7 @@ export default function GlobalAddMemoryPage() {
   const selectedPeople = people.filter(p => selectedPersonIds.includes(p.id));
 
   return (
-    <main className="flex-1 p-6 relative pb-24">
-      <PageHeader title={t('特別な思い出を追加')} backHref="/" />
+    <PageContainer title={t('特別な思い出を追加')} backHref="/">
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <Card>
@@ -140,7 +139,7 @@ export default function GlobalAddMemoryPage() {
             
             {/* 誰との思い出かを選択するUI */}
             <div className="flex flex-col gap-2">
-              <div className="flex justify-between items-end ml-1 mb-1">
+              <div className="flex justify-between items-end mb-1">
                 <label className="text-sm font-bold">{t('誰との思い出？')}</label>
               </div>
               
@@ -194,7 +193,7 @@ export default function GlobalAddMemoryPage() {
             />
 
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold ml-1">{t('どんな思い出だったか')}</label>
+              <label className="text-sm font-bold">{t('どんな思い出だったか')}</label>
               <textarea 
                 className="input-field min-h-[100px] resize-none"
                 placeholder={t('自由に記述...')}
@@ -204,7 +203,7 @@ export default function GlobalAddMemoryPage() {
             </div>
             
             <div className="flex flex-col gap-2">
-              <div className="flex justify-between items-end ml-1 mb-1">
+              <div className="flex justify-between items-end mb-1">
                 <label className="text-sm font-bold">{t('思い出の画像 (最大5枚)')}</label>
                 <span className="text-xs text-foreground/60 font-medium">{imageUrls.length} / 5 {t('枚')}</span>
               </div>
@@ -251,6 +250,6 @@ export default function GlobalAddMemoryPage() {
           onSelectComplete={setSelectedPersonIds}
         />
       )}
-    </main>
+    </PageContainer>
   );
 }

@@ -107,7 +107,7 @@ export const CountrySelect: React.FC<CountrySelectProps> = ({ value, onChange, l
 
   return (
     <div className="flex flex-col gap-2 relative w-[100%]" ref={wrapperRef}>
-      <label className="text-sm font-bold ml-1">{label}</label>
+      <label className="text-sm font-bold">{label}</label>
       <div className="relative">
         <input
           type="text"

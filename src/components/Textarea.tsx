@@ -19,7 +19,7 @@ export const Textarea: React.FC<TextareaProps> = ({ label, className = '', id, a
   return (
     <div className="flex flex-col gap-2 w-[100%]">
       {label && (
-        <label htmlFor={textareaId} className="text-sm font-bold ml-1">
+        <label htmlFor={textareaId} className="text-sm font-bold">
           {label}
         </label>
       )}
