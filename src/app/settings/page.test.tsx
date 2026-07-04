@@ -22,7 +22,7 @@ vi.mock('@/utils/supabase/client', () => ({
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       maybeSingle: vi.fn().mockResolvedValue({ data: { birth_date: '2000-01-01', theme: 'light', language: 'ja' }, error: null }),
-      update: vi.fn().mockReturnThis(),
+      upsert: vi.fn().mockResolvedValue({ error: null }),
     })),
   }
 }));
@@ -48,14 +48,13 @@ describe('SettingsPage Notifications', () => {
   });
 
   it('calls toast.success on successful save', async () => {
-    // Setup update to succeed
-    const updateMock = vi.fn().mockReturnThis();
-    const eqMock = vi.fn().mockResolvedValue({ error: null });
+    // Setup upsert to succeed
+    const upsertMock = vi.fn().mockResolvedValue({ error: null });
     (supabase.from as any).mockImplementation(() => ({
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       maybeSingle: vi.fn().mockResolvedValue({ data: { birth_date: '2000-01-01', theme: 'light', language: 'ja' }, error: null }),
-      update: updateMock.mockImplementation(() => ({ eq: eqMock })),
+      upsert: upsertMock,
     }));
     
     render(<SettingsPage />);
@@ -74,14 +73,13 @@ describe('SettingsPage Notifications', () => {
   });
 
   it('calls toast.error on save failure', async () => {
-    // Setup update to fail
-    const updateMock = vi.fn().mockReturnThis();
-    const eqMock = vi.fn().mockResolvedValue({ error: { message: 'Save failed' } });
+    // Setup upsert to fail
+    const upsertMock = vi.fn().mockResolvedValue({ error: { message: 'Save failed' } });
     (supabase.from as any).mockImplementation(() => ({
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       maybeSingle: vi.fn().mockResolvedValue({ data: { birth_date: '2000-01-01', theme: 'light', language: 'ja' }, error: null }),
-      update: updateMock.mockImplementation(() => ({ eq: eqMock })),
+      upsert: upsertMock,
     }));
     
     render(<SettingsPage />);

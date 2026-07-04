@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Card } from '@/components/Card';
 import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
@@ -23,7 +24,9 @@ export default function Home() {
   const [filterCloseness, setFilterCloseness] = useState<string>('');
   const [filterTag, setFilterTag] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState<string>('created_at_desc');
+  const [backFromTag, setBackFromTag] = useState<string | null>(null);
   const { t } = useLanguage();
+  const router = useRouter();
   
   const [isRestored, setIsRestored] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -37,6 +40,7 @@ export default function Home() {
     const savedFilterCloseness = sessionStorage.getItem('timeless_filterCloseness');
     const savedFilterTag = sessionStorage.getItem('timeless_filterTag');
     const savedSortBy = sessionStorage.getItem('timeless_sortBy');
+    const savedBackFromTag = sessionStorage.getItem('timeless_backFromTag');
 
     if (savedSearchQuery) setSearchQuery(savedSearchQuery);
     if (savedFilterCountry) {
@@ -57,6 +61,7 @@ export default function Home() {
       }
     }
     if (savedSortBy) setSortBy(savedSortBy);
+    if (savedBackFromTag) setBackFromTag(savedBackFromTag);
     
     setIsRestored(true);
   }, []);
@@ -283,22 +288,41 @@ export default function Home() {
     }
   };
 
+  const clearBackFromTag = () => {
+    setBackFromTag(null);
+    sessionStorage.removeItem('timeless_backFromTag');
+  };
+
   return (
     <PageContainer
       isWide={true}
       title="Timeless Encounters"
-      onTitleClick={() => {
+      onTitleClick={!backFromTag ? () => {
         setSearchQuery('');
         setSortBy('created_at_desc');
         setFilterCountry([]);
         setFilterCloseness('');
         setFilterTag([]);
+        clearBackFromTag();
         window.scrollTo({ top: 0, behavior: 'smooth' });
-      }}
+      } : undefined}
       headerLeftElement={
-        <div className="flex items-center justify-center w-10 h-10 -ml-2">
-          <img src="/icon.png" alt="Timeless Encounters Logo" className="w-8 h-8 rounded-lg shadow-sm" />
-        </div>
+        backFromTag ? (
+          <button
+            className="btn-icon flex items-center justify-center w-10 h-10 -ml-2"
+            onClick={() => {
+              clearBackFromTag();
+              router.push(backFromTag);
+            }}
+            aria-label="戻る"
+          >
+            <Icon name="arrow_back" />
+          </button>
+        ) : (
+          <div className="flex items-center justify-center w-10 h-10 -ml-2">
+            <img src="/icon.png" alt="Timeless Encounters Logo" className="w-8 h-8 rounded-lg shadow-sm" />
+          </div>
+        )
       }
       headerRightElement={
         <Link href="/settings" className="btn-icon btn-icon-settings -mr-2">
@@ -315,27 +339,29 @@ export default function Home() {
       />
 
       {/* 検索バーとフィルター */}
-      <div className="mb-6 sticky top-6 z-10 flex flex-col gap-3">
-        <div className="flex gap-2 items-center">
-          <div className="relative flex-1">
-            <Input 
-              placeholder={t('名前で絞り込み...')} 
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="!pl-10 !h-11 shadow-sm !py-0"
-            />
-            <Icon name="search" size={20} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-          </div>
-          <Button 
-            variant={isFilterOpen ? "primary" : "icon"}
-            className={`!w-11 !h-11 !p-0 flex-shrink-0 shadow-sm flex items-center justify-center !rounded-full border border-black/5 dark:border-white/10 transition-colors ${
-              !isFilterOpen ? "bg-[var(--input-bg)] hover:bg-[var(--btn-icon-hover-bg)]" : ""
+      <div className="sticky top-6 z-10 flex flex-col gap-3">
+        <div className="flex items-center gap-2 h-11 px-3 bg-[var(--input-bg)] border border-black/10 dark:border-white/10 rounded-full shadow-[0_2px_8px_rgba(74,107,101,0.08)] focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--focus-ring-color)] transition-all duration-200">
+          <Icon name="search" size={20} className="text-gray-400 ml-1 flex-shrink-0" />
+          <input 
+            type="text"
+            placeholder={t('名前で絞り込み...')} 
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="flex-1 bg-transparent border-none outline-none h-full text-sm text-[var(--foreground)] placeholder-gray-400/80"
+          />
+          <div className="w-[1px] h-5 bg-black/10 dark:bg-white/15 mx-1 flex-shrink-0" />
+          <button 
+            type="button"
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors flex-shrink-0 cursor-pointer ${
+              isFilterOpen
+                ? "bg-[var(--foreground)]/10 text-[var(--foreground)]"
+                : "text-[var(--foreground)]/60 hover:bg-[var(--btn-icon-hover-bg)] hover:text-[var(--foreground)]"
             }`}
             onClick={() => setIsFilterOpen(!isFilterOpen)}
             aria-label="フィルターを開く"
           >
-            <Icon name="tune" size={20} className={isFilterOpen ? "text-[var(--foreground)]" : "text-foreground"} />
-          </Button>
+            <Icon name="tune" size={18} />
+          </button>
         </div>
         
         {isFilterOpen && (

@@ -1,8 +1,8 @@
-export function getAgeDifferenceString(birthYear: number | null): string {
-  if (birthYear === null) return '';
+export function getAgeDifferenceString(birthYear: number | null, userBirthDateStr: string | null): string {
+  if (birthYear === null || !userBirthDateStr) return '';
   
-  const userBirthDateStr = process.env.NEXT_PUBLIC_USER_BIRTH_DATE || "2002-12-02";
   const userBirthYear = new Date(userBirthDateStr).getFullYear();
+  if (isNaN(userBirthYear)) return '';
   const diff = userBirthYear - birthYear; // e.g. 2003 - 2006 = -3 (3 years younger)
 
   if (diff > 0) {
@@ -19,32 +19,34 @@ export function getAgeDisplayString(person: {
   birth_date?: string | null, 
   birth_month_day?: string | null, 
   age_difference?: number | null 
-}): string {
-  const userBirthDateStr = process.env.NEXT_PUBLIC_USER_BIRTH_DATE || "2002-12-02";
-  const userBirthDate = new Date(userBirthDateStr);
+}, userBirthDateStr: string | null): string {
   const today = new Date();
-  
-  let userAge = today.getFullYear() - userBirthDate.getFullYear();
-  const m = today.getMonth() - userBirthDate.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < userBirthDate.getDate())) {
-    userAge--;
+  let exactDiff: number | null = person.age_difference ?? null;
+
+  if (userBirthDateStr) {
+    const userBirthDate = new Date(userBirthDateStr);
+    if (!isNaN(userBirthDate.getTime())) {
+      let userAge = today.getFullYear() - userBirthDate.getFullYear();
+      const m = today.getMonth() - userBirthDate.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < userBirthDate.getDate())) {
+        userAge--;
+      }
+
+      if (person.birth_date) {
+        const pDate = new Date(person.birth_date);
+        let pAge = today.getFullYear() - pDate.getFullYear();
+        const pm = today.getMonth() - pDate.getMonth();
+        if (pm < 0 || (pm === 0 && today.getDate() < pDate.getDate())) {
+          pAge--;
+        }
+        exactDiff = pAge - userAge;
+      } else if (person.birth_year && exactDiff === null) {
+        exactDiff = userBirthDate.getFullYear() - person.birth_year;
+      }
+    }
   }
 
   let ageDiffText = '';
-  let exactDiff: number | null = person.age_difference ?? null;
-
-  if (person.birth_date) {
-    const pDate = new Date(person.birth_date);
-    let pAge = today.getFullYear() - pDate.getFullYear();
-    const pm = today.getMonth() - pDate.getMonth();
-    if (pm < 0 || (pm === 0 && today.getDate() < pDate.getDate())) {
-      pAge--;
-    }
-    exactDiff = pAge - userAge;
-  } else if (person.birth_year && exactDiff === null) {
-    exactDiff = userBirthDate.getFullYear() - person.birth_year;
-  }
-
   if (exactDiff !== null) {
     if (exactDiff > 0) ageDiffText = `${exactDiff}歳年上`;
     else if (exactDiff < 0) ageDiffText = `${Math.abs(exactDiff)}歳年下`;

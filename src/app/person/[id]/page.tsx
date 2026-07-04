@@ -47,6 +47,7 @@ export default function PersonDetailPage() {
   const { memories, isLoading: loadingMemories, mutate: mutateMemories } = useMemories(id);
   const [selectedMemory, setSelectedMemory] = useState<Memory | null>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [userBirthDateStr, setUserBirthDateStr] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
@@ -73,6 +74,21 @@ export default function PersonDetailPage() {
       router.push('/');
     }
   }, [personError, router]);
+
+  useEffect(() => {
+    const fetchUserBirthDate = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        const { data } = await supabase
+          .from('profiles')
+          .select('birth_date')
+          .eq('id', session.user.id)
+          .maybeSingle();
+        if (data?.birth_date) setUserBirthDateStr(data.birth_date);
+      }
+    };
+    fetchUserBirthDate();
+  }, []);
 
   const handleAvatarClick = () => {
     if (person && fileInputRef.current && !isUploadingImage) {
@@ -292,7 +308,7 @@ export default function PersonDetailPage() {
           </h1>
           {(person.birth_year || person.birth_date || person.birth_month_day || person.age_difference !== null) && (
             <span className="text-sm text-foreground/70">
-              {getAgeDisplayString(person)}
+              {getAgeDisplayString(person, userBirthDateStr)}
             </span>
           )}
         </div>
@@ -314,9 +330,18 @@ export default function PersonDetailPage() {
         {person.tags && person.tags.length > 0 && (
           <div className="flex flex-wrap justify-center gap-2 mb-2 z-10">
             {person.tags.map(tag => (
-              <span key={tag} className="tag-badge text-xs px-3 py-1">
+              <button
+                key={tag}
+                className="tag-badge text-xs px-3 py-1 cursor-pointer hover:opacity-80 active:scale-95 transition-all"
+                onClick={() => {
+                  sessionStorage.setItem('timeless_filterTag', JSON.stringify([tag]));
+                  sessionStorage.setItem('timeless_backFromTag', `/person/${id}`);
+                  sessionStorage.removeItem('timeless_searchQuery');
+                  router.push('/');
+                }}
+              >
                 #{tag}
-              </span>
+              </button>
             ))}
           </div>
         )}

@@ -17,7 +17,7 @@
   --input-focus-bg: #ffffff;
   --btn-icon-hover-bg: rgba(74, 107, 101, 0.1);
   --focus-ring-color: rgba(160, 212, 200, 0.4);
-  --tag-bg: #ffffff;
+  --tag-bg: rgba(74, 107, 101, 0.08);
   --filter-bg: #ffffff;
   --filter-border: rgba(0, 0, 0, 0.1);
   
@@ -48,7 +48,7 @@
   --input-focus-bg: #2a2a2a;
   --btn-icon-hover-bg: rgba(255, 255, 255, 0.1);
   --focus-ring-color: rgba(107, 114, 128, 0.3);
-  --tag-bg: #2a2a2a;
+  --tag-bg: rgba(229, 231, 235, 0.08);
   --filter-bg: #2a2a2a;
   --filter-border: rgba(255, 255, 255, 0.1);
   
@@ -199,7 +199,21 @@ body {
   width: 100%;
   box-sizing: border-box;
   max-width: 100%;
+  min-width: 0;
 }
+
+/* Date input specific styles to prevent layout break and overflow on iOS Safari */
+input[type="date"].input-field {
+  min-width: 0;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+input[type="date"].input-field::-webkit-date-and-time-value {
+  min-height: 1.5em;
+  text-align: left;
+}
+
 
 .input-field:focus {
   border-color: var(--primary);
@@ -211,10 +225,10 @@ body {
   background-color: var(--tag-bg);
   color: var(--foreground);
   border-radius: var(--radius-full);
-  box-shadow: var(--shadow-sm);
   display: inline-flex;
   align-items: center;
   font-weight: 500;
+  transition: var(--transition-smooth);
 }
 
 .filter-select {
@@ -262,40 +276,30 @@ body {
 }
 
 /* Sonner Toast Dark Mode Override */
-.dark [data-sonner-toast][data-type="success"] {
-  background-color: var(--card-bg) !important;
-  border: 1px solid var(--filter-border) !important;
-  color: var(--primary) !important;
+.dark [data-sonner-toast] {
+  background-color: #1e2433 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.dark [data-sonner-toast] [data-title] {
+  color: #f0f0f0 !important;
+  font-weight: 600 !important;
+}
+
+.dark [data-sonner-toast] [data-description] {
+  color: #a0aec0 !important;
 }
 
 .dark [data-sonner-toast][data-type="success"] [data-icon] {
-  color: var(--primary) !important;
-}
-
-.dark [data-sonner-toast][data-type="error"] {
-  background-color: var(--card-bg) !important;
-  border: 1px solid var(--filter-border) !important;
-  color: #f87171 !important;
+  color: #4ade80 !important;
 }
 
 .dark [data-sonner-toast][data-type="error"] [data-icon] {
   color: #f87171 !important;
 }
 
-.dark [data-sonner-toast][data-type="info"] {
-  background-color: var(--card-bg) !important;
-  border: 1px solid var(--filter-border) !important;
-  color: #60a5fa !important;
-}
-
 .dark [data-sonner-toast][data-type="info"] [data-icon] {
   color: #60a5fa !important;
-}
-
-.dark [data-sonner-toast][data-type="warning"] {
-  background-color: var(--card-bg) !important;
-  border: 1px solid var(--filter-border) !important;
-  color: #fbbf24 !important;
 }
 
 .dark [data-sonner-toast][data-type="warning"] [data-icon] {
@@ -311,8 +315,9 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 4px 2px 0;
-  margin-bottom: -4px;
+  padding: 0 2px;
+  margin-top: -12px;
+  margin-bottom: -12px;
 }
 
 .settings-page-title-icon {

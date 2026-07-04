@@ -31,6 +31,7 @@ export default function EditPersonPage() {
   const { t } = useLanguage();
   
   const { person, isLoading } = usePerson(id);
+  const [userBirthDateStr, setUserBirthDateStr] = useState<string | null>(null);
 
   const [name, setName] = useState('');
   const [tagInput, setTagInput] = useState('');
@@ -96,19 +97,34 @@ export default function EditPersonPage() {
   };
 
   useEffect(() => {
+    const fetchUserBirthDate = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        const { data } = await supabase
+          .from('profiles')
+          .select('birth_date')
+          .eq('id', session.user.id)
+          .maybeSingle();
+        if (data?.birth_date) setUserBirthDateStr(data.birth_date);
+      }
+    };
+    fetchUserBirthDate();
+  }, []);
+
+  useEffect(() => {
     if (person) {
       setName(person.name || '');
       setTags(person.tags || []);
       setCountry(person.country_code || 'JP');
       setCloseness(person.closeness || 'none');
-      setAgeInfo(getAgeDisplayString(person));
+      setAgeInfo(getAgeDisplayString(person, userBirthDateStr));
       setMemo(person.memo || '');
       setAvatarUrl(person.avatar_url || '');
       setMetAt(person.met_at || '');
       setGender(person.gender || '');
       setContactModes(person.contact_modes || []);
     }
-  }, [person]);
+  }, [person, userBirthDateStr]);
 
   const toggleContactMode = (mode: string) => {
     if (contactModes.includes(mode)) {
@@ -139,7 +155,7 @@ export default function EditPersonPage() {
     let finalBirthMonthDay: string | null = person?.birth_month_day || null;
     let finalAgeDiff: number | null = person?.age_difference ?? null;
 
-    if (ageInfo.trim() && ageInfo.trim() !== getAgeDisplayString(person || {})) {
+    if (ageInfo.trim() && ageInfo.trim() !== getAgeDisplayString(person || {}, userBirthDateStr)) {
       const result = await parseAgeInfo(ageInfo.trim());
       finalBirthDate = result.birthDate;
       finalBirthMonthDay = result.birthMonthDay;
@@ -386,12 +402,12 @@ export default function EditPersonPage() {
         </Card>
 
         <div className="flex flex-col gap-3 mt-4">
-          <Button type="submit" className="w-full py-4 text-lg" disabled={isSubmitting}>
+          <Button type="submit" className="w-full py-2.5 text-base" disabled={isSubmitting}>
             {isSubmitting ? <><Icon name="sync" className="animate-spin mr-2" />{t('保存中...')}</> : t('更新する')}
           </Button>
           
-          <Button variant="danger" type="button" onClick={handleDelete} className="w-full py-4 text-lg mt-8" disabled={isDeleting}>
-            {isDeleting ? <><Icon name="sync" className="animate-spin mr-2" />{t('削除中...')}</> : t('このつながりを削除')}
+          <Button variant="danger" type="button" onClick={handleDelete} className="w-full py-2.5 text-base mt-2" disabled={isDeleting}>
+            {isDeleting ? <><Icon name="sync" className="animate-spin mr-2" />{t('削除中...')}</> : t('このつながりにさよならをする')}
           </Button>
         </div>
       </form>

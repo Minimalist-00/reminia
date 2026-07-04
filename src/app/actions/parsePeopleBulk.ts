@@ -2,6 +2,7 @@
 
 import { GoogleGenAI, Type, Schema } from "@google/genai";
 import { Database } from '@/types/database.types';
+import { createClient } from "@/utils/supabase/server";
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
@@ -17,6 +18,24 @@ export interface BulkParsedPerson {
   memo: string;
 }
 
+async function getUserBirthDateStr(): Promise<string | null> {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data } = await supabase
+        .from("profiles")
+        .select("birth_date")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (data?.birth_date) return data.birth_date;
+    }
+  } catch {
+    // フォールバック
+  }
+  return null;
+}
+
 export async function parsePeopleBulk(
   text: string
 ): Promise<BulkParsedPerson[]> {
@@ -24,16 +43,32 @@ export async function parsePeopleBulk(
     return [];
   }
 
-  const userBirthDateStr = process.env.NEXT_PUBLIC_USER_BIRTH_DATE || "2002-12-02";
-  const userBirthDate = new Date(userBirthDateStr);
-  const userBirthYear = userBirthDate.getFullYear();
+  const userBirthDateStr = await getUserBirthDateStr();
   const currentYear = new Date().getFullYear();
+
+  let userBirthYearPrompt = "";
+  let birthYearCalculationRules = "";
+
+  if (userBirthDateStr) {
+    const userBirthDate = new Date(userBirthDateStr);
+    const userBirthYear = userBirthDate.getFullYear();
+    userBirthYearPrompt = `The user was born in ${userBirthYear}.`;
+    birthYearCalculationRules = `
+   - If text says "Xつ上", "X個上", "X歳年上", birth_year = user_birth_year - X.
+   - If text says "Xつ下", "X個下", "X歳年下", birth_year = user_birth_year + X.
+`;
+  } else {
+    userBirthYearPrompt = `The user's birth year is unknown.`;
+    birthYearCalculationRules = `
+   - Since the user's birth year is unknown, you CANNOT calculate the birth year from relative terms (e.g. "Xつ上", "Xつ下", "年上", "年下"). In those cases, set birth_year to null.
+`;
+  }
 
   const prompt = `
 You are an assistant that extracts multiple people's information from a natural language text list.
 The user is writing down a list of people they met, using various shorthands, symbols, and descriptions.
 The current year is ${currentYear}. 
-The user was born in ${userBirthYear}.
+${userBirthYearPrompt}
 
 For each person identified in the text, extract:
 1. name: The name of the person.
@@ -47,9 +82,7 @@ For each person identified in the text, extract:
 4. gender: The person's gender. Choose from "male", "female", "other", or "unknown". Try to infer from names, context, or explicit mentions like "男性", "女性", "男", "女", "guy", "girl".
 5. birth_year: Calculate their birth year as an integer if age or age difference info is present.
    - If text says "X歳" (X years old), birth_year = current year - X.
-   - If text says "Xつ上", "X個上", "X歳年上", birth_year = user_birth_year - X.
-   - If text says "Xつ下", "X個下", "X歳年下", birth_year = user_birth_year + X.
-   - If no age info, output null.
+${birthYearCalculationRules}   - If no age info, output null.
 6. memo: Remaining description or notes (exclude the star symbols, age/age-difference info, gender words, and flag emojis). Clean it up (e.g., remove leading/trailing slashes, commas, and adjust spacing).
 
 Text:

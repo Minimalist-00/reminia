@@ -1,8 +1,27 @@
 "use server";
 
 import { GoogleGenAI, Type, Schema } from "@google/genai";
+import { createClient } from "@/utils/supabase/server";
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+
+async function getUserBirthDateStr(): Promise<string | null> {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data } = await supabase
+        .from("profiles")
+        .select("birth_date")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (data?.birth_date) return data.birth_date;
+    }
+  } catch {
+    // フォールバック
+  }
+  return null;
+}
 
 export async function parseAgeInfo(
   ageInfoText: string
@@ -11,20 +30,20 @@ export async function parseAgeInfo(
     return { birthDate: null, birthMonthDay: null, ageDifference: null };
   }
 
-  const userBirthDateStr = process.env.NEXT_PUBLIC_USER_BIRTH_DATE || "2002-12-02";
-  const userBirthDate = new Date(userBirthDateStr);
+  const userBirthDateStr = await getUserBirthDateStr();
   const today = new Date();
-  
-  let userAge = today.getFullYear() - userBirthDate.getFullYear();
-  const m = today.getMonth() - userBirthDate.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < userBirthDate.getDate())) {
-    userAge--;
-  }
-
   const currentYear = today.getFullYear();
-  const userBirthYear = userBirthDate.getFullYear();
-
-  const prompt = `
+  
+  let prompt = "";
+  if (userBirthDateStr) {
+    const userBirthDate = new Date(userBirthDateStr);
+    let userAge = today.getFullYear() - userBirthDate.getFullYear();
+    const m = today.getMonth() - userBirthDate.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < userBirthDate.getDate())) {
+      userAge--;
+    }
+    
+    prompt = `
 You are an assistant that extracts birth date and age difference from natural language string.
 The user is currently adding a person they met. 
 The current year is ${currentYear}. 
@@ -50,6 +69,31 @@ You MUST respond with a valid JSON object ONLY, in this exact format:
   "ageDifference": 2
 }
 `;
+  } else {
+    prompt = `
+You are an assistant that extracts birth date and age difference from natural language string.
+The user is currently adding a person they met. 
+The current year is ${currentYear}. 
+The user's own birth date is unknown, so you CANNOT calculate ageDifference. ALWAYS set ageDifference to null.
+
+Given the following text describing the other person's age, extract their exact birth date, or birth month and day.
+Text: "${ageInfoText}"
+
+Rules:
+- birthDate (string, YYYY-MM-DD format): Set if the exact year, month, and day are known (e.g., "2000年12月5日生まれ" -> "2000-12-05").
+  - Note: If only "X歳" (X years old) is mentioned, you can set birthDate to (currentYear - X)-01-01 (estimate) or leave it null. Let's set birthDate as (currentYear - X)-01-01 if they specify "X歳".
+- birthMonthDay (string, MM-DD format): Set if only the month and day are known (e.g., "12月5日" -> "12-05", "12/05" -> "12-05").
+- ageDifference (number): ALWAYS set to null because the user's birth date is unknown.
+- If you cannot determine a value for a field, return null for that field.
+
+You MUST respond with a valid JSON object ONLY, in this exact format:
+{
+  "birthDate": "2000-12-05",
+  "birthMonthDay": "12-05",
+  "ageDifference": null
+}
+`;
+  }
 
   try {
     const response = await ai.models.generateContent({
