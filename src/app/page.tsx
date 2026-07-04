@@ -219,8 +219,6 @@ export default function Home() {
       return;
     }
     
-    setUploadingPersonId(personId);
-    
     const imageUrl = URL.createObjectURL(file);
     setCropImageSrc(imageUrl);
     setIsCropperOpen(true);
@@ -232,7 +230,10 @@ export default function Home() {
 
   const handleCropComplete = async (croppedFile: File) => {
     setIsCropperOpen(false);
-    if (!uploadingPersonId) return;
+    const personId = targetPersonIdRef.current;
+    if (!personId) return;
+    
+    setUploadingPersonId(personId);
     
     // アップロード＆圧縮
     const publicUrl = await compressAndUploadImage(croppedFile);
@@ -245,7 +246,7 @@ export default function Home() {
     const { error, data: updatedPerson } = await supabase
       .from('people')
       .update({ avatar_url: publicUrl })
-      .eq('id', uploadingPersonId)
+      .eq('id', personId)
       .select()
       .single();
       
@@ -253,10 +254,10 @@ export default function Home() {
       console.error('Error updating image:', error);
       showAlert('エラー', '画像の更新に失敗しました', 'error');
     } else {
-      mutate(`person-${uploadingPersonId}`, updatedPerson);
+      mutate(`person-${personId}`, updatedPerson);
       mutate('people', (currentPeople: any) => {
         if (!Array.isArray(currentPeople)) return currentPeople;
-        return currentPeople.map((p: any) => p.id === uploadingPersonId ? updatedPerson : p);
+        return currentPeople.map((p: any) => p.id === personId ? updatedPerson : p);
       });
     }
     
@@ -500,19 +501,20 @@ export default function Home() {
             >
               <Card className={`flex items-center gap-3 cursor-pointer ${navigatingPersonId === person.id ? 'is-navigating' : ''}`}>
                 <div 
-                  className="w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0 text-base overflow-hidden shadow-sm relative group"
+                  className={`w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0 text-base overflow-hidden shadow-sm relative group ${uploadingPersonId === person.id ? 'opacity-50 pointer-events-none' : ''}`}
                   onClick={(e) => handleAvatarClick(e, person.id)}
                 >
-                  {uploadingPersonId === person.id ? (
-                    <div className="w-full h-full flex items-center justify-center bg-black/20 animate-pulse">
-                      <Icon name="sync" size={18} className="animate-spin text-primary" />
+                  {uploadingPersonId === person.id && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/20 z-20">
+                      <Icon name="progress_activity" size={20} className="animate-spin text-white" />
                     </div>
-                  ) : person.avatar_url ? (
-                    <img src={person.avatar_url} alt={displayableName} className="w-full h-full object-cover" />
-                  ) : (
-                    <Icon name="mood" size={24} className="opacity-70" />
                   )}
-                  <div className="absolute inset-0 bg-black/40 hidden group-hover:flex items-center justify-center rounded-full transition-opacity">
+                  {person.avatar_url ? (
+                    <img src={person.avatar_url} alt={displayableName} className="w-full h-full object-cover group-hover:opacity-50 transition-opacity" />
+                  ) : (
+                    <Icon name="mood" size={24} className="opacity-70 group-hover:opacity-40 transition-opacity" />
+                  )}
+                  <div className="absolute inset-0 bg-black/40 hidden group-hover:flex items-center justify-center rounded-full transition-opacity z-10">
                     <Icon name="edit" size={18} className="text-white opacity-90" />
                   </div>
                 </div>

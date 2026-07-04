@@ -29,9 +29,7 @@ export default function AddPersonPage() {
   const recentTags = useRecentTags(5);
   const [country, setCountry] = useState('JP');
   const [closeness, setCloseness] = useState<ClosenessLevel>('none');
-  const [birthDate, setBirthDate] = useState('');
-  const [birthMonthDay, setBirthMonthDay] = useState('');
-  const [ageDifference, setAgeDifference] = useState('');
+  const [ageInfo, setAgeInfo] = useState('');
   const [memo, setMemo] = useState('');
   
   // New fields
@@ -126,10 +124,7 @@ export default function AddPersonPage() {
           setContactModes(result.contact_modes);
         }
         if (result.ageInfoText) {
-          const parsedAge = await parseAgeInfo(result.ageInfoText);
-          if (parsedAge.birthDate) setBirthDate(parsedAge.birthDate);
-          if (parsedAge.birthMonthDay) setBirthMonthDay(parsedAge.birthMonthDay);
-          if (parsedAge.ageDifference !== null) setAgeDifference(parsedAge.ageDifference.toString());
+          setAgeInfo(result.ageInfoText);
         }
         if (result.memo) {
           // 既存のメモとマージ
@@ -150,12 +145,16 @@ export default function AddPersonPage() {
   const handleSave = async (continueAdding: boolean) => {
     setIsSubmitting(true);
     
-    let finalAgeDiff = ageDifference ? parseInt(ageDifference, 10) : null;
+    let finalBirthDate: string | null = null;
+    let finalBirthMonthDay: string | null = null;
+    let finalAgeDiff: number | null = null;
     
-    // Auto-calculate age difference if birthDate is set and ageDifference is empty
-    // but the backend will just save what is submitted. We can also let the detail page do the dynamic calculation.
-    // However, if we store the fixed age diff now, it might get outdated.
-    // Let's just store what the user entered.
+    if (ageInfo.trim()) {
+      const result = await parseAgeInfo(ageInfo.trim());
+      finalBirthDate = result.birthDate;
+      finalBirthMonthDay = result.birthMonthDay;
+      finalAgeDiff = result.ageDifference;
+    }
 
     const { error, data: newPerson } = await supabase
       .from('people')
@@ -167,8 +166,8 @@ export default function AddPersonPage() {
         country_code: country,
         contact_modes: contactModes.length > 0 ? contactModes : null,
         closeness: closeness,
-        birth_date: birthDate || null,
-        birth_month_day: birthMonthDay || null,
+        birth_date: finalBirthDate,
+        birth_month_day: finalBirthMonthDay,
         age_difference: finalAgeDiff,
         gender: gender || null,
         memo: memo.trim() || null,
@@ -198,9 +197,7 @@ export default function AddPersonPage() {
       setTags([]);
       setCountry('JP');
       setCloseness('none');
-      setBirthDate('');
-      setBirthMonthDay('');
-      setAgeDifference('');
+      setAgeInfo('');
       setMemo('');
       setAvatarUrl('');
       setMetAt('');
@@ -413,36 +410,12 @@ export default function AddPersonPage() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-3 p-4 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-gray-100 dark:border-gray-700">
-              <h3 className="text-sm font-bold text-gray-700 dark:text-gray-300">年齢・生年月日</h3>
-              <p className="text-xs text-gray-500 mb-1">わかる範囲で入力してください。</p>
-              
-              <Input 
-                label="生年月日 (年/月/日)" 
-                type="date"
-                value={birthDate}
-                onChange={(e) => setBirthDate(e.target.value)}
-              />
-              <div className="flex gap-4">
-                <div className="flex-1">
-                  <Input 
-                    label="月日のみ" 
-                    placeholder="例: 12-05" 
-                    value={birthMonthDay}
-                    onChange={(e) => setBirthMonthDay(e.target.value)}
-                  />
-                </div>
-                <div className="flex-1">
-                  <Input 
-                    label="年齢差" 
-                    type="number"
-                    placeholder="例: 3 (3歳年上)" 
-                    value={ageDifference}
-                    onChange={(e) => setAgeDifference(e.target.value)}
-                  />
-                </div>
-              </div>
-            </div>
+            <Input 
+              label="年齢・年齢差・生年月日 (AIが自動計算します)" 
+              placeholder="例: 22歳, 3歳年下, 2000年12月5日生まれ, 12月5日生" 
+              value={ageInfo}
+              onChange={(e) => setAgeInfo(e.target.value)}
+            />
             
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold ml-1">親密度</label>

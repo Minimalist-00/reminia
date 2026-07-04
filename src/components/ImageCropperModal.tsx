@@ -71,7 +71,7 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
                 type="range"
                 value={zoom}
                 min={1}
-                max={3}
+                max={5}
                 step={0.1}
                 aria-labelledby="Zoom"
                 onChange={(e) => {
