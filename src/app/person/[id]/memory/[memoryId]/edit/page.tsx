@@ -120,9 +120,8 @@ export default function EditMemoryPage() {
       .select()
       .single();
 
-    setIsSubmitting(false);
-
     if (error) {
+      setIsSubmitting(false);
       console.error('Error updating memory:', error);
       toast.error(t('エラー'), { description: t('更新に失敗しました') });
       return;
@@ -240,7 +239,7 @@ export default function EditMemoryPage() {
         </Card>
 
         <Button type="submit" className="w-full py-4 text-lg mt-4" disabled={isSubmitting}>
-          {isSubmitting ? t('更新中...') : t('更新する')}
+          {isSubmitting ? <><Icon name="sync" className="animate-spin mr-2" />{t('更新中...')}</> : t('更新する')}
         </Button>
       </form>
     </main>

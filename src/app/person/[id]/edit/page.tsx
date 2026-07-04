@@ -164,9 +164,8 @@ export default function EditPersonPage() {
       .select()
       .single();
 
-    setIsSubmitting(false);
-
     if (error) {
+      setIsSubmitting(false);
       console.error('Error updating person:', error);
       toast.error(t('エラー'), { description: t('更新に失敗しました') });
       return;
@@ -192,9 +191,8 @@ export default function EditPersonPage() {
     await supabase.from('memories').delete().eq('person_id', id);
     const { error } = await supabase.from('people').delete().eq('id', id);
     
-    setIsDeleting(false);
-    
     if (error) {
+      setIsDeleting(false);
       console.error('Error deleting person:', error);
       toast.error(t('エラー'), { description: t('削除に失敗しました') });
       return;
@@ -407,11 +405,11 @@ export default function EditPersonPage() {
 
         <div className="flex flex-col gap-3 mt-4">
           <Button type="submit" className="w-full py-4 text-lg" disabled={isSubmitting}>
-            {isSubmitting ? t('保存中...') : t('更新する')}
+            {isSubmitting ? <><Icon name="sync" className="animate-spin mr-2" />{t('保存中...')}</> : t('更新する')}
           </Button>
           
           <Button variant="danger" type="button" onClick={handleDelete} className="w-full py-4 text-lg mt-8" disabled={isDeleting}>
-            {isDeleting ? t('削除中...') : t('このつながりを削除')}
+            {isDeleting ? <><Icon name="sync" className="animate-spin mr-2" />{t('削除中...')}</> : t('このつながりを削除')}
           </Button>
         </div>
       </form>

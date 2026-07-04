@@ -91,9 +91,8 @@ export default function AddMemoryPage() {
       .select()
       .single();
 
-    setIsSubmitting(false);
-
     if (error) {
+      setIsSubmitting(false);
       console.error('Error saving memory:', error);
       toast.error(t('エラー'), { description: t('保存に失敗しました') });
       return;
@@ -193,7 +192,7 @@ export default function AddMemoryPage() {
         </Card>
 
         <Button type="submit" className="w-full py-4 text-lg mt-4" disabled={isSubmitting}>
-          {isSubmitting ? t('保存中...') : t('保存する')}
+          {isSubmitting ? <><Icon name="sync" className="animate-spin mr-2" />{t('保存中...')}</> : t('保存する')}
         </Button>
       </form>
     </main>

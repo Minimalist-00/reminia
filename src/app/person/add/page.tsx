@@ -177,9 +177,8 @@ export default function AddPersonPage() {
       .select()
       .single();
 
-    setIsSubmitting(false);
-
     if (error) {
+      setIsSubmitting(false);
       console.error('Error saving person:', error);
       toast.error(t('エラー'), { description: t('保存に失敗しました') });
       return;
@@ -192,6 +191,7 @@ export default function AddPersonPage() {
     });
     
     if (continueAdding) {
+      setIsSubmitting(false);
       toast.success(t('成功'), { description: `${name.trim()} ${t('さんを追加しました')}` });
       // フォームをリセット
       setName('');
@@ -450,7 +450,7 @@ export default function AddPersonPage() {
             disabled={isSubmitting}
             onClick={() => handleSave(true)}
           >
-            {t('保存して次へ')}
+            {isSubmitting ? <><Icon name="sync" className="animate-spin mr-2" />{t('保存中...')}</> : t('保存して次へ')}
           </Button>
           <Button 
             type="button" 
@@ -458,7 +458,7 @@ export default function AddPersonPage() {
             disabled={isSubmitting}
             onClick={() => handleSave(false)}
           >
-            {isSubmitting ? t('保存中...') : t('保存して終了')}
+            {isSubmitting ? <><Icon name="sync" className="animate-spin mr-2" />{t('保存中...')}</> : t('保存して終了')}
           </Button>
         </div>
       </div>

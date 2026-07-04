@@ -95,6 +95,7 @@ export default function BulkAddPersonPage() {
         .select();
 
       if (error) {
+        setIsSubmitting(false);
         console.error('Error batch inserting people:', error);
         toast.error(t('エラー'), { description: t('保存に失敗しました。') });
         return;
@@ -109,10 +110,9 @@ export default function BulkAddPersonPage() {
       toast.success(t('成功'), { description: `${parsedList.length}${t('人の追加に成功しました！')}` });
       router.push('/');
     } catch (e) {
+      setIsSubmitting(false);
       console.error(e);
       toast.error(t('エラー'), { description: t('保存処理中にエラーが発生しました。') });
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
