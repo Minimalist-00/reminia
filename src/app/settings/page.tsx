@@ -147,32 +147,18 @@ export default function SettingsPage() {
     fetchProfile();
   }, []);
 
-  const handleSave = async () => {
+  const saveProfileField = async (field: string, value: any) => {
     if (!userId) return;
     setSaving(true);
     const { error } = await supabase
       .from('profiles')
-      .upsert({
-        id: userId,
-        name: name || null,
-        avatar_url: avatarUrl || null,
-        birth_date: birthDate || null,
-        theme,
-        language,
-      });
+      .update({ [field]: value || null })
+      .eq('id', userId);
       
     if (error) {
       toast.error(t('エラー'), { description: error.message });
     } else {
       toast.success(t('保存しました'), { description: t('設定を更新しました') });
-      
-      if (theme === 'dark') {
-        document.documentElement.classList.add('dark');
-        localStorage.setItem('timeless_theme', 'dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-        localStorage.setItem('timeless_theme', 'light');
-      }
     }
     setSaving(false);
   };
@@ -324,9 +310,12 @@ export default function SettingsPage() {
     setTheme(newTheme);
     if (newTheme === 'dark') {
       document.documentElement.classList.add('dark');
+      localStorage.setItem('timeless_theme', 'dark');
     } else {
       document.documentElement.classList.remove('dark');
+      localStorage.setItem('timeless_theme', 'light');
     }
+    saveProfileField('theme', newTheme);
   };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -470,6 +459,7 @@ export default function SettingsPage() {
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                onBlur={() => saveProfileField('name', name)}
                 placeholder={t('名前')}
               />
             </div>
@@ -482,7 +472,11 @@ export default function SettingsPage() {
                 type="date"
                 value={birthDate}
                 onChange={(e) => setBirthDate(e.target.value)}
-                onClear={() => setBirthDate('')}
+                onBlur={() => saveProfileField('birth_date', birthDate)}
+                onClear={() => {
+                  setBirthDate('');
+                  saveProfileField('birth_date', null);
+                }}
               />
             </div>
           </div>
@@ -510,7 +504,11 @@ export default function SettingsPage() {
             <select
               className="settings-select"
               value={language}
-              onChange={(e) => setLanguage(e.target.value as 'ja' | 'en')}
+              onChange={(e) => {
+                const newLang = e.target.value as 'ja' | 'en';
+                setLanguage(newLang);
+                saveProfileField('language', newLang);
+              }}
             >
               <option value="ja">{t('日本語')}</option>
               <option value="en">{t('English')}</option>
@@ -546,6 +544,7 @@ export default function SettingsPage() {
                             onChange={(e) => setEditValue(e.target.value)}
                             className="py-1 px-3 text-sm h-9"
                             onKeyDown={(e) => {
+                              if (e.nativeEvent.isComposing) return;
                               if (e.key === 'Enter') handleRenameTag(tag);
                               if (e.key === 'Escape') setEditingTag(null);
                             }}
@@ -602,23 +601,7 @@ export default function SettingsPage() {
           )}
         </div>
 
-        {/* ボタン群 */}
-        <div className="settings-actions">
-          <button
-            className="settings-btn-save"
-            onClick={handleSave}
-            disabled={saving}
-          >
-            {saving ? t('保存中...') : t('設定を保存')}
-          </button>
 
-          <button
-            className="settings-btn-logout"
-            onClick={handleLogout}
-          >
-            {t('ログアウト')}
-          </button>
-        </div>
 
         {/* アカウント設定カード */}
         <div className="settings-card">
@@ -662,6 +645,15 @@ export default function SettingsPage() {
               </button>
             </div>
           </div>
+        </div>
+        {/* ボタン群 */}
+        <div className="settings-actions mt-4">
+          <button
+            className="settings-btn-logout"
+            onClick={handleLogout}
+          >
+            {t('ログアウト')}
+          </button>
         </div>
 
       </div>

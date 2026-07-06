@@ -23,7 +23,7 @@ vi.mock('@/utils/supabase/client', () => ({
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       maybeSingle: vi.fn().mockResolvedValue({ data: { birth_date: '2000-01-01', theme: 'light', language: 'ja' }, error: null }),
-      upsert: vi.fn().mockResolvedValue({ error: null }),
+      update: vi.fn().mockReturnThis(),
     })),
   }
 }));
@@ -48,14 +48,14 @@ describe('SettingsPage Notifications', () => {
     vi.clearAllMocks();
   });
 
-  it('calls toast.success on successful save', async () => {
-    // Setup upsert to succeed
-    const upsertMock = vi.fn().mockResolvedValue({ error: null });
+  it('calls toast.success on successful auto-save', async () => {
+    // Setup update to succeed
+    const eqMock = vi.fn().mockResolvedValue({ error: null });
     (supabase.from as any).mockImplementation(() => ({
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       maybeSingle: vi.fn().mockResolvedValue({ data: { birth_date: '2000-01-01', theme: 'light', language: 'ja' }, error: null }),
-      upsert: upsertMock,
+      update: vi.fn().mockReturnValue({ eq: eqMock }),
     }));
     
     render(<SettingsPage />);
@@ -65,22 +65,24 @@ describe('SettingsPage Notifications', () => {
       expect(screen.queryByText('読み込み中...')).not.toBeInTheDocument();
     });
     
-    // Click save
-    fireEvent.click(screen.getByRole('button', { name: '設定を保存' }));
+    // Change name and blur to trigger auto-save
+    const nameInput = screen.getByPlaceholderText('名前');
+    fireEvent.change(nameInput, { target: { value: 'New Name' } });
+    fireEvent.blur(nameInput);
     
     await waitFor(() => {
       expect(toast.success).toHaveBeenCalledWith('保存しました', expect.objectContaining({ description: '設定を更新しました' }));
     });
   });
 
-  it('calls toast.error on save failure', async () => {
-    // Setup upsert to fail
-    const upsertMock = vi.fn().mockResolvedValue({ error: { message: 'Save failed' } });
+  it('calls toast.error on auto-save failure', async () => {
+    // Setup update to fail
+    const eqMock = vi.fn().mockResolvedValue({ error: { message: 'Save failed' } });
     (supabase.from as any).mockImplementation(() => ({
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       maybeSingle: vi.fn().mockResolvedValue({ data: { birth_date: '2000-01-01', theme: 'light', language: 'ja' }, error: null }),
-      upsert: upsertMock,
+      update: vi.fn().mockReturnValue({ eq: eqMock }),
     }));
     
     render(<SettingsPage />);
@@ -90,8 +92,10 @@ describe('SettingsPage Notifications', () => {
       expect(screen.queryByText('読み込み中...')).not.toBeInTheDocument();
     });
     
-    // Click save
-    fireEvent.click(screen.getByRole('button', { name: '設定を保存' }));
+    // Change name and blur to trigger auto-save
+    const nameInput = screen.getByPlaceholderText('名前');
+    fireEvent.change(nameInput, { target: { value: 'New Name' } });
+    fireEvent.blur(nameInput);
     
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith('エラー', expect.objectContaining({ description: 'Save failed' }));
