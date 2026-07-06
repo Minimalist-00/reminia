@@ -17,6 +17,7 @@ import { compressAndUploadImage } from '@/utils/imageUpload';
 import { toast } from 'sonner';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { FeedbackModal } from '@/components/FeedbackModal';
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -32,6 +33,7 @@ export default function Home() {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isSpeedDialOpen, setIsSpeedDialOpen] = useState(false);
   const [navigatingAction, setNavigatingAction] = useState<'memory' | 'person' | null>(null);
+  const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
 
   // マウント時にセッションストレージから復元
   useEffect(() => {
@@ -183,31 +185,42 @@ export default function Home() {
   });
 
   const sortedPeople = [...filteredPeople].sort((a, b) => {
+    const fallback = (a.id || '').localeCompare(b.id || '');
     switch (sortBy) {
-      case 'created_at_desc':
-        return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
-      case 'created_at_asc':
-        return new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
-      case 'met_at_desc':
-        return new Date(b.met_at || 0).getTime() - new Date(a.met_at || 0).getTime();
-      case 'met_at_asc':
-        return new Date(a.met_at || 0).getTime() - new Date(b.met_at || 0).getTime();
+      case 'created_at_desc': {
+        const diff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+        return diff !== 0 ? diff : fallback;
+      }
+      case 'created_at_asc': {
+        const diff = new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
+        return diff !== 0 ? diff : fallback;
+      }
+      case 'met_at_desc': {
+        const diff = new Date(b.met_at || 0).getTime() - new Date(a.met_at || 0).getTime();
+        return diff !== 0 ? diff : fallback;
+      }
+      case 'met_at_asc': {
+        const diff = new Date(a.met_at || 0).getTime() - new Date(b.met_at || 0).getTime();
+        return diff !== 0 ? diff : fallback;
+      }
       case 'closeness_desc': {
         const closenessRank: Record<string, number> = { 'none': 0, 'level_1': 1, 'level_2': 2, 'level_3': 3, 'special': 4 };
         const rankA = closenessRank[a.closeness || 'none'] || 0;
         const rankB = closenessRank[b.closeness || 'none'] || 0;
         if (rankA !== rankB) return rankB - rankA;
-        return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+        const timeDiff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+        return timeDiff !== 0 ? timeDiff : fallback;
       }
       case 'closeness_asc': {
         const closenessRank: Record<string, number> = { 'none': 0, 'level_1': 1, 'level_2': 2, 'level_3': 3, 'special': 4 };
         const rankA = closenessRank[a.closeness || 'none'] || 0;
         const rankB = closenessRank[b.closeness || 'none'] || 0;
         if (rankA !== rankB) return rankA - rankB;
-        return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+        const timeDiff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+        return timeDiff !== 0 ? timeDiff : fallback;
       }
       default:
-        return 0;
+        return fallback;
     }
   });
 
@@ -325,9 +338,24 @@ export default function Home() {
         )
       }
       headerRightElement={
-        <Link href="/settings" className="btn-icon btn-icon-settings -mr-2">
-          <Icon name="settings" size={24} />
-        </Link>
+        <div className="flex items-center gap-1">
+          <Link href="/" className="btn-icon text-primary" aria-label="人一覧">
+            <Icon name="groups" size={24} />
+          </Link>
+          <Link href="/memories" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label="アルバム">
+            <Icon name="photo_album" size={24} />
+          </Link>
+          <button 
+            className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity"
+            onClick={() => setIsFeedbackModalOpen(true)}
+            aria-label="フィードバックを送信"
+          >
+            <Icon name="mail" size={24} />
+          </button>
+          <Link href="/settings" className="btn-icon btn-icon-settings -mr-2">
+            <Icon name="settings" size={24} />
+          </Link>
+        </div>
       }
     >
       <input 
@@ -340,16 +368,26 @@ export default function Home() {
 
       {/* 検索バーとフィルター */}
       <div className="sticky top-6 z-10 flex flex-col gap-3">
-        <div className="flex items-center gap-2 h-11 px-3 bg-[var(--input-bg)] border border-black/10 dark:border-white/10 rounded-full shadow-[0_2px_8px_rgba(74,107,101,0.08)] focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--focus-ring-color)] transition-all duration-200">
-          <Icon name="search" size={20} className="text-gray-400 ml-1 flex-shrink-0" />
+        <div className="flex items-center h-11 pl-4 pr-3 bg-[var(--input-bg)] border border-black/10 dark:border-white/10 rounded-full shadow-[0_2px_8px_rgba(74,107,101,0.08)] focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--focus-ring-color)] transition-all duration-200">
+          <Icon name="search" size={20} className="text-gray-400 mr-2 flex-shrink-0" />
           <input 
             type="text"
             placeholder={t('名前で絞り込み...')} 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="flex-1 bg-transparent border-none outline-none h-full text-sm text-[var(--foreground)] placeholder-gray-400/80"
+            className="flex-1 min-w-0 bg-transparent border-none outline-none h-full text-sm text-[var(--foreground)] placeholder-gray-400/80"
           />
-          <div className="w-[1px] h-5 bg-black/10 dark:bg-white/15 mx-1 flex-shrink-0" />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="w-5 h-5 rounded-full bg-black/10 dark:bg-white/15 flex items-center justify-center text-[var(--foreground)]/60 hover:text-[var(--foreground)] hover:bg-black/20 dark:hover:bg-white/25 transition-all flex-shrink-0 cursor-pointer ml-1"
+              aria-label={t('検索をクリア')}
+            >
+              <Icon name="close" size={14} />
+            </button>
+          )}
+          <div className="w-[1px] h-5 bg-black/10 dark:bg-white/15 mx-2 flex-shrink-0" />
           <button 
             type="button"
             className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors flex-shrink-0 cursor-pointer ${
@@ -617,8 +655,8 @@ export default function Home() {
           {isSpeedDialOpen && (
             <div className="flex flex-col gap-4 mb-2 items-end">
               <Link href="/memory/add" className="flex items-center gap-3 group animate-in slide-in-from-bottom-8 fade-in zoom-in-90 duration-300 fill-mode-both" onClick={() => setNavigatingAction('memory')}>
-                <span className="bg-background text-foreground text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-foreground/5 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">{t('思い出を追加')}</span>
-                <Button variant="icon" className="w-12 h-12 !p-0 !rounded-full shadow-md bg-[var(--card-bg)] hover:bg-[var(--primary-hover)] border border-foreground/5 transition-transform hover:scale-105">
+                <span className="bg-foreground dark:bg-gray-800 text-white text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-white dark:border-gray-700 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">{t('思い出を追加')}</span>
+                <Button variant="icon" className="w-12 h-12 !p-0 !rounded-full shadow-md !bg-white dark:!bg-gray-800 hover:!bg-gray-100 dark:hover:!bg-gray-700 border border-foreground/5 transition-transform hover:scale-105">
                   {navigatingAction === 'memory' ? (
                     <Icon name="sync" size={24} className="text-primary animate-spin" />
                   ) : (
@@ -627,8 +665,8 @@ export default function Home() {
                 </Button>
               </Link>
               <Link href="/person/add" className="flex items-center gap-3 group animate-in slide-in-from-bottom-4 fade-in zoom-in-90 duration-200 fill-mode-both" onClick={() => setNavigatingAction('person')}>
-                <span className="bg-background text-foreground text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-foreground/5 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">{t('人物を追加')}</span>
-                <Button variant="icon" className="w-12 h-12 !p-0 !rounded-full shadow-md bg-[var(--card-bg)] hover:bg-[var(--primary-hover)] border border-foreground/5 transition-transform hover:scale-105">
+                <span className="bg-foreground dark:bg-gray-800 text-white text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-white dark:border-gray-700 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">{t('人物を追加')}</span>
+                <Button variant="icon" className="w-12 h-12 !p-0 !rounded-full shadow-md !bg-white dark:!bg-gray-800 hover:!bg-gray-100 dark:hover:!bg-gray-700 border border-foreground/5 transition-transform hover:scale-105">
                   {navigatingAction === 'person' ? (
                     <Icon name="sync" size={24} className="text-primary animate-spin" />
                   ) : (
@@ -644,7 +682,7 @@ export default function Home() {
             variant="primary" 
             className={`w-14 h-14 !p-0 !rounded-full shadow-lg transition-all duration-300 ease-out ${
               isSpeedDialOpen 
-                ? 'rotate-[135deg] !bg-gray-500 hover:!bg-gray-600 dark:!bg-gray-600 dark:hover:!bg-gray-500 !border-transparent scale-110 shadow-xl' 
+                ? 'rotate-[135deg] !bg-white hover:!bg-gray-100 dark:!bg-gray-800 dark:hover:!bg-gray-700 !text-foreground !border-transparent scale-110 shadow-xl' 
                 : 'hover:scale-105 hover:shadow-xl'
             }`}
             onClick={() => setIsSpeedDialOpen(!isSpeedDialOpen)}
@@ -659,6 +697,11 @@ export default function Home() {
         imageSrc={cropImageSrc}
         onClose={handleCropClose}
         onCropCompleteAction={handleCropComplete}
+      />
+
+      <FeedbackModal
+        isOpen={isFeedbackModalOpen}
+        onClose={() => setIsFeedbackModalOpen(false)}
       />
     </PageContainer>
   );

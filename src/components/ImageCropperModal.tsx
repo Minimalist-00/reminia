@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import Cropper from 'react-easy-crop';
 import { Button } from './Button';
 import { Card } from './Card';
@@ -23,6 +23,13 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<any>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const { t } = useLanguage();
+
+  useEffect(() => {
+    if (isOpen) {
+      setCrop({ x: 0, y: 0 });
+      setZoom(1);
+    }
+  }, [isOpen, imageSrc]);
 
   const onCropComplete = useCallback((croppedArea: any, croppedAreaPixels: any) => {
     setCroppedAreaPixels(croppedAreaPixels);
@@ -65,6 +72,8 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
                 onCropComplete={onCropComplete}
                 onZoomChange={setZoom}
                 objectFit="contain"
+                restrictPosition={false}
+                style={{ mediaStyle: { transformOrigin: 'center' } }}
               />
             </div>
 
@@ -87,7 +96,6 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
             <div className="flex gap-3 mt-2">
               <Button 
                 type="button" 
-                variant="icon" 
                 className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 dark:bg-gray-800 dark:hover:bg-gray-700 dark:text-gray-200" 
                 onClick={onClose}
               >

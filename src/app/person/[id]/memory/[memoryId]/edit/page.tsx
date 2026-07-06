@@ -14,6 +14,9 @@ import { compressAndUploadImage } from '@/utils/imageUpload';
 import { SortableImageList } from '@/components/SortableImageList';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { PageContainer } from '@/components/PageContainer';
+import { usePeople } from '@/hooks/usePeople';
+import { MultiPersonSelectModal } from '@/components/MultiPersonSelectModal';
+import { getFlagEmoji } from '@/utils/country';
 
 export default function EditMemoryPage() {
   const params = useParams();
@@ -31,6 +34,10 @@ export default function EditMemoryPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  const { people, isLoading: isPeopleLoading } = usePeople();
+  const [selectedPersonIds, setSelectedPersonIds] = useState<string[]>([]);
+  const [isPersonModalOpen, setIsPersonModalOpen] = useState(false);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -95,6 +102,7 @@ export default function EditMemoryPage() {
       setLocation(data.location || '');
       setDescription(data.description || '');
       setImageUrls(data.image_urls || []);
+      setSelectedPersonIds([personId]);
       setIsLoading(false);
     };
     
@@ -105,7 +113,8 @@ export default function EditMemoryPage() {
     e.preventDefault();
     if (!personId || !memoryId) return;
     
-    setIsSubmitting(true);
+    // Ensure the original person is always included, even if unchecked in UI
+    const finalPersonIds = Array.from(new Set([...selectedPersonIds, personId]));
     
     setIsSubmitting(true);
     const { error, data: updatedMemory } = await supabase
@@ -139,6 +148,41 @@ export default function EditMemoryPage() {
       });
     });
     
+    // 新しく追加された人がいれば、その人たち用にも思い出をコピーして作成
+    const newPersonIds = finalPersonIds.filter(id => id !== personId);
+    if (newPersonIds.length > 0) {
+      const memoryRecords = newPersonIds.map(newPersonId => ({
+        person_id: newPersonId,
+        title: title.trim() || null,
+        happened_at: happenedAt || null,
+        location: location.trim() || null,
+        description: description.trim() || null,
+        image_urls: imageUrls.length > 0 ? imageUrls : null,
+      }));
+      
+      const { error: insertError, data: newMemories } = await supabase
+        .from('memories')
+        .insert(memoryRecords)
+        .select();
+        
+      if (!insertError && newMemories) {
+        newPersonIds.forEach(newPersonId => {
+          const memoriesForPerson = newMemories.filter(m => m.person_id === newPersonId);
+          if (memoriesForPerson.length > 0) {
+            mutate(`memories-${newPersonId}`, (currentMemories: any) => {
+              if (!Array.isArray(currentMemories)) return [...memoriesForPerson];
+              const updatedMemories = [...memoriesForPerson, ...currentMemories];
+              return updatedMemories.sort((a: any, b: any) => {
+                const dateA = a.happened_at ? new Date(a.happened_at).getTime() : 0;
+                const dateB = b.happened_at ? new Date(b.happened_at).getTime() : 0;
+                return dateB - dateA;
+              });
+            });
+          }
+        });
+      }
+    }
+    
     // 保存後はつながり詳細ページへ戻る
     router.push(`/person/${personId}`);
   };
@@ -153,12 +197,56 @@ export default function EditMemoryPage() {
     );
   }
 
+  const selectedPeople = people.filter(p => selectedPersonIds.includes(p.id) || p.id === personId);
+
   return (
     <PageContainer title={t('思い出を編集')} backHref={`/person/${personId}`}>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <Card>
           <div className="flex flex-col gap-6">
+            
+            <div className="flex flex-col gap-2">
+              <div className="flex justify-between items-end mb-1">
+                <label className="text-sm font-bold">{t('誰との思い出？')}</label>
+                <span className="text-xs text-foreground/50">{t('後から追加できます')}</span>
+              </div>
+              
+              <div 
+                className="input-field min-h-[56px] flex flex-wrap gap-2 items-center cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                onClick={() => setIsPersonModalOpen(true)}
+              >
+                {selectedPeople.length === 0 ? (
+                  <span className="text-foreground/50 text-sm">{t('タップして人物を選択...')}</span>
+                ) : (
+                  <>
+                    {selectedPeople.map(person => (
+                      <div key={person.id} className="flex items-center gap-1.5 bg-primary/20 dark:bg-primary/30 px-2 py-1 rounded-full border border-primary/30">
+                        <div className="w-5 h-5 rounded-full overflow-hidden bg-primary/20">
+                          {person.avatar_url ? (
+                            <img src={person.avatar_url} alt={person.name} className="w-full h-full object-cover" />
+                          ) : (
+                            <Icon name="person" size={12} className="opacity-70 m-auto mt-0.5" />
+                          )}
+                        </div>
+                        <span className="text-xs font-bold whitespace-nowrap">
+                          {person.country_code && (
+                            <span className="mr-1" title={person.country_code}>
+                              {getFlagEmoji(person.country_code)}
+                            </span>
+                          )}
+                          {person.name}
+                        </span>
+                      </div>
+                    ))}
+                    <div className="ml-auto">
+                      <Icon name="edit" size={16} className="text-foreground/50" />
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+
             <Input 
               label={t('タイトル')} 
               placeholder={t('例: はじめてのご飯')} 
@@ -183,7 +271,7 @@ export default function EditMemoryPage() {
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold">{t('どんな思い出だったか')}</label>
               <textarea 
-                className="input-field min-h-[100px] resize-none"
+                className="input-field min-h-[160px] resize-none"
                 placeholder={t('自由に記述...')}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -227,6 +315,16 @@ export default function EditMemoryPage() {
           {isSubmitting ? <><Icon name="sync" className="animate-spin mr-2" />{t('更新中...')}</> : t('更新する')}
         </Button>
       </form>
+
+      {!isPeopleLoading && (
+        <MultiPersonSelectModal
+          isOpen={isPersonModalOpen}
+          onClose={() => setIsPersonModalOpen(false)}
+          people={people}
+          selectedPersonIds={Array.from(new Set([...selectedPersonIds, personId]))}
+          onSelectComplete={setSelectedPersonIds}
+        />
+      )}
     </PageContainer>
   );
 }

@@ -1,0 +1,35 @@
+import useSWR from 'swr';
+import { supabase } from '@/utils/supabase/client';
+import { Database } from '@/types/database.types';
+
+type Memory = Database['public']['Tables']['memories']['Row'];
+
+const allMemoriesFetcher = async () => {
+  const { data, error } = await supabase
+    .from('memories')
+    .select('*')
+    .order('happened_at', { ascending: false })
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+  return data as Memory[];
+};
+
+export function useAllMemories() {
+  const { data, error, isLoading, mutate } = useSWR<Memory[]>(
+    'all-memories',
+    allMemoriesFetcher,
+    {
+      revalidateIfStale: false,
+      revalidateOnFocus: false,
+      revalidateOnReconnect: false,
+    }
+  );
+
+  return {
+    memories: data || [],
+    isLoading,
+    isError: error,
+    mutate,
+  };
+}

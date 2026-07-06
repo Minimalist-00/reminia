@@ -275,7 +275,7 @@ export default function EditPersonPage() {
 
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold">{t('コミュニティ / 共通点 (タグ)')}</label>
-              <div className="flex gap-2">
+              <div className="flex items-start gap-2">
                 <Input 
                   placeholder={t('例: 留学, ハッカソン')} 
                   value={tagInput}

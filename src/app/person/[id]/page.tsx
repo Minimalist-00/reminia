@@ -7,6 +7,7 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
 import { usePerson, useMemories } from '@/hooks/usePerson';
+import { usePeople } from '@/hooks/usePeople';
 import { Database } from '@/types/database.types';
 import { getAgeDifferenceString, getAgeDisplayString } from '@/utils/age';
 import { getFlagEmoji } from '@/utils/country';
@@ -45,6 +46,7 @@ export default function PersonDetailPage() {
   
   const { person, isLoading: loadingPerson, isError: personError } = usePerson(id);
   const { memories, isLoading: loadingMemories, mutate: mutateMemories } = useMemories(id);
+  const { people } = usePeople();
   const [selectedMemory, setSelectedMemory] = useState<Memory | null>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [userBirthDateStr, setUserBirthDateStr] = useState<string | null>(null);
@@ -271,7 +273,7 @@ export default function PersonDetailPage() {
       </Suspense>
 
       {/* プロフィールヘッダー */}
-      <Card className="mb-8 flex flex-col items-center text-center relative overflow-hidden">
+      <Card noHover className="mb-8 flex flex-col items-center text-center relative overflow-hidden">
         {/* 背景の装飾 */}
         <div className="absolute -top-10 -right-10 w-32 h-32 bg-primary/20 rounded-full blur-2xl"></div>
         <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-primary/5 rounded-full blur-2xl"></div>
@@ -501,6 +503,38 @@ export default function PersonDetailPage() {
                 )}
               </div>
               {selectedMemory.description && <p className="text-sm whitespace-pre-wrap break-words">{selectedMemory.description}</p>}
+              
+              {selectedMemory.shared_with_ids && selectedMemory.shared_with_ids.filter(pid => pid !== id).length > 0 && (
+                <div className="mt-4 pt-4 border-t border-foreground/5">
+                  <span className="text-xs font-bold opacity-60 mb-2 block">{t('ほかの参加者')}</span>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedMemory.shared_with_ids
+                      .filter(pid => pid !== id)
+                      .map(participantId => {
+                        const participant = people.find(p => p.id === participantId);
+                        if (!participant) return null;
+                        return (
+                          <Link 
+                            key={participantId} 
+                            href={`/person/${participantId}`}
+                            className="flex items-center gap-1.5 bg-primary/10 hover:bg-primary/20 px-2 py-1 rounded-full border border-primary/20 transition-colors"
+                          >
+                            <div className="w-5 h-5 rounded-full overflow-hidden bg-primary/20 flex-shrink-0 flex items-center justify-center">
+                              {participant.avatar_url ? (
+                                <img src={participant.avatar_url} alt={participant.name} className="w-full h-full object-cover" />
+                              ) : (
+                                <Icon name="person" size={12} className="opacity-70" />
+                              )}
+                            </div>
+                            <span className="text-xs font-bold truncate max-w-[100px]">
+                              {participant.name}
+                            </span>
+                          </Link>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
             </div>
             <div className="p-4 border-t border-foreground/5 flex justify-between items-center">
               <div className="flex gap-2">

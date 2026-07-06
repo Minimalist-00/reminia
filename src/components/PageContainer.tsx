@@ -35,7 +35,7 @@ export const PageContainer: React.FC<PageContainerProps> = ({
           onTitleClick={onTitleClick}
         />
       )}
-      <div className={`p-6 flex-1 flex flex-col gap-6 w-full ${isWide ? '' : 'max-w-2xl mx-auto'}`}>
+      <div className={`p-6 flex-1 flex flex-col gap-6 w-full ${isWide ? 'max-w-5xl mx-auto' : 'max-w-2xl mx-auto'}`}>
         {children}
       </div>
     </main>

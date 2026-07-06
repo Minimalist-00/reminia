@@ -144,7 +144,7 @@ export default function AddMemoryPage() {
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold">{t('どんな思い出だったか')}</label>
               <textarea 
-                className="input-field min-h-[100px] resize-none"
+                className="input-field min-h-[160px] resize-none"
                 placeholder={t('自由に記述...')}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}

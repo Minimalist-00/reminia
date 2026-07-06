@@ -16,6 +16,7 @@ import { MultiPersonSelectModal } from '@/components/MultiPersonSelectModal';
 import { SortableImageList } from '@/components/SortableImageList';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { PageContainer } from '@/components/PageContainer';
+import { getFlagEmoji } from '@/utils/country';
 
 export default function GlobalAddMemoryPage() {
   const router = useRouter();
@@ -91,6 +92,7 @@ export default function GlobalAddMemoryPage() {
       location: location.trim() || null,
       description: description.trim() || null,
       image_urls: imageUrls.length > 0 ? imageUrls : null,
+      shared_with_ids: selectedPersonIds.length > 1 ? selectedPersonIds : null,
     }));
 
     const { error, data: newMemories } = await supabase
@@ -152,15 +154,32 @@ export default function GlobalAddMemoryPage() {
                 ) : (
                   <>
                     {selectedPeople.map(person => (
-                      <div key={person.id} className="flex items-center gap-1.5 bg-primary/20 dark:bg-primary/30 px-2 py-1 rounded-full border border-primary/30">
-                        <div className="w-5 h-5 rounded-full overflow-hidden bg-primary/20">
+                      <div key={person.id} className="flex items-center gap-1.5 bg-primary/20 dark:bg-primary/30 pl-2 pr-1 py-1 rounded-full border border-primary/30">
+                        <div className="w-5 h-5 rounded-full overflow-hidden bg-primary/20 flex-shrink-0">
                           {person.avatar_url ? (
                             <img src={person.avatar_url} alt={person.name} className="w-full h-full object-cover" />
                           ) : (
                             <Icon name="person" size={12} className="opacity-70 m-auto mt-0.5" />
                           )}
                         </div>
-                        <span className="text-xs font-bold whitespace-nowrap">{person.name}</span>
+                        <span className="text-xs font-bold whitespace-nowrap">
+                          {person.country_code && (
+                            <span className="mr-1" title={person.country_code}>
+                              {getFlagEmoji(person.country_code)}
+                            </span>
+                          )}
+                          {person.name}
+                        </span>
+                        <button
+                          type="button"
+                          className="w-5 h-5 flex items-center justify-center rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition-colors ml-0.5"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedPersonIds(prev => prev.filter(id => id !== person.id));
+                          }}
+                        >
+                          <Icon name="close" size={14} className="opacity-70 hover:opacity-100" />
+                        </button>
                       </div>
                     ))}
                     <div className="ml-auto">
@@ -195,7 +214,7 @@ export default function GlobalAddMemoryPage() {
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold">{t('どんな思い出だったか')}</label>
               <textarea 
-                className="input-field min-h-[100px] resize-none"
+                className="input-field min-h-[160px] resize-none"
                 placeholder={t('自由に記述...')}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}

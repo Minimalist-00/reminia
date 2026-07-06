@@ -8,7 +8,8 @@ const fetcher = async () => {
   const { data, error } = await supabase
     .from('people')
     .select('*')
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: true });
 
   if (error) {
     throw error;

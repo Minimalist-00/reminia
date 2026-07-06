@@ -121,11 +121,11 @@ export default function BulkAddPersonPage() {
     <PageContainer title={t('人物の一括追加')} backHref="/">
 
       {/* タブナビゲーション */}
-      <div className="flex bg-foreground/5 p-1 rounded-full mb-6 max-w-sm mx-auto">
-        <Link href="/person/add" className="flex-1 py-2 text-center text-sm font-bold rounded-full hover:opacity-80 transition-opacity">
+      <div className="flex bg-foreground/5 p-1 rounded-full mb-2 max-w-sm mx-auto w-full">
+        <Link href="/person/add" className="flex-1 flex items-center justify-center py-2 px-2 text-center text-sm font-bold rounded-full hover:opacity-80 transition-opacity whitespace-nowrap">
           {t('単体追加')}
         </Link>
-        <div className="flex-1 py-2 text-center text-sm font-bold rounded-full bg-white dark:bg-gray-800 text-foreground shadow-sm">
+        <div className="flex-1 flex items-center justify-center py-2 px-2 text-center text-sm font-bold rounded-full bg-white dark:bg-gray-800 text-foreground shadow-sm whitespace-nowrap">
           {t('一括追加')}
         </div>
       </div>

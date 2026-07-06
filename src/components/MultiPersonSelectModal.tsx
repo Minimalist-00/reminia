@@ -4,6 +4,7 @@ import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
 import { Database } from '@/types/database.types';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { getFlagEmoji } from '@/utils/country';
 
 type Person = Database['public']['Tables']['people']['Row'];
 
@@ -120,6 +121,11 @@ export function MultiPersonSelectModal({
                       )}
                     </div>
                     <div className="flex-1 font-bold truncate">
+                      {person.country_code && (
+                        <span className="mr-1" title={person.country_code}>
+                          {getFlagEmoji(person.country_code)}
+                        </span>
+                      )}
                       {person.name || 'Unknown'}
                     </div>
                     <div className="w-6 h-6 flex items-center justify-center flex-shrink-0">

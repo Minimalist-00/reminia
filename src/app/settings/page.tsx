@@ -57,7 +57,7 @@ export default function SettingsPage() {
     };
     
     fetchProfile();
-  }, [router]);
+  }, []);
 
   const handleSave = async () => {
     if (!userId) return;
@@ -120,7 +120,7 @@ export default function SettingsPage() {
 
   if (loading) {
     return (
-      <PageContainer {...headerProps}>
+      <PageContainer isWide={true} {...headerProps}>
         <div className="settings-page-title">
           <Icon name="settings" size={26} className="settings-page-title-icon" />
           <h1 className="settings-page-title-text">{t('設定')}</h1>
@@ -133,7 +133,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <PageContainer {...headerProps}>
+    <PageContainer isWide={true} {...headerProps}>
       {/* ページタイトル */}
       <div className="settings-page-title">
         <Icon name="settings" size={26} className="settings-page-title-icon" />

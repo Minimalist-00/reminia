@@ -86,6 +86,7 @@ export type Database = {
           location: string | null
           description: string | null
           image_urls: string[] | null
+          shared_with_ids: string[] | null
           created_at: string | null
           updated_at: string | null
         }
@@ -97,6 +98,7 @@ export type Database = {
           location?: string | null
           description?: string | null
           image_urls?: string[] | null
+          shared_with_ids?: string[] | null
           created_at?: string | null
           updated_at?: string | null
         }
@@ -108,6 +110,7 @@ export type Database = {
           location?: string | null
           description?: string | null
           image_urls?: string[] | null
+          shared_with_ids?: string[] | null
           created_at?: string | null
           updated_at?: string | null
         }
@@ -151,6 +154,44 @@ export type Database = {
             foreignKeyName: "profiles_id_fkey"
             columns: ["id"]
             isOneToOne: true
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      feedback: {
+        Row: {
+          id: string
+          user_id: string
+          type: 'evaluation' | 'request'
+          rating: number | null
+          content: string
+          image_urls: string[] | null
+          created_at: string | null
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          type: 'evaluation' | 'request'
+          rating?: number | null
+          content: string
+          image_urls?: string[] | null
+          created_at?: string | null
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          type?: 'evaluation' | 'request'
+          rating?: number | null
+          content?: string
+          image_urls?: string[] | null
+          created_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           }

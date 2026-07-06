@@ -6,7 +6,7 @@ import { supabase } from './supabase/client';
  * @param file アップロードする画像ファイル
  * @returns 公開URL文字列。失敗した場合は null。
  */
-export const compressAndUploadImage = async (file: File): Promise<string | null> => {
+export const compressAndUploadImage = async (file: File, bucketName: string = 'avatars'): Promise<string | null> => {
   try {
     // 圧縮オプション: 最大1.5MB、最大幅・高さ1200px
     const options = {
@@ -34,10 +34,10 @@ export const compressAndUploadImage = async (file: File): Promise<string | null>
     const fileName = `${Math.random().toString(36).substring(2, 15)}_${Date.now()}.${fileExt}`;
     const filePath = `${fileName}`;
     
-    // Supabase Storage (avatarsバケット) にアップロード
+    // Supabase Storage にアップロード
     // contentType を明示的に指定することで、スマホからのアップロード時にもブラウザで正しく画像として認識されるようにする
     const { error: uploadError } = await supabase.storage
-      .from('avatars')
+      .from(bucketName)
       .upload(filePath, compressedFile, {
         cacheControl: '3600',
         upsert: false,
@@ -45,12 +45,12 @@ export const compressAndUploadImage = async (file: File): Promise<string | null>
       });
       
     if (uploadError) {
-      console.error('Error uploading image to Supabase:', uploadError);
+      console.error(`Error uploading image to Supabase bucket ${bucketName}:`, uploadError);
       throw uploadError;
     }
     
     // 公開URLを取得
-    const { data } = supabase.storage.from('avatars').getPublicUrl(filePath);
+    const { data } = supabase.storage.from(bucketName).getPublicUrl(filePath);
     return data.publicUrl;
     
   } catch (error) {

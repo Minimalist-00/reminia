@@ -56,7 +56,7 @@ function SortableImageItem({ id, url, onRemove }: SortableImageItemProps) {
           e.stopPropagation();
           onRemove();
         }}
-        className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-1 hover:bg-black/70 transition-colors z-20 pointer-events-auto aspect-square"
+        className="absolute top-1 right-1 bg-black/50 text-white rounded-full w-6 h-6 flex items-center justify-center p-0 hover:bg-black/70 transition-colors z-20 pointer-events-auto"
       >
         <Icon name="close" size={14} />
       </button>

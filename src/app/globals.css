@@ -514,3 +514,12 @@ input[type="date"].input-field::-webkit-date-and-time-value {
 .settings-btn-logout:active {
   background-color: rgba(248, 113, 113, 0.25);
 }
+
+/* 開発ツールの表示レイヤー調整 (Next.js Dev Indicator / Vercel Toolbar) */
+nextjs-portal,
+#vercel-toolbar,
+.vercel-toolbar,
+[data-nextjs-toast] {
+  z-index: 99999 !important;
+}
+

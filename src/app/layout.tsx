@@ -33,8 +33,10 @@ export default function RootLayout({
   return (
     <html lang="ja" className={`${mPlusRounded.variable}`} suppressHydrationWarning>
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"
           rel="stylesheet"
         />
         {/* 初期ロード時のちらつき防止用スクリプト */}
@@ -53,7 +55,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
-        <div className="mx-auto max-w-5xl w-full min-h-screen flex flex-col relative overflow-x-hidden">
+        <div className="w-full min-h-screen flex flex-col relative overflow-x-hidden">
           <ThemeProvider>
             <LanguageProvider>
               {children}

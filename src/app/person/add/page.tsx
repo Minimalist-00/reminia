@@ -47,7 +47,7 @@ export default function AddPersonPage() {
   
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitMode, setSubmitMode] = useState<'continue' | 'finish' | null>(null);
   
   const [isCropperOpen, setIsCropperOpen] = useState(false);
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
@@ -146,7 +146,7 @@ export default function AddPersonPage() {
   };
 
   const handleSave = async (continueAdding: boolean) => {
-    setIsSubmitting(true);
+    setSubmitMode(continueAdding ? 'continue' : 'finish');
     
     let finalBirthDate: string | null = null;
     let finalBirthMonthDay: string | null = null;
@@ -179,7 +179,7 @@ export default function AddPersonPage() {
       .single();
 
     if (error) {
-      setIsSubmitting(false);
+      setSubmitMode(null);
       console.error('Error saving person:', error);
       toast.error(t('エラー'), { description: t('保存に失敗しました') });
       return;
@@ -192,7 +192,7 @@ export default function AddPersonPage() {
     });
     
     if (continueAdding) {
-      setIsSubmitting(false);
+      setSubmitMode(null);
       toast.success(t('成功'), { description: `${name.trim()} ${t('さんを追加しました')}` });
       // フォームをリセット
       setName('');
@@ -207,7 +207,9 @@ export default function AddPersonPage() {
       setGender('');
       setContactModes([]);
       setAiInputText('');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setTimeout(() => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }, 100);
     } else {
       // 保存後はトップへ戻る
       router.push('/');
@@ -218,11 +220,11 @@ export default function AddPersonPage() {
     <PageContainer title={t('新しく出会った人')} backHref="/">
 
       {/* タブナビゲーション */}
-      <div className="flex bg-foreground/5 p-1 rounded-full mb-6 max-w-sm mx-auto">
-        <div className="flex-1 py-2 text-center text-sm font-bold rounded-full bg-white dark:bg-gray-800 text-foreground shadow-sm">
+      <div className="flex bg-foreground/5 p-1 rounded-full mb-2 max-w-sm mx-auto w-full">
+        <div className="flex-1 flex items-center justify-center py-2 px-2 text-center text-sm font-bold rounded-full bg-white dark:bg-gray-800 text-foreground shadow-sm whitespace-nowrap">
           {t('単体追加')}
         </div>
-        <Link href="/person/bulk-add" className="flex-1 py-2 text-center text-sm font-bold rounded-full hover:opacity-80 transition-opacity">
+        <Link href="/person/bulk-add" className="flex-1 flex items-center justify-center py-2 px-2 text-center text-sm font-bold rounded-full hover:opacity-80 transition-opacity whitespace-nowrap">
           {t('一括追加')}
         </Link>
       </div>
@@ -308,7 +310,7 @@ export default function AddPersonPage() {
 
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold">{t('コミュニティ / 共通点 (タグ)')}</label>
-              <div className="flex gap-2">
+              <div className="flex items-start gap-2">
                 <Input 
                   placeholder={t('例: 留学, ハッカソン')} 
                   value={tagInput}
@@ -438,18 +440,18 @@ export default function AddPersonPage() {
           <Button 
             type="button" 
             className="flex-1 py-4 text-lg bg-gray-200 text-gray-800 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600" 
-            disabled={isSubmitting}
+            disabled={submitMode !== null}
             onClick={() => handleSave(true)}
           >
-            {isSubmitting ? <><Icon name="sync" className="animate-spin mr-2" />{t('保存中...')}</> : t('保存して次へ')}
+            {submitMode === 'continue' ? <><Icon name="sync" className="animate-spin mr-2" />{t('保存中...')}</> : t('保存して次へ')}
           </Button>
           <Button 
             type="button" 
             className="flex-1 py-4 text-lg" 
-            disabled={isSubmitting}
+            disabled={submitMode !== null}
             onClick={() => handleSave(false)}
           >
-            {isSubmitting ? <><Icon name="sync" className="animate-spin mr-2" />{t('保存中...')}</> : t('保存して終了')}
+            {submitMode === 'finish' ? <><Icon name="sync" className="animate-spin mr-2" />{t('保存中...')}</> : t('保存して終了')}
           </Button>
         </div>
       </div>
