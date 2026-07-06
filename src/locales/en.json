@@ -196,5 +196,13 @@
   "送信する": "Send",
   "検索をクリア": "Clear search",
   "この思い出を共にしたひと": "Shared this memory with",
-  "ほかに思い出を共にしたひと": "Also shared with"
+  "ほかに思い出を共にしたひと": "Also shared with",
+  "思い出も一緒に追加する": "Add memory together",
+  "思い出のタイトル": "Memory Title",
+  "例: 初めて会ったハッカソン": "e.g. First hackathon we met",
+  "思い出の日付": "Memory Date",
+  "思い出の詳細": "Memory Details",
+  "どんな出来事があったか、エピソードなど": "What happened, episodes, etc.",
+  "無題の思い出": "Untitled Memory",
+  "思い出の保存に一部失敗しました": "Failed to save some memory details"
 }

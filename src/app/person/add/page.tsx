@@ -35,6 +35,12 @@ export default function AddPersonPage() {
   const [ageInfo, setAgeInfo] = useState('');
   const [memo, setMemo] = useState('');
   
+  // 思い出追加用 fields
+  const [isAddMemoryOpen, setIsAddMemoryOpen] = useState(false);
+  const [memoryTitle, setMemoryTitle] = useState('');
+  const [memoryDate, setMemoryDate] = useState('');
+  const [memoryDescription, setMemoryDescription] = useState('');
+  
   // New fields
   const [avatarUrl, setAvatarUrl] = useState('');
   const [metAt, setMetAt] = useState('');
@@ -189,6 +195,26 @@ export default function AddPersonPage() {
       toast.error(t('エラー'), { description: t('保存に失敗しました') });
       return;
     }
+
+    // 思い出も追加する場合
+    if (isAddMemoryOpen && (memoryTitle.trim() || memoryDescription.trim() || memoryDate)) {
+      const { error: memoryError } = await supabase
+        .from('memories')
+        .insert({
+          person_id: newPerson.id,
+          title: memoryTitle.trim() || t('無題の思い出'),
+          happened_at: memoryDate || null,
+          description: memoryDescription.trim() || null,
+          shared_with_ids: [],
+        });
+      
+      if (memoryError) {
+        console.error('Error saving memory:', memoryError);
+        toast.error(t('エラー'), { description: t('思い出の保存に一部失敗しました') });
+      } else {
+        mutate('memories');
+      }
+    }
     
     // キャッシュを即座に更新する
     mutate('people', (currentPeople: any) => {
@@ -207,6 +233,10 @@ export default function AddPersonPage() {
       setCloseness('none');
       setAgeInfo('');
       setMemo('');
+      setMemoryTitle('');
+      setMemoryDate('');
+      setMemoryDescription('');
+      setIsAddMemoryOpen(false);
       setAvatarUrl('');
       setMetAt('');
       setGender('');
@@ -216,6 +246,7 @@ export default function AddPersonPage() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }, 100);
     } else {
+      toast.success(t('成功'), { description: `${name.trim()} ${t('さんを追加しました')}` });
       // 保存後はトップへ戻る
       router.push('/');
     }
@@ -353,7 +384,7 @@ export default function AddPersonPage() {
                   {tags.map(tag => (
                     <span key={tag} className="tag-badge text-sm px-3 py-1 gap-1">
                       #{tag}
-                      <button type="button" onClick={() => removeTag(tag)} className="opacity-50 hover:opacity-100">
+                      <button type="button" onClick={() => removeTag(tag)} className="opacity-50 hover:opacity-100 flex items-center justify-center">
                         <Icon name="close" size={16} />
                       </button>
                     </span>
@@ -442,6 +473,40 @@ export default function AddPersonPage() {
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
             />
+
+            <div className="border-t border-gray-200 dark:border-gray-800 pt-6 mt-2">
+              <button 
+                type="button" 
+                onClick={() => setIsAddMemoryOpen(!isAddMemoryOpen)}
+                className="flex items-center gap-2 text-primary font-bold hover:opacity-80 transition-opacity w-full text-left"
+              >
+                <Icon name={isAddMemoryOpen ? "keyboard_arrow_up" : "add_circle"} size={24} />
+                <span>{t('思い出も一緒に追加する')}</span>
+              </button>
+              
+              {isAddMemoryOpen && (
+                <div className="flex flex-col gap-4 mt-4 pl-3 border-l-2 border-primary/30">
+                  <Input 
+                    label={t('思い出のタイトル')} 
+                    placeholder={t('例: 初めて会ったハッカソン')} 
+                    value={memoryTitle}
+                    onChange={(e) => setMemoryTitle(e.target.value)}
+                  />
+                  <Input 
+                    label={t('思い出の日付')} 
+                    type="date"
+                    value={memoryDate}
+                    onChange={(e) => setMemoryDate(e.target.value)}
+                  />
+                  <Textarea 
+                    label={t('思い出の詳細')} 
+                    placeholder={t('どんな出来事があったか、エピソードなど')} 
+                    value={memoryDescription}
+                    onChange={(e) => setMemoryDescription(e.target.value)}
+                  />
+                </div>
+              )}
+            </div>
           </div>
         </Card>
 

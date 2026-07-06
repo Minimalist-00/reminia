@@ -32,10 +32,10 @@ The user is writing down notes about a person they met, likely from a voice tran
 Extract the following information from the text:
 1. name: The name of the person. If not found, use an empty string.
 2. country_code: A 2-letter ISO country code (e.g., "JP", "US") representing the person's nationality or where they are from. Default to "JP" if Japanese or unclear.
-3. met_at: The text describing when they met. It can be a date in YYYY-MM-DD format, or any free-style text like "20歳の時", "2010年頃", "昨日". Use an empty string if not mentioned. (Assume today is ${new Date().toISOString().split('T')[0]} if words like "昨日" or "今日" are used and you prefer to format as date, but keeping original text is fine too).
+3. met_at: When they met. Format this cleanly and concisely so it fits in a form input (e.g., "2024年", "2023年夏", "20歳の時", "10年前", "2024-05-10"). Avoid long conversational sentences. If not mentioned, use an empty string. (Assume today is ${new Date().toISOString().split('T')[0]} if words like "昨日" or "今日" are used).
 4. gender: The person's gender. Choose ONE from "male", "female", "other", or "unknown" if unknown.
 5. contact_modes: An array of strings representing how they exchanged contacts (e.g., "LINE", "Instagram", "X", "Facebook").
-6. ageInfoText: Any text describing their age, birth year, or age difference (e.g., "22歳", "同い年", "2個上"). If none, use an empty string.
+6. ageInfoText: Their age, birth date, or age difference. Format this cleanly so it matches typical age inputs (e.g., "22歳", "3歳年上", "3歳年下", "同い年", "2000年12月5日生まれ", "12月5日生"). Avoid long conversational sentences. If none, use an empty string.
 7. memo: Any remaining details, context, or notes that don't fit into the other specific fields. MUST preserve any intentional line breaks (\n) from the original text.
 
 Text: "${text}"

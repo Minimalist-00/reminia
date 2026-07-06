@@ -204,25 +204,34 @@ export default function PersonDetailPage() {
     mutate(`person-${id}`, updatedPerson);
   };
 
-  const handleDeleteMemory = async (memoryId: string) => {
-    const confirmed = window.confirm(t('この思い出を削除してもよろしいですか？\nこの操作は取り消せません。'));
-    if (!confirmed) return;
+  const handleDeleteMemory = (memoryId: string) => {
+    toast(t('この思い出を削除してもよろしいですか？'), {
+      description: t('この操作は取り消せません。'),
+      action: {
+        label: t('削除する'),
+        onClick: async () => {
+          const { error } = await supabase
+            .from('memories')
+            .delete()
+            .eq('id', memoryId);
 
-    const { error } = await supabase
-      .from('memories')
-      .delete()
-      .eq('id', memoryId);
+          if (error) {
+            console.error('Error deleting memory:', error);
+            toast.error(t('エラー'), { description: t('思い出の削除に失敗しました') });
+            return;
+          }
 
-    if (error) {
-      console.error('Error deleting memory:', error);
-      toast.error(t('エラー'), { description: t('思い出の削除に失敗しました') });
-      return;
-    }
-
-    setSelectedMemory(null);
-    mutateMemories((currentMemories: any) => {
-      if (!Array.isArray(currentMemories)) return currentMemories;
-      return currentMemories.filter((m: any) => m.id !== memoryId);
+          setSelectedMemory(null);
+          mutateMemories((currentMemories: any) => {
+            if (!Array.isArray(currentMemories)) return currentMemories;
+            return currentMemories.filter((m: any) => m.id !== memoryId);
+          });
+        }
+      },
+      cancel: {
+        label: t('キャンセル'),
+        onClick: () => {}
+      }
     });
   };
 

@@ -199,29 +199,38 @@ export default function EditPersonPage() {
     router.push(`/person/${id}?updated=true`);
   };
 
-  const handleDelete = async () => {
-    const isConfirmed = window.confirm(t('本当に削除しますか？この操作は取り消せません。'));
-    if (!isConfirmed) return;
-    
-    setIsDeleting(true);
-    
-    // Delete memories first due to foreign key
-    await supabase.from('memories').delete().eq('person_id', id);
-    const { error } = await supabase.from('people').delete().eq('id', id);
-    
-    if (error) {
-      setIsDeleting(false);
-      console.error('Error deleting person:', error);
-      toast.error(t('エラー'), { description: t('削除に失敗しました') });
-      return;
-    }
-    
-    mutate('people', (currentPeople: any) => {
-      if (!Array.isArray(currentPeople)) return currentPeople;
-      return currentPeople.filter((p: any) => p.id !== id);
+  const handleDelete = () => {
+    toast(t('本当に削除しますか？'), {
+      description: t('この操作は取り消せません。'),
+      action: {
+        label: t('削除する'),
+        onClick: async () => {
+          setIsDeleting(true);
+          
+          // Delete memories first due to foreign key
+          await supabase.from('memories').delete().eq('person_id', id);
+          const { error } = await supabase.from('people').delete().eq('id', id);
+          
+          if (error) {
+            setIsDeleting(false);
+            console.error('Error deleting person:', error);
+            toast.error(t('エラー'), { description: t('削除に失敗しました') });
+            return;
+          }
+          
+          mutate('people', (currentPeople: any) => {
+            if (!Array.isArray(currentPeople)) return currentPeople;
+            return currentPeople.filter((p: any) => p.id !== id);
+          });
+          router.push('/');
+          router.refresh();
+        }
+      },
+      cancel: {
+        label: t('キャンセル'),
+        onClick: () => {}
+      }
     });
-    router.push('/');
-    router.refresh();
   };
 
   if (isLoading) {
@@ -316,7 +325,7 @@ export default function EditPersonPage() {
                   {tags.map(tag => (
                     <span key={tag} className="tag-badge text-sm px-3 py-1 gap-1">
                       #{tag}
-                      <button type="button" onClick={() => removeTag(tag)} className="opacity-50 hover:opacity-100">
+                      <button type="button" onClick={() => removeTag(tag)} className="opacity-50 hover:opacity-100 flex items-center justify-center">
                         <Icon name="close" size={16} />
                       </button>
                     </span>
