@@ -147,7 +147,7 @@ export default function SettingsPage() {
     fetchProfile();
   }, []);
 
-  const saveProfileField = async (field: string, value: any) => {
+  const saveProfileField = async (field: string, value: any, customSuccessMsg?: { title: string, description: string }) => {
     if (!userId) return;
     setSaving(true);
     const { error } = await supabase
@@ -158,7 +158,11 @@ export default function SettingsPage() {
     if (error) {
       toast.error(t('エラー'), { description: error.message });
     } else {
-      toast.success(t('保存しました'), { description: t('設定を更新しました') });
+      if (customSuccessMsg) {
+        toast.success(customSuccessMsg.title, { description: customSuccessMsg.description });
+      } else {
+        toast.success(t('保存しました'), { description: t('設定を更新しました') });
+      }
     }
     setSaving(false);
   };
@@ -507,7 +511,11 @@ export default function SettingsPage() {
               onChange={(e) => {
                 const newLang = e.target.value as 'ja' | 'en';
                 setLanguage(newLang);
-                saveProfileField('language', newLang);
+                if (newLang === 'en') {
+                  saveProfileField('language', newLang, { title: 'Saved', description: 'Settings updated' });
+                } else {
+                  saveProfileField('language', newLang, { title: '保存しました', description: '設定を更新しました' });
+                }
               }}
             >
               <option value="ja">{t('日本語')}</option>
