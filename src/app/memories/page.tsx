@@ -220,7 +220,7 @@ export default function MemoriesPage() {
         {isFilterOpen && (
           <div className="flex flex-col gap-3 p-4 bg-[var(--card-bg)] rounded-2xl shadow-sm border border-black/5 dark:border-white/10 animate-in fade-in slide-in-from-top-2">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold opacity-80">{t('詳細フィルター')} ({t('全')} {totalMemoriesCount} {t('件')})</span>
+              <span className="text-sm font-bold opacity-80">{t('詳細フィルター')} ({t('全')} {totalMemoriesCount} {t('件', totalMemoriesCount)})</span>
               {activeFilters.length > 0 && (
                 <button 
                   onClick={() => {

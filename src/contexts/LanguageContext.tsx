@@ -9,7 +9,7 @@ type Language = 'ja' | 'en';
 interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
-  t: (text: string) => string;
+  t: (text: string, count?: number) => string;
 }
 
 const LanguageContext = createContext<LanguageContextType>({
@@ -55,10 +55,19 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('timeless_language', lang);
   }, []);
 
-  const t = useCallback((text: string): string => {
+  const t = useCallback((text: string, count?: number): string => {
     if (language === 'en') {
       const translations: Record<string, string> = enTranslations;
-      return translations[text] || text;
+      let translated = translations[text] || text;
+      
+      if (count !== undefined) {
+        if (text === '人') {
+          translated = count <= 1 ? 'person' : 'people';
+        } else if (text === '件') {
+          translated = count <= 1 ? 'memory' : 'memories';
+        }
+      }
+      return translated;
     }
     return text;
   }, [language]);
