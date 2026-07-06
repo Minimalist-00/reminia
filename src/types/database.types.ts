@@ -220,7 +220,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      rename_tag: {
+        Args: {
+          old_tag: string
+          new_tag: string
+        }
+        Returns: undefined
+      }
+      delete_tag: {
+        Args: {
+          tag_to_delete: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       closeness_level: 'none' | 'level_1' | 'level_2' | 'level_3' | 'special'

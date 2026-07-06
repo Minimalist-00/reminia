@@ -36,11 +36,20 @@ export function MultiPersonSelectModal({
   }, [isOpen, selectedPersonIds]);
 
   const filteredPeople = useMemo(() => {
-    return people.filter((person) => {
+    const filtered = people.filter((person) => {
       const name = person.name || 'Unknown';
       return name.toLowerCase().includes(searchQuery.toLowerCase());
     });
-  }, [people, searchQuery]);
+
+    // 選択済みの人を上にソート
+    return filtered.sort((a, b) => {
+      const aSelected = tempSelectedIds.includes(a.id);
+      const bSelected = tempSelectedIds.includes(b.id);
+      if (aSelected && !bSelected) return -1;
+      if (!aSelected && bSelected) return 1;
+      return 0;
+    });
+  }, [people, searchQuery, tempSelectedIds]);
 
   const handleTogglePerson = (personId: string) => {
     setTempSelectedIds((prev) =>

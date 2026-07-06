@@ -46,6 +46,7 @@ function PersonDetailContent() {
   const searchParams = useSearchParams();
   const id = typeof params.id === 'string' ? params.id : '';
   const fromId = searchParams.get('from');
+  const memoryIdQuery = searchParams.get('memoryId');
   const backHref = fromId ? `/person/${fromId}` : '/';
   const { t, language } = useLanguage();
   
@@ -60,6 +61,27 @@ function PersonDetailContent() {
   const [editNameValue, setEditNameValue] = useState("");
   const [isEditingMemo, setIsEditingMemo] = useState(false);
   const [editMemoValue, setEditMemoValue] = useState("");
+
+  useEffect(() => {
+    if (memoryIdQuery && memories.length > 0 && !loadingMemories) {
+      const mem = memories.find(m => m.id === memoryIdQuery);
+      if (mem && (!selectedMemory || selectedMemory.id !== memoryIdQuery)) {
+        setSelectedMemory(mem);
+        setCurrentImageIndex(0);
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [memoryIdQuery, memories, loadingMemories]);
+
+  const handleCloseMemoryModal = () => {
+    setSelectedMemory(null);
+    if (memoryIdQuery) {
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete('memoryId');
+      const newUrl = params.toString() ? `/person/${id}?${params.toString()}` : `/person/${id}`;
+      router.replace(newUrl, { scroll: false });
+    }
+  };
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
@@ -533,7 +555,7 @@ function PersonDetailContent() {
       {/* 思い出 (アルバム) */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-bold">{t('特別な思い出')}</h2>
+          <h2 className="text-xl font-bold">{t('思い出')}</h2>
           <Link href={`/person/${id}/memory/add`}>
             <Button variant="icon" className="bg-primary/20 hover:bg-primary/30 transition-colors">
               <Icon name="add" />
@@ -598,7 +620,7 @@ function PersonDetailContent() {
       {selectedMemory && (
         <MemoryModal
           memory={selectedMemory}
-          onClose={() => setSelectedMemory(null)}
+          onClose={handleCloseMemoryModal}
           people={people}
           currentPersonId={id}
           onDelete={handleDeleteMemory}

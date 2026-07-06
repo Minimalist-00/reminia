@@ -13,6 +13,7 @@ import { FeedbackModal } from '@/components/FeedbackModal';
 
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
+import { usePeople } from '@/hooks/usePeople';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -32,6 +33,75 @@ export default function SettingsPage() {
   const [isExportingPeople, setIsExportingPeople] = useState(false);
   const [isExportingMemories, setIsExportingMemories] = useState(false);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
+
+  const { people, isLoading: isPeopleLoading, mutate: mutatePeople } = usePeople();
+
+  const [editingTag, setEditingTag] = useState<string | null>(null);
+  const [editValue, setEditValue] = useState('');
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [isTagsExpanded, setIsTagsExpanded] = useState(false);
+
+  // タグの使用回数の集計とユニークなタグ一覧の作成
+  const tagCounts = React.useMemo(() => {
+    const counts: Record<string, number> = {};
+    people.forEach((p) => {
+      if (p.tags) {
+        p.tags.forEach((tag) => {
+          counts[tag] = (counts[tag] || 0) + 1;
+        });
+      }
+    });
+    return counts;
+  }, [people]);
+
+  const uniqueTags = React.useMemo(() => {
+    return Object.keys(tagCounts).sort((a, b) => tagCounts[b] - tagCounts[a]);
+  }, [tagCounts]);
+
+  const handleRenameTag = async (oldTag: string) => {
+    const newTag = editValue.trim();
+    if (!newTag) {
+      toast.error(t('エラー'), { description: t('タグ名は空にできません') });
+      return;
+    }
+    if (newTag === oldTag) {
+      setEditingTag(null);
+      return;
+    }
+    
+    setIsRenaming(true);
+    const { error } = await supabase.rpc('rename_tag', { old_tag: oldTag, new_tag: newTag });
+    if (error) {
+      toast.error(t('エラー'), { description: error.message });
+    } else {
+      toast.success(t('成功'), { description: t('タグ名を変更しました') });
+      setEditingTag(null);
+      await mutatePeople();
+    }
+    setIsRenaming(false);
+  };
+
+  const handleDeleteTag = async (tagToDelete: string) => {
+    toast(t('本当に削除しますか？'), {
+      description: t('このタグを使用しているすべての人物からタグが削除されます。この操作は取り消せません。'),
+      action: {
+        label: t('削除する'),
+        onClick: async () => {
+          const { error } = await supabase.rpc('delete_tag', { tag_to_delete: tagToDelete });
+          if (error) {
+            toast.error(t('エラー'), { description: error.message });
+          } else {
+            toast.success(t('成功'), { description: t('タグを削除しました') });
+            await mutatePeople();
+          }
+        }
+      },
+      cancel: {
+        label: t('キャンセル'),
+        onClick: () => {}
+      }
+    });
+  };
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -209,7 +279,8 @@ export default function SettingsPage() {
       const { data, error } = await supabase
         .from('memories')
         .select('*, person:people(name)')
-        .order('happened_at', { ascending: false });
+        .order('happened_at', { ascending: false })
+        .order('created_at', { ascending: false });
         
       if (error) throw error;
       if (!data || data.length === 0) {
@@ -335,7 +406,7 @@ export default function SettingsPage() {
     ),
   };
 
-  if (loading) {
+  if (loading || isPeopleLoading) {
     return (
       <PageContainer isWide={true} {...headerProps}>
         <div className="settings-page-title">
@@ -411,6 +482,7 @@ export default function SettingsPage() {
                 type="date"
                 value={birthDate}
                 onChange={(e) => setBirthDate(e.target.value)}
+                onClear={() => setBirthDate('')}
               />
             </div>
           </div>
@@ -444,6 +516,90 @@ export default function SettingsPage() {
               <option value="en">{t('English')}</option>
             </select>
           </div>
+        </div>
+
+        {/* タグ管理カード */}
+        <div className="settings-card">
+          <div 
+            className="flex justify-between items-center cursor-pointer select-none"
+            onClick={() => setIsTagsExpanded(!isTagsExpanded)}
+          >
+            <h2 className="settings-card-title !mb-0">{t('タグを管理')}</h2>
+            <Icon name={isTagsExpanded ? "expand_less" : "expand_more"} size={24} className="text-gray-500 transition-transform" />
+          </div>
+          
+          {isTagsExpanded && (
+            <div className="mt-4 animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="settings-card-divider" />
+              
+              {uniqueTags.length === 0 ? (
+                <p className="text-sm text-gray-500 py-2">{t('登録されているタグはありません。')}</p>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {uniqueTags.map((tag) => (
+                    <div key={tag} className="flex items-center justify-between py-2.5 border-b border-gray-100 dark:border-white/5 last:border-b-0">
+                      {editingTag === tag ? (
+                        <div className="flex items-center gap-2 flex-1 mr-4">
+                          <Input
+                            type="text"
+                            value={editValue}
+                            onChange={(e) => setEditValue(e.target.value)}
+                            className="py-1 px-3 text-sm h-9"
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') handleRenameTag(tag);
+                              if (e.key === 'Escape') setEditingTag(null);
+                            }}
+                            autoFocus
+                          />
+                          <button
+                            onClick={() => handleRenameTag(tag)}
+                            disabled={isRenaming}
+                            className="btn-icon text-primary p-1"
+                            title={t('保存')}
+                          >
+                            <Icon name="check" size={20} />
+                          </button>
+                          <button
+                            onClick={() => setEditingTag(null)}
+                            className="btn-icon text-gray-400 p-1"
+                            title={t('キャンセル')}
+                          >
+                            <Icon name="close" size={20} />
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-semibold">#{tag}</span>
+                            <span className="text-xs text-gray-400">({tagCounts[tag]})</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <button
+                              onClick={() => {
+                                setEditingTag(tag);
+                                setEditValue(tag);
+                              }}
+                              className="btn-icon text-gray-500 hover:text-foreground p-1"
+                              title={t('名前変更')}
+                            >
+                              <Icon name="edit" size={18} />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteTag(tag)}
+                              className="btn-icon text-red-500 hover:text-red-700 p-1"
+                              title={t('削除')}
+                            >
+                              <Icon name="delete" size={18} />
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* ボタン群 */}

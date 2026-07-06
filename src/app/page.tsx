@@ -509,7 +509,7 @@ export default function Home() {
                 </div>
 
                 <div className="flex flex-col gap-1.5 col-span-2">
-                  <span className="text-xs font-bold opacity-60">{t('コミュニティ・タグ')}</span>
+                  <span className="text-xs font-bold opacity-60">{t('タグ')}</span>
                   <select 
                     className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20"
                     value=""

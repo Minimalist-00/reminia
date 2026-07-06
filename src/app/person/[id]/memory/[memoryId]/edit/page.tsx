@@ -203,12 +203,12 @@ export default function EditMemoryPage() {
     
     // 保存後はつながり詳細ページへ戻る
     sessionStorage.removeItem(DRAFT_KEY);
-    router.push(`/person/${personId}`);
+    router.push(`/person/${personId}?memoryId=${memoryId}`);
   };
 
   if (isLoading) {
     return (
-      <PageContainer title={t('思い出を編集')} backHref={`/person/${personId}`}>
+      <PageContainer title={t('思い出を編集')} backHref={`/person/${personId}?memoryId=${memoryId}`}>
         <div className="flex items-center justify-center h-[calc(100vh-120px)]">
           <div className="opacity-50 text-lg">{t('読み込み中...')}</div>
         </div>
@@ -219,7 +219,7 @@ export default function EditMemoryPage() {
   const selectedPeople = people.filter(p => selectedPersonIds.includes(p.id) || p.id === personId);
 
   return (
-    <PageContainer title={t('思い出を編集')} backHref={`/person/${personId}`}>
+    <PageContainer title={t('思い出を編集')} backHref={`/person/${personId}?memoryId=${memoryId}`}>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <Card>
@@ -228,7 +228,6 @@ export default function EditMemoryPage() {
             <div className="flex flex-col gap-2">
               <div className="flex justify-between items-end mb-1">
                 <label className="text-sm font-bold">{t('誰との思い出？')}</label>
-                <span className="text-xs text-foreground/50">{t('後から追加できます')}</span>
               </div>
               
               <div 
@@ -240,8 +239,8 @@ export default function EditMemoryPage() {
                 ) : (
                   <>
                     {selectedPeople.map(person => (
-                      <div key={person.id} className="flex items-center gap-1.5 bg-primary/20 dark:bg-primary/30 px-2 py-1 rounded-full border border-primary/30">
-                        <div className="w-5 h-5 rounded-full overflow-hidden bg-primary/20">
+                      <div key={person.id} className={`flex items-center gap-1.5 bg-primary/20 dark:bg-primary/30 py-1 rounded-full border border-primary/30 ${person.id !== personId ? 'pl-2 pr-1' : 'px-2'}`}>
+                        <div className="w-5 h-5 rounded-full overflow-hidden bg-primary/20 flex-shrink-0">
                           {person.avatar_url ? (
                             <img src={person.avatar_url} alt={person.name} className="w-full h-full object-cover" />
                           ) : (
@@ -256,6 +255,18 @@ export default function EditMemoryPage() {
                           )}
                           {person.name}
                         </span>
+                        {person.id !== personId && (
+                          <button
+                            type="button"
+                            className="w-5 h-5 flex items-center justify-center rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition-colors ml-0.5"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedPersonIds(prev => prev.filter(id => id !== person.id));
+                            }}
+                          >
+                            <Icon name="close" size={14} className="opacity-70 hover:opacity-100" />
+                          </button>
+                        )}
                       </div>
                     ))}
                     <div className="ml-auto">
@@ -278,6 +289,7 @@ export default function EditMemoryPage() {
               type="date"
               value={happenedAt}
               onChange={(e) => setHappenedAt(e.target.value)}
+              onClear={() => setHappenedAt('')}
             />
 
             <Input 

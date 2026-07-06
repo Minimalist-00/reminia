@@ -209,6 +209,16 @@ input[type="date"].input-field::-webkit-date-and-time-value {
   text-align: left;
 }
 
+/* Chrome/SafariなどのWebkitブラウザで、ダークモード時にカレンダーアイコンとクリアボタンを見やすくする */
+.dark input[type="date"].input-field::-webkit-calendar-picker-indicator {
+  filter: invert(1) brightness(0.9);
+  cursor: pointer;
+}
+
+.dark input[type="date"].input-field::-webkit-clear-button {
+  filter: invert(1) brightness(0.9);
+}
+
 
 .input-field:focus {
   border-color: var(--primary);

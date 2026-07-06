@@ -88,7 +88,9 @@ export default function MemoriesPage() {
         const hasDateB = !!b.happened_at;
         if (hasDateA && hasDateB) {
           const diff = new Date(b.happened_at!).getTime() - new Date(a.happened_at!).getTime();
-          return diff !== 0 ? diff : fallback;
+          if (diff !== 0) return diff;
+          const createdDiff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+          return createdDiff !== 0 ? createdDiff : fallback;
         }
         if (hasDateA && !hasDateB) return -1;
         if (!hasDateA && hasDateB) return 1;
@@ -99,7 +101,9 @@ export default function MemoriesPage() {
         const hasDateB = !!b.happened_at;
         if (hasDateA && hasDateB) {
           const diff = new Date(a.happened_at!).getTime() - new Date(b.happened_at!).getTime();
-          return diff !== 0 ? diff : fallback;
+          if (diff !== 0) return diff;
+          const createdDiff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+          return createdDiff !== 0 ? createdDiff : fallback;
         }
         if (hasDateA && !hasDateB) return 1;
         if (!hasDateA && hasDateB) return -1;

@@ -136,11 +136,12 @@ export default function AddMemoryPage() {
     
     // 保存後はつながり詳細ページへ戻る
     sessionStorage.removeItem(DRAFT_KEY);
+    toast.success(t('思い出の作成が完了しました'));
     router.push(`/person/${personId}`);
   };
 
   return (
-    <PageContainer title={t('特別な思い出を追加')} backHref={`/person/${personId}`}>
+    <PageContainer title={t('思い出を追加')} backHref={`/person/${personId}`}>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <Card>
@@ -157,6 +158,7 @@ export default function AddMemoryPage() {
               type="date"
               value={happenedAt}
               onChange={(e) => setHappenedAt(e.target.value)}
+              onClear={() => setHappenedAt('')}
             />
 
             <Input 

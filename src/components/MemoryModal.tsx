@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
@@ -21,6 +21,14 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
   const { t } = useLanguage();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
+  useEffect(() => {
+    // Prevent scrolling on the body when modal is open
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, []);
+
   const handleNextImage = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (memory?.image_urls) {
@@ -36,10 +44,10 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-background/80 backdrop-blur-sm" onClick={onClose}>
-      <Card className="w-full max-w-sm overflow-hidden p-0" noHover={true} onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-background/80 backdrop-blur-sm" onClick={onClose}>
+      <Card className="w-full max-w-sm max-h-[90vh] overflow-y-auto p-0 shadow-xl" noHover={true} onClick={e => e.stopPropagation()}>
         {memory.image_urls && memory.image_urls.length > 0 ? (
-          <div className="relative w-full h-64 group overflow-hidden rounded-b-2xl">
+          <div className="relative w-full h-64 group overflow-hidden rounded-t-[20px] rounded-b-[20px]">
             <img src={memory.image_urls[currentImageIndex]} alt={memory.title || ''} className="w-full h-full object-cover transition-opacity duration-300" />
             
             {memory.image_urls.length > 1 && (

@@ -139,6 +139,7 @@ const keys = [
   "思い出",
   "思い出のタイトル",
   "思い出の保存に一部失敗しました",
+  "思い出の作成が完了しました",
   "思い出の削除が完了しました",
   "思い出の削除に失敗しました",
   "思い出の日付",
@@ -181,8 +182,6 @@ const keys = [
   "特別",
   "特別 (特別な存在)",
   "特別な存在",
-  "特別な思い出",
-  "特別な思い出を追加",
   "生まれ年 (西暦)",
   "生年月日",
   "男性",
@@ -246,7 +245,15 @@ const keys = [
   "エクスポートしました",
   "エクスポートに失敗しました",
   "バックアップや他のアプリでの閲覧用に、データをMarkdown形式で出力できます。",
-  "サポートされていない環境です。PC等からお試しください。"
+  "サポートされていない環境です。PC等からお試しください。",
+  "保存",
+  "タグを管理",
+  "登録されているタグはありません。",
+  "名前変更",
+  "タグ名は空にできません",
+  "タグ名を変更しました",
+  "このタグを使用しているすべての人物からタグが削除されます。この操作は取り消せません。",
+  "タグを削除しました"
 ];
 
 const translations: Record<string, string> = {
@@ -387,6 +394,7 @@ const translations: Record<string, string> = {
   "思い出": "Memory",
   "思い出のタイトル": "Memory Title",
   "思い出の保存に一部失敗しました": "Failed to save some memory details",
+  "思い出の作成が完了しました": "Memory created successfully",
   "思い出の削除が完了しました": "Memory deleted successfully",
   "思い出の削除に失敗しました": "Failed to delete memory",
   "思い出の日付": "Memory Date",
@@ -429,8 +437,6 @@ const translations: Record<string, string> = {
   "特別": "Special",
   "特別 (特別な存在)": "Special (Someone special)",
   "特別な存在": "Special Someone",
-  "特別な思い出": "Special Memories",
-  "特別な思い出を追加": "Add Special Memory",
   "生まれ年 (西暦)": "Birth Year",
   "生年月日": "Date of Birth",
   "男性": "Male",
@@ -493,7 +499,15 @@ const translations: Record<string, string> = {
   "エクスポート中...": "Exporting...",
   "エクスポートしました": "Exported successfully",
   "エクスポートに失敗しました": "Failed to export",
-  "サポートされていない環境です。PC等からお試しください。": "Unsupported environment. Please try from a PC."
+  "サポートされていない環境です。PC等からお試しください。": "Unsupported environment. Please try from a PC.",
+  "保存": "Save",
+  "タグを管理": "Tag Management",
+  "登録されているタグはありません。": "No tags registered.",
+  "名前変更": "Rename",
+  "タグ名は空にできません": "Tag name cannot be empty",
+  "タグ名を変更しました": "Tag name updated successfully",
+  "このタグを使用しているすべての人物からタグが削除されます。この操作は取り消せません。": "The tag will be removed from all people using it. This action cannot be undone.",
+  "タグを削除しました": "Tag deleted successfully"
 };
 
 // Check existing en.json

@@ -151,16 +151,17 @@ export default function GlobalAddMemoryPage() {
       });
     }
     
-    // 保存後はホーム画面に戻る
+    // 保存後はメモリ一覧画面に戻る
     sessionStorage.removeItem(DRAFT_KEY);
-    router.push(`/`);
+    toast.success(t('思い出の作成が完了しました'));
+    router.push(`/memories`);
   };
 
   // 選択された人物のデータを取得
   const selectedPeople = people.filter(p => selectedPersonIds.includes(p.id));
 
   return (
-    <PageContainer title={t('特別な思い出を追加')} backHref="/">
+    <PageContainer title={t('思い出を追加')} backHref="/">
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <Card>
@@ -170,6 +171,7 @@ export default function GlobalAddMemoryPage() {
             <div className="flex flex-col gap-2">
               <div className="flex justify-between items-end mb-1">
                 <label className="text-sm font-bold">{t('誰との思い出？')}</label>
+                <span className="text-xs text-foreground/50">{t('後から追加できます')}</span>
               </div>
               
               <div 
@@ -229,6 +231,7 @@ export default function GlobalAddMemoryPage() {
               type="date"
               value={happenedAt}
               onChange={(e) => setHappenedAt(e.target.value)}
+              onClear={() => setHappenedAt('')}
             />
 
             <Input 

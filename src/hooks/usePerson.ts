@@ -21,7 +21,8 @@ const memoriesFetcher = async (personId: string) => {
     .from('memories')
     .select('*')
     .or(`person_id.eq.${personId},shared_with_ids.cs.{${personId}}`)
-    .order('happened_at', { ascending: false });
+    .order('happened_at', { ascending: false })
+    .order('created_at', { ascending: false });
 
   if (error) throw error;
   return data as Memory[];
