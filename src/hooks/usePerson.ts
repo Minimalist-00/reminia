@@ -20,7 +20,7 @@ const memoriesFetcher = async (personId: string) => {
   const { data, error } = await supabase
     .from('memories')
     .select('*')
-    .eq('person_id', personId)
+    .or(`person_id.eq.${personId},shared_with_ids.cs.{${personId}}`)
     .order('happened_at', { ascending: false });
 
   if (error) throw error;

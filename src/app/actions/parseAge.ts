@@ -34,15 +34,137 @@ export async function parseAgeInfo(
   const today = new Date();
   const currentYear = today.getFullYear();
   
-  let prompt = "";
+  let userAge: number | null = null;
   if (userBirthDateStr) {
     const userBirthDate = new Date(userBirthDateStr);
-    let userAge = today.getFullYear() - userBirthDate.getFullYear();
+    userAge = today.getFullYear() - userBirthDate.getFullYear();
     const m = today.getMonth() - userBirthDate.getMonth();
     if (m < 0 || (m === 0 && today.getDate() < userBirthDate.getDate())) {
       userAge--;
     }
+  }
+
+  // Fast local parsing for common simple formats
+  let t = ageInfoText.trim()
+    .replace(/[０-９]/g, (s) => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
+    .toLowerCase()
+    .replace(/\s+/g, '');
+
+  const noise = /(くらい|ぐらい|ほど|だいたい|約|おそらく|たぶん)/g;
+  t = t.replace(noise, '');
+
+  // 同い年
+  if (/^(同い年|タメ|ため|同じ年|同じ歳|同じ才|おない年|おないどし|同級生|同いどし|±0)$/.test(t)) {
+    return { birthDate: null, birthMonthDay: null, ageDifference: 0 };
+  }
+
+  // 年上
+  let m = t.match(/^(\+|＋)?(\d+)(歳|才|つ|個|コ|こ)?(年上|上|うえ)$/);
+  if (!m) m = t.match(/^(\+|＋)(\d+)(歳|才)?$/);
+  if (m) {
+    return { birthDate: null, birthMonthDay: null, ageDifference: parseInt(m[2], 10) };
+  }
+
+  // 年下
+  m = t.match(/^(\-|−)?(\d+)(歳|才|つ|個|コ|こ)?(年下|下|した)$/);
+  if (!m) m = t.match(/^(\-|−)(\d+)(歳|才)?$/);
+  if (m) {
+    return { birthDate: null, birthMonthDay: null, ageDifference: -parseInt(m[2], 10) };
+  }
+
+  // X歳
+  m = t.match(/^(\d+)(歳|才|さい)$/);
+  if (!m) m = t.match(/^(\d+)$/);
+  if (m) {
+    const num = parseInt(m[1], 10);
+    if (num > 0 && num < 150) {
+      if (userAge !== null) {
+        return { birthDate: null, birthMonthDay: null, ageDifference: num - userAge };
+      } else {
+        return { birthDate: `${currentYear - num}-01-01`, birthMonthDay: null, ageDifference: null };
+      }
+    }
+  }
+
+  const convertEraToYear = (era: string | undefined, yearStr: string): number => {
+    let y = parseInt(yearStr === '元' ? '1' : yearStr, 10);
+    if (era === '昭和' || era === 's') return 1925 + y;
+    if (era === '平成' || era === 'h') return 1988 + y;
+    if (era === '令和' || era === 'r') return 2018 + y;
+    return y;
+  };
+
+  // YYYY年MM月DD日
+  m = t.match(/^(昭和|平成|令和|s|h|r)?(\d{2,4}|元)[年/.-](\d{1,2})[月/.-](\d{1,2})日?(生|生まれ)?$/);
+  if (m) {
+    const y = m[1] ? convertEraToYear(m[1], m[2]) : parseInt(m[2], 10);
+    if (y > 1900 && y <= currentYear) {
+      return { 
+        birthDate: `${y}-${m[3].padStart(2, '0')}-${m[4].padStart(2, '0')}`, 
+        birthMonthDay: `${m[3].padStart(2, '0')}-${m[4].padStart(2, '0')}`, 
+        ageDifference: null 
+      };
+    }
+  }
+
+  // YYYY年MM月
+  m = t.match(/^(昭和|平成|令和|s|h|r)?(\d{2,4}|元)[年/.-](\d{1,2})月?(生|生まれ)?$/);
+  if (m) {
+    const y = m[1] ? convertEraToYear(m[1], m[2]) : parseInt(m[2], 10);
+    if (y > 1900 && y <= currentYear) {
+      return { 
+        birthDate: `${y}-${m[3].padStart(2, '0')}-01`, 
+        birthMonthDay: `${m[3].padStart(2, '0')}-01`, 
+        ageDifference: null 
+      };
+    }
+  }
+
+  // YYYY年
+  m = t.match(/^(昭和|平成|令和|s|h|r)?(\d{2,4}|元)年(生|生まれ)?$/);
+  if (m) {
+    const y = m[1] ? convertEraToYear(m[1], m[2]) : parseInt(m[2], 10);
+    if (y > 1900 && y <= currentYear) {
+      return { 
+        birthDate: `${y}-01-01`, 
+        birthMonthDay: null, 
+        ageDifference: null 
+      };
+    }
+  }
+
+  // MM月DD日
+  m = t.match(/^(\d{1,2})[月/.-](\d{1,2})日?(生|生まれ)?$/);
+  if (m) {
+    const month = parseInt(m[1], 10);
+    const day = parseInt(m[2], 10);
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return { 
+        birthDate: null, 
+        birthMonthDay: `${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`, 
+        ageDifference: null 
+      };
+    }
+  }
+
+  // XX代
+  m = t.match(/^(\d{2})代(前半|半ば|後半)?$/);
+  if (m) {
+    const decade = parseInt(m[1], 10);
+    let estAge = decade + 5;
+    if (m[2] === '前半') estAge = decade + 2;
+    if (m[2] === '後半') estAge = decade + 8;
     
+    if (userAge !== null) {
+      return { birthDate: null, birthMonthDay: null, ageDifference: estAge - userAge };
+    } else {
+      return { birthDate: `${currentYear - estAge}-01-01`, birthMonthDay: null, ageDifference: null };
+    }
+  }
+
+  // Fallback to Gemini for complex strings
+  let prompt = "";
+  if (userBirthDateStr && userAge !== null) {
     prompt = `
 You are an assistant that extracts birth date and age difference from natural language string.
 The user is currently adding a person they met. 

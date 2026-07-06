@@ -119,6 +119,9 @@ export default function BulkAddPersonPage() {
 
   return (
     <PageContainer title={t('人物の一括追加')} backHref="/">
+      {isSubmitting && (
+        <div className="fixed inset-0 z-[9999] bg-white/30 dark:bg-black/30 cursor-wait backdrop-blur-[1px]" />
+      )}
 
       {/* タブナビゲーション */}
       <div className="flex bg-foreground/5 p-1 rounded-full mb-2 max-w-sm mx-auto w-full">

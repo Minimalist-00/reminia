@@ -196,11 +196,15 @@ export default function Home() {
         return diff !== 0 ? diff : fallback;
       }
       case 'met_at_desc': {
-        const diff = new Date(b.met_at || 0).getTime() - new Date(a.met_at || 0).getTime();
+        const timeB = new Date(b.met_at || 0).getTime();
+        const timeA = new Date(a.met_at || 0).getTime();
+        const diff = (isNaN(timeB) ? 0 : timeB) - (isNaN(timeA) ? 0 : timeA);
         return diff !== 0 ? diff : fallback;
       }
       case 'met_at_asc': {
-        const diff = new Date(a.met_at || 0).getTime() - new Date(b.met_at || 0).getTime();
+        const timeA = new Date(a.met_at || 0).getTime();
+        const timeB = new Date(b.met_at || 0).getTime();
+        const diff = (isNaN(timeA) ? 0 : timeA) - (isNaN(timeB) ? 0 : timeB);
         return diff !== 0 ? diff : fallback;
       }
       case 'closeness_desc': {
@@ -367,7 +371,7 @@ export default function Home() {
       />
 
       {/* 検索バーとフィルター */}
-      <div className="sticky top-6 z-10 flex flex-col gap-3">
+      <div className="sticky top-[84px] z-10 flex flex-col gap-3">
         <div className="flex items-center h-11 pl-4 pr-3 bg-[var(--input-bg)] border border-black/10 dark:border-white/10 rounded-full shadow-[0_2px_8px_rgba(74,107,101,0.08)] focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--focus-ring-color)] transition-all duration-200">
           <Icon name="search" size={20} className="text-gray-400 mr-2 flex-shrink-0" />
           <input 
@@ -650,12 +654,12 @@ export default function Home() {
 
       {/* 追加ボタン (スピードダイヤル) */}
       <div className="fixed bottom-8 right-6 md:right-12 z-30 pointer-events-none flex justify-end">
-        <div className="relative pointer-events-auto flex flex-col items-end gap-3">
+        <div className="relative pointer-events-auto flex flex-col items-center gap-3">
           {/* 展開されるメニュー */}
           {isSpeedDialOpen && (
-            <div className="flex flex-col gap-4 mb-2 items-end">
-              <Link href="/memory/add" className="flex items-center gap-3 group animate-in slide-in-from-bottom-8 fade-in zoom-in-90 duration-300 fill-mode-both" onClick={() => setNavigatingAction('memory')}>
-                <span className="bg-foreground dark:bg-gray-800 text-white text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-white dark:border-gray-700 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">{t('思い出を追加')}</span>
+            <div className="flex flex-col gap-4 mb-2 items-center">
+              <Link href="/memory/add" className="relative flex items-center justify-center group animate-in slide-in-from-bottom-8 fade-in zoom-in-90 duration-300 fill-mode-both" onClick={() => setNavigatingAction('memory')}>
+                <span className="absolute right-full mr-4 top-1/2 -translate-y-1/2 whitespace-nowrap bg-foreground dark:bg-gray-800 text-white text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-white dark:border-gray-700 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">{t('思い出を追加')}</span>
                 <Button variant="icon" className="w-12 h-12 !p-0 !rounded-full shadow-md !bg-white dark:!bg-gray-800 hover:!bg-gray-100 dark:hover:!bg-gray-700 border border-foreground/5 transition-transform hover:scale-105">
                   {navigatingAction === 'memory' ? (
                     <Icon name="sync" size={24} className="text-primary animate-spin" />
@@ -664,8 +668,8 @@ export default function Home() {
                   )}
                 </Button>
               </Link>
-              <Link href="/person/add" className="flex items-center gap-3 group animate-in slide-in-from-bottom-4 fade-in zoom-in-90 duration-200 fill-mode-both" onClick={() => setNavigatingAction('person')}>
-                <span className="bg-foreground dark:bg-gray-800 text-white text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-white dark:border-gray-700 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">{t('人物を追加')}</span>
+              <Link href="/person/add" className="relative flex items-center justify-center group animate-in slide-in-from-bottom-4 fade-in zoom-in-90 duration-200 fill-mode-both" onClick={() => setNavigatingAction('person')}>
+                <span className="absolute right-full mr-4 top-1/2 -translate-y-1/2 whitespace-nowrap bg-foreground dark:bg-gray-800 text-white text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-white dark:border-gray-700 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">{t('人物を追加')}</span>
                 <Button variant="icon" className="w-12 h-12 !p-0 !rounded-full shadow-md !bg-white dark:!bg-gray-800 hover:!bg-gray-100 dark:hover:!bg-gray-700 border border-foreground/5 transition-transform hover:scale-105">
                   {navigatingAction === 'person' ? (
                     <Icon name="sync" size={24} className="text-primary animate-spin" />

@@ -52,6 +52,8 @@ export default function AddPersonPage() {
   const [isCropperOpen, setIsCropperOpen] = useState(false);
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
   
+  const manualInputRef = React.useRef<HTMLDivElement>(null);
+  
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -134,6 +136,9 @@ export default function AddPersonPage() {
           setMemo(prev => prev ? `${prev}\n\n${result.memo}` : result.memo);
         }
         toast.success(t('成功'), { description: t('情報を自動振り分けしました。各項目を確認・修正してください。') });
+        setTimeout(() => {
+          manualInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100);
       } else {
         toast.error(t('エラー'), { description: t('情報の抽出に失敗しました。') });
       }
@@ -218,6 +223,9 @@ export default function AddPersonPage() {
 
   return (
     <PageContainer title={t('新しく出会った人')} backHref="/">
+      {submitMode !== null && (
+        <div className="fixed inset-0 z-[9999] bg-white/30 dark:bg-black/30 cursor-wait backdrop-blur-[1px]" />
+      )}
 
       {/* タブナビゲーション */}
       <div className="flex bg-foreground/5 p-1 rounded-full mb-2 max-w-sm mx-auto w-full">
@@ -264,7 +272,7 @@ export default function AddPersonPage() {
         </Card>
 
         <Card>
-          <div className="flex flex-col gap-6">
+          <div ref={manualInputRef} className="flex flex-col gap-6 scroll-mt-20">
             <h2 className="text-lg font-bold mb-2">{t('手動入力・確認')}</h2>
             <Input 
               label={t('名前')} 
@@ -361,7 +369,8 @@ export default function AddPersonPage() {
 
             <Input 
               label={t('いつ出会ったか')} 
-              type="date"
+              type="text"
+              placeholder={t('例: 2024年、20歳の時、10年前')}
               value={metAt}
               onChange={(e) => setMetAt(e.target.value)}
             />

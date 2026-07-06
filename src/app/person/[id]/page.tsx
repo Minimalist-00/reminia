@@ -506,7 +506,7 @@ export default function PersonDetailPage() {
               
               {selectedMemory.shared_with_ids && selectedMemory.shared_with_ids.filter(pid => pid !== id).length > 0 && (
                 <div className="mt-4 pt-4 border-t border-foreground/5">
-                  <span className="text-xs font-bold opacity-60 mb-2 block">{t('ほかの参加者')}</span>
+                  <span className="text-xs font-bold opacity-60 mb-2 block">{t('ほかに思い出を共にしたひと')}</span>
                   <div className="flex flex-wrap gap-2">
                     {selectedMemory.shared_with_ids
                       .filter(pid => pid !== id)

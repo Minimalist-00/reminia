@@ -71,6 +71,7 @@
   "人物リスト": "People List",
   "人目": "th person",
   "例: 2002 (自動計算済)": "e.g. 2002 (Auto-calculated)",
+  "例: 2024年、20歳の時、10年前": "e.g. 2024, when I was 20, 10 years ago",
   "例: 22歳, 3歳年下, 2000年12月5日生まれ, 12月5日生": "e.g. 22 years old, 3 years younger, born Dec 5 2000",
   "例: Alice Smith": "e.g. Alice Smith",
   "例: はじめてのご飯": "e.g. First dinner together",
@@ -193,5 +194,7 @@
   "画像を添付": "Attach Images",
   "送信中...": "Sending...",
   "送信する": "Send",
-  "検索をクリア": "Clear search"
+  "検索をクリア": "Clear search",
+  "この思い出を共にしたひと": "Shared this memory with",
+  "ほかに思い出を共にしたひと": "Also shared with"
 }

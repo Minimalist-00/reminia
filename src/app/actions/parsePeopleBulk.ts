@@ -83,7 +83,7 @@ For each person identified in the text, extract:
 5. birth_year: Calculate their birth year as an integer if age or age difference info is present.
    - If text says "X歳" (X years old), birth_year = current year - X.
 ${birthYearCalculationRules}   - If no age info, output null.
-6. memo: Remaining description or notes (exclude the star symbols, age/age-difference info, gender words, and flag emojis). Clean it up (e.g., remove leading/trailing slashes, commas, and adjust spacing).
+6. memo: Remaining description or notes (exclude the star symbols, age/age-difference info, gender words, and flag emojis). Clean it up (e.g., remove leading/trailing slashes, commas, and adjust spacing). MUST preserve any intentional line breaks (\n) from the original text.
 
 Text:
 "${text}"

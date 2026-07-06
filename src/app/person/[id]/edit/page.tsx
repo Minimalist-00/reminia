@@ -216,7 +216,10 @@ export default function EditPersonPage() {
       return;
     }
     
-    mutate('people');
+    mutate('people', (currentPeople: any) => {
+      if (!Array.isArray(currentPeople)) return currentPeople;
+      return currentPeople.filter((p: any) => p.id !== id);
+    });
     router.push('/');
     router.refresh();
   };
@@ -233,6 +236,9 @@ export default function EditPersonPage() {
 
   return (
     <PageContainer title={t('情報を編集')} backHref={`/person/${id}`}>
+      {(isSubmitting || isDeleting) && (
+        <div className="fixed inset-0 z-[9999] bg-white/30 dark:bg-black/30 cursor-wait backdrop-blur-[1px]" />
+      )}
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <Card>
@@ -326,7 +332,8 @@ export default function EditPersonPage() {
 
             <Input 
               label={t('いつ出会ったか')} 
-              type="date"
+              type="text"
+              placeholder={t('例: 2024年、20歳の時、10年前')}
               value={metAt}
               onChange={(e) => setMetAt(e.target.value)}
             />

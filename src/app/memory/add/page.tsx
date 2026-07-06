@@ -85,19 +85,19 @@ export default function GlobalAddMemoryPage() {
     
     setIsSubmitting(true);
 
-    const memoryRecords = selectedPersonIds.map(personId => ({
-      person_id: personId,
+    const memoryRecord = {
+      person_id: selectedPersonIds[0],
       title: title.trim() || null,
       happened_at: happenedAt || null,
       location: location.trim() || null,
       description: description.trim() || null,
       image_urls: imageUrls.length > 0 ? imageUrls : null,
       shared_with_ids: selectedPersonIds.length > 1 ? selectedPersonIds : null,
-    }));
+    };
 
     const { error, data: newMemories } = await supabase
       .from('memories')
-      .insert(memoryRecords)
+      .insert(memoryRecord)
       .select();
 
     if (error) {
@@ -108,20 +108,18 @@ export default function GlobalAddMemoryPage() {
     }
     
     // 選択された全員分のキャッシュを更新する
-    if (newMemories && Array.isArray(newMemories)) {
+    if (newMemories && newMemories.length > 0) {
+      const insertedMemory = newMemories[0];
       selectedPersonIds.forEach(personId => {
-        const memoriesForPerson = newMemories.filter(m => m.person_id === personId);
-        if (memoriesForPerson.length > 0) {
-          mutate(`memories-${personId}`, (currentMemories: any) => {
-            if (!Array.isArray(currentMemories)) return [...memoriesForPerson];
-            const updatedMemories = [...memoriesForPerson, ...currentMemories];
-            return updatedMemories.sort((a, b) => {
-              const dateA = a.happened_at ? new Date(a.happened_at).getTime() : 0;
-              const dateB = b.happened_at ? new Date(b.happened_at).getTime() : 0;
-              return dateB - dateA;
-            });
+        mutate(`memories-${personId}`, (currentMemories: any) => {
+          if (!Array.isArray(currentMemories)) return [insertedMemory];
+          const updatedMemories = [insertedMemory, ...currentMemories];
+          return updatedMemories.sort((a, b) => {
+            const dateA = a.happened_at ? new Date(a.happened_at).getTime() : 0;
+            const dateB = b.happened_at ? new Date(b.happened_at).getTime() : 0;
+            return dateB - dateA;
           });
-        }
+        });
       });
     }
     
