@@ -277,6 +277,20 @@ export default function SettingsPage() {
       const url = await compressAndUploadImage(croppedFile, 'avatars');
       if (url) {
         setAvatarUrl(url);
+        // 画像アップロード後、自動でプロフィールに保存する
+        if (userId) {
+          const { error } = await supabase.from('profiles').upsert({
+            id: userId,
+            name: name || null,
+            avatar_url: url,
+            birth_date: birthDate || null,
+            theme,
+            language,
+          });
+          if (!error) {
+            toast.success(t('保存しました'), { description: t('プロフィール画像を更新しました') });
+          }
+        }
       } else {
         toast.error(t('エラー'), { description: t('画像のアップロードに失敗しました') });
       }

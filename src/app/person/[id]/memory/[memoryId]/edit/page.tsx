@@ -41,30 +41,7 @@ export default function EditMemoryPage() {
 
   // --- Form Draft ---
   const DRAFT_KEY = `draft_memory_edit_${memoryId}`;
-  const [isRestored, setIsRestored] = useState(false);
-
-  useEffect(() => {
-    const saved = sessionStorage.getItem(DRAFT_KEY);
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (parsed.title !== undefined) setTitle(parsed.title);
-        if (parsed.happenedAt !== undefined) setHappenedAt(parsed.happenedAt);
-        if (parsed.location !== undefined) setLocation(parsed.location);
-        if (parsed.description !== undefined) setDescription(parsed.description);
-        if (parsed.imageUrls !== undefined) setImageUrls(parsed.imageUrls);
-        if (parsed.selectedPersonIds !== undefined) setSelectedPersonIds(parsed.selectedPersonIds);
-      } catch(e) {}
-    }
-    setIsRestored(true);
-  }, [memoryId]);
-
-  useEffect(() => {
-    if (!isRestored || isLoading) return;
-    const state = { title, happenedAt, location, description, imageUrls, selectedPersonIds };
-    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(state));
-  }, [isRestored, isLoading, title, happenedAt, location, description, imageUrls, selectedPersonIds, memoryId]);
-
+  const [isDataInitialized, setIsDataInitialized] = useState(false);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -124,8 +101,26 @@ export default function EditMemoryPage() {
         return;
       }
       
-      const saved = sessionStorage.getItem(`draft_memory_edit_${memoryId}`);
-      if (!saved) {
+      const saved = sessionStorage.getItem(DRAFT_KEY);
+      let useDraft = false;
+
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          // Avoid using corrupted empty drafts
+          if (parsed.title || !data.title || parsed.description || !data.description) {
+            if (parsed.title !== undefined) setTitle(parsed.title);
+            if (parsed.happenedAt !== undefined) setHappenedAt(parsed.happenedAt);
+            if (parsed.location !== undefined) setLocation(parsed.location);
+            if (parsed.description !== undefined) setDescription(parsed.description);
+            if (parsed.imageUrls !== undefined) setImageUrls(parsed.imageUrls);
+            if (parsed.selectedPersonIds !== undefined) setSelectedPersonIds(parsed.selectedPersonIds);
+            useDraft = true;
+          }
+        } catch(e) {}
+      }
+
+      if (!useDraft) {
         setTitle(data.title || '');
         setHappenedAt(data.happened_at || '');
         setLocation(data.location || '');
@@ -133,11 +128,20 @@ export default function EditMemoryPage() {
         setImageUrls(data.image_urls || []);
         setSelectedPersonIds([personId]);
       }
+
       setIsLoading(false);
+      setIsDataInitialized(true);
     };
     
     fetchMemory();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [memoryId, personId, router]);
+
+  useEffect(() => {
+    if (!isDataInitialized || isLoading) return;
+    const state = { title, happenedAt, location, description, imageUrls, selectedPersonIds };
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(state));
+  }, [isDataInitialized, isLoading, title, happenedAt, location, description, imageUrls, selectedPersonIds, memoryId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

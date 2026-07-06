@@ -281,80 +281,113 @@ export default function MemoriesPage() {
       ) : viewMode === 'list' ? (
         // === リスト表示 ===
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {sortedMemories.map((memory) => {
-            const displayableTitle = memory.title || t('タイトルなし');
-            return (
-              <Card 
-                key={memory.id} 
-                className="flex items-center gap-3 cursor-pointer hover:shadow-md transition-shadow p-3"
-                onClick={() => {
-                  setSelectedMemory(memory);
-                  setCurrentImageIndex(0);
-                }}
-              >
-                <div className="w-16 h-16 bg-foreground/10 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden relative">
-                  {memory.image_urls && memory.image_urls.length > 0 ? (
-                    <img src={memory.image_urls[0]} alt={displayableTitle} className="w-full h-full object-cover" />
-                  ) : (
-                    <Icon name="photo" size={24} className="opacity-40" />
-                  )}
-                  {memory.image_urls && memory.image_urls.length > 1 && (
-                    <div className="absolute bottom-1 right-1 bg-black/60 text-white text-[10px] px-1 rounded-sm flex items-center gap-0.5">
-                      <Icon name="collections" size={10} /> {memory.image_urls.length}
+          {(() => {
+            let currentYear = '';
+            return sortedMemories.map((memory) => {
+              const displayableTitle = memory.title || t('タイトルなし');
+              
+              const dateToUse = sortBy.startsWith('created_at') ? memory.created_at : memory.happened_at;
+              const memoryYear = dateToUse ? dateToUse.substring(0, 4) : t('不明');
+              const showYearSeparator = memoryYear !== currentYear;
+              if (showYearSeparator) currentYear = memoryYear;
+
+              return (
+                <React.Fragment key={memory.id}>
+                  {showYearSeparator && (
+                    <div className="col-span-full flex items-center gap-4 mt-4 mb-2">
+                      <div className="text-lg font-bold opacity-80">{memoryYear}{memoryYear !== t('不明') ? t('年') : ''}</div>
+                      <div className="flex-1 h-[1px] bg-foreground/10"></div>
                     </div>
                   )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h2 className="text-sm font-bold truncate">{displayableTitle}</h2>
-                  <div className="flex flex-wrap items-center gap-x-2 text-xs opacity-70 mt-1">
-                    {memory.happened_at && (
-                      <span className="flex items-center gap-0.5">
-                        <Icon name="calendar_today" size={12} /> {memory.happened_at}
-                      </span>
-                    )}
-                    {memory.location && (
-                      <span className="flex items-center gap-0.5 truncate max-w-[100px]">
-                        <Icon name="location_on" size={12} /> {memory.location}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </Card>
-            );
-          })}
+                  <Card 
+                    className="flex items-center gap-3 cursor-pointer hover:shadow-md transition-shadow p-3"
+                    onClick={() => {
+                      setSelectedMemory(memory);
+                      setCurrentImageIndex(0);
+                    }}
+                  >
+                    <div className="w-16 h-16 bg-foreground/10 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden relative">
+                      {memory.image_urls && memory.image_urls.length > 0 ? (
+                        <img src={memory.image_urls[0]} alt={displayableTitle} className="w-full h-full object-cover" />
+                      ) : (
+                        <Icon name="photo" size={24} className="opacity-40" />
+                      )}
+                      {memory.image_urls && memory.image_urls.length > 1 && (
+                        <div className="absolute bottom-1 right-1 bg-black/60 text-white text-[10px] px-1 rounded-sm flex items-center gap-0.5">
+                          <Icon name="collections" size={10} /> {memory.image_urls.length}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h2 className="text-sm font-bold truncate">{displayableTitle}</h2>
+                      <div className="flex flex-wrap items-center gap-x-2 text-xs opacity-70 mt-1">
+                        {memory.happened_at && (
+                          <span className="flex items-center gap-0.5">
+                            <Icon name="calendar_today" size={12} /> {memory.happened_at}
+                          </span>
+                        )}
+                        {memory.location && (
+                          <span className="flex items-center gap-0.5 truncate max-w-[100px]">
+                            <Icon name="location_on" size={12} /> {memory.location}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </Card>
+                </React.Fragment>
+              );
+            });
+          })()}
         </div>
       ) : (
         // === カード表示 (グリッド) ===
         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
-          {sortedMemories.map(memory => (
-            <div 
-              key={memory.id} 
-              className="aspect-square bg-foreground/5 rounded-2xl overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-shadow relative"
-              onClick={() => {
-                setSelectedMemory(memory);
-                setCurrentImageIndex(0);
-              }}
-            >
-              {memory.image_urls && memory.image_urls.length > 0 ? (
-                <img src={memory.image_urls[0]} alt={memory.title || t('思い出')} className="w-full h-full object-cover" />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center bg-foreground/10">
-                  <Icon name="photo" className="opacity-30" />
-                </div>
-              )}
-              {memory.image_urls && memory.image_urls.length > 1 && (
-                <div className="absolute top-2 right-2 bg-black/60 text-white text-[10px] px-1.5 py-0.5 rounded-md flex items-center gap-0.5 shadow-sm">
-                  <Icon name="collections" size={12} /> {memory.image_urls.length}
-                </div>
-              )}
-              {/* タイトル表示 */}
-              <div className="absolute bottom-0 inset-x-0 h-2/5 bg-gradient-to-t from-black/70 via-black/40 to-transparent pb-2 px-1 flex justify-center items-end">
-                <span className="text-white text-[11px] font-medium text-center line-clamp-2 leading-tight drop-shadow-md">
-                  {memory.title || t('タイトルなし')}
-                </span>
-              </div>
-            </div>
-          ))}
+          {(() => {
+            let currentYear = '';
+            return sortedMemories.map(memory => {
+              const dateToUse = sortBy.startsWith('created_at') ? memory.created_at : memory.happened_at;
+              const memoryYear = dateToUse ? dateToUse.substring(0, 4) : t('不明');
+              const showYearSeparator = memoryYear !== currentYear;
+              if (showYearSeparator) currentYear = memoryYear;
+
+              return (
+                <React.Fragment key={memory.id}>
+                  {showYearSeparator && (
+                    <div className="col-span-full flex items-center gap-4 mt-2 mb-1">
+                      <div className="text-sm font-bold opacity-80">{memoryYear}{memoryYear !== t('不明') ? t('年') : ''}</div>
+                      <div className="flex-1 h-[1px] bg-foreground/10"></div>
+                    </div>
+                  )}
+                  <div 
+                    className="aspect-square bg-foreground/5 rounded-2xl overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-shadow relative"
+                    onClick={() => {
+                      setSelectedMemory(memory);
+                      setCurrentImageIndex(0);
+                    }}
+                  >
+                    {memory.image_urls && memory.image_urls.length > 0 ? (
+                      <img src={memory.image_urls[0]} alt={memory.title || t('思い出')} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-foreground/10">
+                        <Icon name="photo" className="opacity-30" />
+                      </div>
+                    )}
+                    {memory.image_urls && memory.image_urls.length > 1 && (
+                      <div className="absolute top-2 right-2 bg-black/60 text-white text-[10px] px-1.5 py-0.5 rounded-md flex items-center gap-0.5 shadow-sm">
+                        <Icon name="collections" size={12} /> {memory.image_urls.length}
+                      </div>
+                    )}
+                    {/* タイトル表示 */}
+                    <div className="absolute bottom-0 inset-x-0 h-2/5 bg-gradient-to-t from-black/70 via-black/40 to-transparent pb-2 px-1 flex justify-center items-end">
+                      <span className="text-white text-[11px] font-medium text-center line-clamp-2 leading-tight drop-shadow-md">
+                        {memory.title || t('タイトルなし')}
+                      </span>
+                    </div>
+                  </div>
+                </React.Fragment>
+              );
+            });
+          })()}
         </div>
       )}
 

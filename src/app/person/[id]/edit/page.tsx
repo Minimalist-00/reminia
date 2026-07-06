@@ -97,35 +97,8 @@ export default function EditPersonPage() {
 
   // --- Form Draft ---
   const DRAFT_KEY = `draft_person_edit_${id}`;
-  const [isRestored, setIsRestored] = useState(false);
-
-  useEffect(() => {
-    const saved = sessionStorage.getItem(DRAFT_KEY);
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (parsed.name !== undefined) setName(parsed.name);
-        if (parsed.tagInput !== undefined) setTagInput(parsed.tagInput);
-        if (parsed.tags !== undefined) setTags(parsed.tags);
-        if (parsed.country !== undefined) setCountry(parsed.country);
-        if (parsed.closeness !== undefined) setCloseness(parsed.closeness);
-        if (parsed.ageInfo !== undefined) setAgeInfo(parsed.ageInfo);
-        if (parsed.memo !== undefined) setMemo(parsed.memo);
-        if (parsed.avatarUrl !== undefined) setAvatarUrl(parsed.avatarUrl);
-        if (parsed.metAt !== undefined) setMetAt(parsed.metAt);
-        if (parsed.gender !== undefined) setGender(parsed.gender);
-        if (parsed.contactModes !== undefined) setContactModes(parsed.contactModes);
-      } catch(e) {}
-    }
-    setIsRestored(true);
-  }, [id]);
-
-  useEffect(() => {
-    if (!isRestored || !person) return;
-    const state = { name, tagInput, tags, country, closeness, ageInfo, memo, avatarUrl, metAt, gender, contactModes };
-    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(state));
-  }, [isRestored, person, name, tagInput, tags, country, closeness, ageInfo, memo, avatarUrl, metAt, gender, contactModes, id]);
-
+  const [isDataInitialized, setIsDataInitialized] = useState(false);
+  const [isBirthDateLoaded, setIsBirthDateLoaded] = useState(false);
 
   useEffect(() => {
     const fetchUserBirthDate = async () => {
@@ -138,27 +111,59 @@ export default function EditPersonPage() {
           .maybeSingle();
         if (data?.birth_date) setUserBirthDateStr(data.birth_date);
       }
+      setIsBirthDateLoaded(true);
     };
     fetchUserBirthDate();
   }, []);
 
   useEffect(() => {
-    if (person && isRestored) {
-      const saved = sessionStorage.getItem(DRAFT_KEY);
-      if (!saved) {
-        setName(person.name || '');
-        setTags(person.tags || []);
-        setCountry(person.country_code || 'JP');
-        setCloseness(person.closeness || 'none');
-        setAgeInfo(person.age_raw || getAgeDisplayString(person, userBirthDateStr));
-        setMemo(person.memo || '');
-        setAvatarUrl(person.avatar_url || '');
-        setMetAt(person.met_at || '');
-        setGender(person.gender || '');
-        setContactModes(person.contact_modes || []);
-      }
+    if (!person || !isBirthDateLoaded || isDataInitialized) return;
+
+    const saved = sessionStorage.getItem(DRAFT_KEY);
+    let useDraft = false;
+    
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        // Avoid using corrupted empty drafts caused by the previous bug
+        if (parsed.name || !person.name) {
+          if (parsed.name !== undefined) setName(parsed.name);
+          if (parsed.tagInput !== undefined) setTagInput(parsed.tagInput);
+          if (parsed.tags !== undefined) setTags(parsed.tags);
+          if (parsed.country !== undefined) setCountry(parsed.country);
+          if (parsed.closeness !== undefined) setCloseness(parsed.closeness);
+          if (parsed.ageInfo !== undefined) setAgeInfo(parsed.ageInfo);
+          if (parsed.memo !== undefined) setMemo(parsed.memo);
+          if (parsed.avatarUrl !== undefined) setAvatarUrl(parsed.avatarUrl);
+          if (parsed.metAt !== undefined) setMetAt(parsed.metAt);
+          if (parsed.gender !== undefined) setGender(parsed.gender);
+          if (parsed.contactModes !== undefined) setContactModes(parsed.contactModes);
+          useDraft = true;
+        }
+      } catch(e) {}
     }
-  }, [person, userBirthDateStr, isRestored]);
+
+    if (!useDraft) {
+      setName(person.name || '');
+      setTags(person.tags || []);
+      setCountry(person.country_code || 'JP');
+      setCloseness(person.closeness || 'none');
+      setAgeInfo(person.age_raw || getAgeDisplayString(person, userBirthDateStr));
+      setMemo(person.memo || '');
+      setAvatarUrl(person.avatar_url || '');
+      setMetAt(person.met_at || '');
+      setGender(person.gender || '');
+      setContactModes(person.contact_modes || []);
+    }
+    
+    setIsDataInitialized(true);
+  }, [person, isBirthDateLoaded, userBirthDateStr, isDataInitialized, id]);
+
+  useEffect(() => {
+    if (!isDataInitialized || !person) return;
+    const state = { name, tagInput, tags, country, closeness, ageInfo, memo, avatarUrl, metAt, gender, contactModes };
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(state));
+  }, [isDataInitialized, person, name, tagInput, tags, country, closeness, ageInfo, memo, avatarUrl, metAt, gender, contactModes, id]);
 
   const toggleContactMode = (mode: string) => {
     if (contactModes.includes(mode)) {
