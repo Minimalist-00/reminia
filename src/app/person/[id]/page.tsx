@@ -18,7 +18,7 @@ import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { PageContainer } from '@/components/PageContainer';
-
+import { MemoryModal } from '@/components/MemoryModal';
 
 type Person = Database['public']['Tables']['people']['Row'];
 type Memory = Database['public']['Tables']['memories']['Row'];
@@ -40,10 +40,13 @@ function UpdateAlert({ id }: { id: string }) {
   return null;
 }
 
-export default function PersonDetailPage() {
+function PersonDetailContent() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const id = typeof params.id === 'string' ? params.id : '';
+  const fromId = searchParams.get('from');
+  const backHref = fromId ? `/person/${fromId}` : '/';
   const { t, language } = useLanguage();
   
   const { person, isLoading: loadingPerson, isError: personError } = usePerson(id);
@@ -52,6 +55,11 @@ export default function PersonDetailPage() {
   const [selectedMemory, setSelectedMemory] = useState<Memory | null>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [userBirthDateStr, setUserBirthDateStr] = useState<string | null>(null);
+
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [editNameValue, setEditNameValue] = useState("");
+  const [isEditingMemo, setIsEditingMemo] = useState(false);
+  const [editMemoValue, setEditMemoValue] = useState("");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
@@ -160,14 +168,15 @@ export default function PersonDetailPage() {
     }
   };
 
-  const handleNameClick = async () => {
-    if (!person) return;
-    const newName = window.prompt(t('名前を変更:'), person.name || '');
-    if (newName === null) return;
+  const handleNameSave = async () => {
+    setIsEditingName(false);
+    if (!person || editNameValue.trim() === (person.name || '')) return;
+    
+    const newName = editNameValue.trim() || undefined;
     
     const { data: updatedPerson, error } = await supabase
       .from('people')
-      .update({ name: newName.trim() || undefined })
+      .update({ name: newName })
       .eq('id', id)
       .select()
       .single();
@@ -185,14 +194,23 @@ export default function PersonDetailPage() {
     });
   };
 
-  const handleMemoClick = async () => {
-    if (!person) return;
-    const newMemo = window.prompt(t('メモを変更:'), person.memo || '');
-    if (newMemo === null) return;
+  const handleNameKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleNameSave();
+    } else if (e.key === 'Escape') {
+      setIsEditingName(false);
+    }
+  };
+
+  const handleMemoSave = async () => {
+    setIsEditingMemo(false);
+    if (!person || editMemoValue.trim() === (person.memo || '')) return;
+    
+    const newMemo = editMemoValue.trim() || null;
     
     const { data: updatedPerson, error } = await supabase
       .from('people')
-      .update({ memo: newMemo.trim() || null })
+      .update({ memo: newMemo })
       .eq('id', id)
       .select()
       .single();
@@ -204,6 +222,12 @@ export default function PersonDetailPage() {
     }
     
     mutate(`person-${id}`, updatedPerson);
+  };
+
+  const handleMemoKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      setIsEditingMemo(false);
+    }
   };
 
   const handleDeleteMemory = (memoryId: string) => {
@@ -242,13 +266,19 @@ export default function PersonDetailPage() {
     return (
       <PageContainer
         title={t('プロフィール')}
-        backHref="/"
+        backHref={backHref}
         headerRightElement={
-          <Link href={`/person/${id}/edit`}>
-            <Button variant="icon" className="hover:bg-foreground/10 transition-colors w-10 h-10 !p-0 disabled:opacity-50" disabled>
-              <Icon name="edit" />
-            </Button>
-          </Link>
+          <div className="flex items-center gap-1">
+            <Link href="/" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label="人一覧">
+              <Icon name="groups" size={24} />
+            </Link>
+            <Link href="/memories" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label="アルバム">
+              <Icon name="photo_album" size={24} />
+            </Link>
+            <Link href="/settings" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2" aria-label="設定">
+              <Icon name="settings" size={24} />
+            </Link>
+          </div>
         }
       >
         <div className="flex items-center justify-center h-[calc(100vh-120px)]">
@@ -270,14 +300,21 @@ export default function PersonDetailPage() {
 
   return (
     <PageContainer
+      isWide={true}
       title={t('プロフィール')}
-      backHref="/"
+      backHref={backHref}
       headerRightElement={
-        <Link href={`/person/${id}/edit`}>
-          <Button variant="icon" className="hover:bg-foreground/10 transition-colors w-10 h-10 !p-0">
-            <Icon name="edit" />
-          </Button>
-        </Link>
+        <div className="flex items-center gap-1">
+          <Link href="/" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label="人一覧">
+            <Icon name="groups" size={24} />
+          </Link>
+          <Link href="/memories" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label="アルバム">
+            <Icon name="photo_album" size={24} />
+          </Link>
+          <Link href="/settings" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2" aria-label="設定">
+            <Icon name="settings" size={24} />
+          </Link>
+        </div>
       }
     >
       <Suspense fallback={null}>
@@ -286,6 +323,12 @@ export default function PersonDetailPage() {
 
       {/* プロフィールヘッダー */}
       <Card noHover className="mb-8 flex flex-col items-center text-center relative overflow-hidden">
+        <Link href={`/person/${id}/edit`} className="absolute top-4 right-4 z-20">
+          <Button variant="icon" className="hover:bg-foreground/10 transition-colors w-10 h-10 !p-0">
+            <Icon name="edit" />
+          </Button>
+        </Link>
+
         {/* 背景の装飾 */}
         <div className="absolute -top-10 -right-10 w-32 h-32 bg-primary/20 rounded-full blur-2xl"></div>
         <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-primary/5 rounded-full blur-2xl"></div>
@@ -310,16 +353,40 @@ export default function PersonDetailPage() {
         </div>
         
         <div className="flex flex-col items-center gap-1 mb-3 z-10 w-full">
-          <h1 
-            className="text-2xl font-bold flex items-center gap-2 cursor-pointer group hover:opacity-80 transition-opacity relative"
-            onClick={handleNameClick}
-          >
-            {person.country_code && <span className="text-xl" title={person.country_code}>{getFlagEmoji(person.country_code)}</span>}
-            <span>{person.name || 'Unknown'}</span>
-            <span className="absolute -right-7 flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
-              <Icon name="edit" size={18} />
-            </span>
-          </h1>
+          {isEditingName ? (
+            <div className="flex items-center gap-2 relative">
+              <input
+                autoFocus
+                type="text"
+                value={editNameValue}
+                onChange={(e) => setEditNameValue(e.target.value)}
+                onBlur={handleNameSave}
+                onKeyDown={handleNameKeyDown}
+                className="text-2xl font-bold text-center bg-transparent border-b border-primary/50 focus:outline-none focus:border-primary w-48 pr-8"
+              />
+              <button 
+                onMouseDown={(e) => { e.preventDefault(); handleNameSave(); }}
+                className="absolute right-0 text-primary hover:text-primary/70 transition-colors p-1 flex items-center justify-center cursor-pointer"
+                title={t('保存')}
+              >
+                <Icon name="check_circle" size={24} />
+              </button>
+            </div>
+          ) : (
+            <h1 
+              className="text-2xl font-bold flex items-center gap-2 cursor-pointer group hover:opacity-80 transition-opacity relative"
+              onClick={() => {
+                setEditNameValue(person.name || '');
+                setIsEditingName(true);
+              }}
+            >
+              {person.country_code && <span className="text-xl" title={person.country_code}>{getFlagEmoji(person.country_code)}</span>}
+              <span>{person.name || 'Unknown'}</span>
+              <span className="absolute -right-7 flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
+                <Icon name="edit" size={18} />
+              </span>
+            </h1>
+          )}
           {(() => {
             const displayString = getAgeDisplayString(person, userBirthDateStr);
             const memoSuffix = person.age_memo ? `（${person.age_memo}）` : '';
@@ -416,17 +483,51 @@ export default function PersonDetailPage() {
           </div>
         )}
         
-        <div 
-          className="text-sm z-10 mt-0 mb-4 cursor-pointer relative group w-full px-4 py-3 bg-foreground/5 rounded-xl hover:bg-foreground/10 transition-colors"
-          onClick={handleMemoClick}
-        >
-          {person.memo ? (
-            <p className="opacity-90 text-center whitespace-pre-wrap leading-snug break-words">{person.memo}</p>
-          ) : (
-            <p className="opacity-50 italic text-center">{t('メモを追加...')}</p>
-          )}
-          <Icon name="edit" size={16} className="absolute right-3 top-3 opacity-0 group-hover:opacity-70 transition-opacity" />
-        </div>
+        {isEditingMemo ? (
+          <div className="w-full mb-4 z-10 relative">
+            <textarea
+              autoFocus
+              value={editMemoValue}
+              onChange={(e) => setEditMemoValue(e.target.value)}
+              onBlur={handleMemoSave}
+              onKeyDown={handleMemoKeyDown}
+              className="w-full text-sm px-4 py-3 bg-foreground/5 rounded-xl border border-primary/50 focus:outline-none focus:border-primary resize-none text-center pb-10"
+              rows={3}
+              placeholder={t('メモを追加...')}
+            />
+            <div className="absolute bottom-2 right-2 flex gap-1">
+              <button
+                onMouseDown={(e) => { e.preventDefault(); setIsEditingMemo(false); }}
+                className="p-1.5 text-foreground/50 hover:text-foreground/80 transition-colors flex items-center justify-center cursor-pointer"
+                title={t('キャンセル')}
+              >
+                <Icon name="cancel" size={24} />
+              </button>
+              <button
+                onMouseDown={(e) => { e.preventDefault(); handleMemoSave(); }}
+                className="p-1.5 text-primary hover:text-primary/70 transition-colors flex items-center justify-center cursor-pointer"
+                title={t('保存')}
+              >
+                <Icon name="check_circle" size={24} />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div 
+            className="text-sm z-10 mt-0 mb-4 cursor-pointer relative group w-full px-4 py-3 bg-foreground/5 rounded-xl hover:bg-foreground/10 transition-colors min-h-[44px] flex items-center justify-center"
+            onClick={() => {
+              setEditMemoValue(person.memo || '');
+              setIsEditingMemo(true);
+            }}
+          >
+            {person.memo ? (
+              <p className="opacity-90 text-center whitespace-pre-wrap leading-snug break-words w-full">{person.memo}</p>
+            ) : (
+              <p className="opacity-50 italic text-center w-full">{t('メモを追加...')}</p>
+            )}
+            <Icon name="edit" size={16} className="absolute right-3 top-3 opacity-0 group-hover:opacity-70 transition-opacity" />
+          </div>
+        )}
       </Card>
 
       {/* 思い出 (アルバム) */}
@@ -494,129 +595,14 @@ export default function PersonDetailPage() {
         </div>
       </div>
 
-      {/* 思い出詳細ポップアップ */}
       {selectedMemory && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-background/80 backdrop-blur-sm" onClick={() => setSelectedMemory(null)}>
-          <Card className="w-full max-w-sm overflow-hidden p-0" noHover={true} onClick={e => e.stopPropagation()}>
-            {selectedMemory.image_urls && selectedMemory.image_urls.length > 0 ? (
-              <div className="relative w-full h-64 group">
-                <img src={selectedMemory.image_urls[currentImageIndex]} alt={selectedMemory.title || ''} className="w-full h-full object-cover transition-opacity duration-300" />
-                
-                {selectedMemory.image_urls.length > 1 && (
-                  <>
-                    {/* 左右のタップ領域 */}
-                    <div 
-                      className="absolute left-0 top-0 w-[30%] h-full z-10 cursor-pointer"
-                      onClick={handlePrevImage}
-                    />
-                    <div 
-                      className="absolute right-0 top-0 w-[30%] h-full z-10 cursor-pointer"
-                      onClick={handleNextImage}
-                    />
-                    
-                    <button 
-                      onClick={handlePrevImage} 
-                      className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1 transition-all shadow-sm z-20 pointer-events-none md:pointer-events-auto"
-                    >
-                      <Icon name="chevron_left" />
-                    </button>
-                    <button 
-                      onClick={handleNextImage} 
-                      className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1 transition-all shadow-sm z-20 pointer-events-none md:pointer-events-auto"
-                    >
-                      <Icon name="chevron_right" />
-                    </button>
-                    
-                    <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5 z-20 pointer-events-none">
-                      {selectedMemory.image_urls.map((_, idx) => (
-                        <div 
-                          key={idx} 
-                          className={`w-2 h-2 rounded-full transition-colors shadow-sm ${idx === currentImageIndex ? 'bg-white' : 'bg-white/50'}`}
-                        />
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-            ) : (
-              <div className="w-full h-64 flex items-center justify-center bg-foreground/5">
-                <Icon name="photo" size={48} className="opacity-20" />
-              </div>
-            )}
-            <div className="p-6">
-              <h3 className="text-xl font-bold mb-2">{selectedMemory.title || t('タイトルなし')}</h3>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm opacity-70 mb-4">
-                {selectedMemory.happened_at && (
-                  <div className="flex items-center gap-1">
-                    <Icon name="calendar_today" size={16} />
-                    <span>{selectedMemory.happened_at}</span>
-                  </div>
-                )}
-                {selectedMemory.location && (
-                  <div className="flex items-center gap-1">
-                    <Icon name="location_on" size={16} />
-                    <span>{selectedMemory.location}</span>
-                  </div>
-                )}
-              </div>
-              {selectedMemory.description && <p className="text-sm whitespace-pre-wrap break-words">{selectedMemory.description}</p>}
-              
-              {selectedMemory.shared_with_ids && selectedMemory.shared_with_ids.filter(pid => pid !== id).length > 0 && (
-                <div className="mt-4 pt-4 border-t border-foreground/5">
-                  <span className="text-xs font-bold opacity-60 mb-2 block">{t('ほかに思い出を共にしたひと')}</span>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedMemory.shared_with_ids
-                      .filter(pid => pid !== id)
-                      .map(participantId => {
-                        const participant = people.find(p => p.id === participantId);
-                        if (!participant) return null;
-                        return (
-                          <Link 
-                            key={participantId} 
-                            href={`/person/${participantId}`}
-                            className="flex items-center gap-1.5 bg-primary/10 hover:bg-primary/20 px-2 py-1 rounded-full border border-primary/20 transition-colors"
-                          >
-                            <div className="w-5 h-5 rounded-full overflow-hidden bg-primary/20 flex-shrink-0 flex items-center justify-center">
-                              {participant.avatar_url ? (
-                                <img src={participant.avatar_url} alt={participant.name} className="w-full h-full object-cover" />
-                              ) : (
-                                <Icon name="person" size={12} className="opacity-70" />
-                              )}
-                            </div>
-                            <span className="text-xs font-bold truncate max-w-[100px]">
-                              {participant.name}
-                            </span>
-                          </Link>
-                        );
-                      })}
-                  </div>
-                </div>
-              )}
-            </div>
-            <div className="p-4 border-t border-foreground/5 flex justify-between items-center">
-              <div className="flex gap-2">
-                <Link href={`/person/${id}/memory/${selectedMemory.id}/edit`}>
-                  <Button 
-                    variant="icon" 
-                    className="text-foreground hover:bg-foreground/10 transition-colors"
-                    title={t('思い出を編集')}
-                  >
-                    <Icon name="edit" />
-                  </Button>
-                </Link>
-                <Button 
-                  variant="icon" 
-                  className="text-red-500 hover:bg-red-500/10 transition-colors"
-                  onClick={() => handleDeleteMemory(selectedMemory.id)}
-                  title={t('思い出を削除')}
-                >
-                  <Icon name="delete" />
-                </Button>
-              </div>
-              <Button variant="primary" onClick={() => setSelectedMemory(null)}>{t('閉じる')}</Button>
-            </div>
-          </Card>
-        </div>
+        <MemoryModal
+          memory={selectedMemory}
+          onClose={() => setSelectedMemory(null)}
+          people={people}
+          currentPersonId={id}
+          onDelete={handleDeleteMemory}
+        />
       )}
 
       {/* 画像アップロード用の隠し要素とクロップモーダル */}
@@ -634,5 +620,13 @@ export default function PersonDetailPage() {
         onCropCompleteAction={handleCropComplete}
       />
     </PageContainer>
+  );
+}
+
+export default function PersonDetailPage() {
+  return (
+    <Suspense fallback={null}>
+      <PersonDetailContent />
+    </Suspense>
   );
 }

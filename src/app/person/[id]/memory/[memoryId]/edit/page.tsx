@@ -126,7 +126,11 @@ export default function EditMemoryPage() {
         setLocation(data.location || '');
         setDescription(data.description || '');
         setImageUrls(data.image_urls || []);
-        setSelectedPersonIds([personId]);
+        
+        // `person_id`と`shared_with_ids`をすべて結合して選択状態にする
+        const sharedIds = Array.isArray(data.shared_with_ids) ? data.shared_with_ids : [];
+        const initialSelectedIds = Array.from(new Set([personId, data.person_id, ...sharedIds]));
+        setSelectedPersonIds(initialSelectedIds);
       }
 
       setIsLoading(false);
@@ -159,6 +163,7 @@ export default function EditMemoryPage() {
         location: location.trim() || null,
         description: description.trim() || null,
         image_urls: imageUrls.length > 0 ? imageUrls : null,
+        shared_with_ids: finalPersonIds.length > 1 ? finalPersonIds : null,
       })
       .eq('id', memoryId)
       .select()
@@ -171,51 +176,30 @@ export default function EditMemoryPage() {
       return;
     }
     
-    // キャッシュを即座に更新し、日付の降順でソートする
-    mutate(`memories-${personId}`, (currentMemories: any) => {
-      if (!Array.isArray(currentMemories)) return [updatedMemory];
-      const newMemories = currentMemories.map((m: any) => m.id === memoryId ? updatedMemory : m);
-      return newMemories.sort((a: any, b: any) => {
-        const dateA = a.happened_at ? new Date(a.happened_at).getTime() : 0;
-        const dateB = b.happened_at ? new Date(b.happened_at).getTime() : 0;
-        return dateB - dateA;
+    // 更新されたすべての人物のキャッシュを更新
+    finalPersonIds.forEach(targetPersonId => {
+      mutate(`memories-${targetPersonId}`, (currentMemories: any) => {
+        if (!Array.isArray(currentMemories)) {
+          // もしその人のキャッシュがなく、なおかつその人が元のメモリを持っていなかったら新規として扱う
+          return [updatedMemory];
+        }
+        
+        const exists = currentMemories.some((m: any) => m.id === memoryId);
+        let newMemories;
+        
+        if (exists) {
+          newMemories = currentMemories.map((m: any) => m.id === memoryId ? updatedMemory : m);
+        } else {
+          newMemories = [...currentMemories, updatedMemory];
+        }
+        
+        return newMemories.sort((a: any, b: any) => {
+          const dateA = a.happened_at ? new Date(a.happened_at).getTime() : 0;
+          const dateB = b.happened_at ? new Date(b.happened_at).getTime() : 0;
+          return dateB - dateA;
+        });
       });
     });
-    
-    // 新しく追加された人がいれば、その人たち用にも思い出をコピーして作成
-    const newPersonIds = finalPersonIds.filter(id => id !== personId);
-    if (newPersonIds.length > 0) {
-      const memoryRecords = newPersonIds.map(newPersonId => ({
-        person_id: newPersonId,
-        title: title.trim() || null,
-        happened_at: happenedAt || null,
-        location: location.trim() || null,
-        description: description.trim() || null,
-        image_urls: imageUrls.length > 0 ? imageUrls : null,
-      }));
-      
-      const { error: insertError, data: newMemories } = await supabase
-        .from('memories')
-        .insert(memoryRecords)
-        .select();
-        
-      if (!insertError && newMemories) {
-        newPersonIds.forEach(newPersonId => {
-          const memoriesForPerson = newMemories.filter(m => m.person_id === newPersonId);
-          if (memoriesForPerson.length > 0) {
-            mutate(`memories-${newPersonId}`, (currentMemories: any) => {
-              if (!Array.isArray(currentMemories)) return [...memoriesForPerson];
-              const updatedMemories = [...memoriesForPerson, ...currentMemories];
-              return updatedMemories.sort((a: any, b: any) => {
-                const dateA = a.happened_at ? new Date(a.happened_at).getTime() : 0;
-                const dateB = b.happened_at ? new Date(b.happened_at).getTime() : 0;
-                return dateB - dateA;
-              });
-            });
-          }
-        });
-      }
-    }
     
     // 保存後はつながり詳細ページへ戻る
     sessionStorage.removeItem(DRAFT_KEY);

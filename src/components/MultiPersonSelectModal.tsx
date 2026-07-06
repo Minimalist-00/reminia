@@ -59,7 +59,7 @@ export function MultiPersonSelectModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
-      <div className="bg-[var(--card-bg)] w-full max-w-md max-h-[80vh] rounded-3xl shadow-xl flex flex-col border border-black/5 dark:border-white/10 animate-in zoom-in-95">
+      <div className="bg-white dark:bg-zinc-900 w-full max-w-md max-h-[80vh] rounded-3xl shadow-xl flex flex-col border border-black/5 dark:border-white/10 animate-in zoom-in-95">
         
         {/* ヘッダー */}
         <div className="flex items-center justify-between p-4 border-b border-black/5 dark:border-white/10">
@@ -79,7 +79,17 @@ export function MultiPersonSelectModal({
               placeholder={t('名前で検索...')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="!pl-10 !py-2 !h-10 text-sm"
+              className="!pl-10 !py-2 !h-10 text-sm !bg-black/5 dark:!bg-white/10 !border !border-black/10 dark:!border-white/10"
+              rightElement={
+                searchQuery ? (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    className="text-foreground/50 hover:text-foreground/80 bg-black/5 dark:bg-white/10 rounded-full p-0.5 flex items-center justify-center transition-colors"
+                  >
+                    <Icon name="close" size={14} />
+                  </button>
+                ) : undefined
+              }
             />
             <Icon
               name="search"

@@ -567,15 +567,15 @@ export default function Home() {
       </div>
 
       {/* つながり一覧 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-        {loading ? (
-          <div className="text-center py-10 opacity-50">{t('読み込み中...')}</div>
-        ) : sortedPeople.length === 0 ? (
-          <div className="text-center py-10 opacity-50">
-            {searchQuery ? t('見つかりませんでした') : t('まだ誰も登録されていません')}
-          </div>
-        ) : (
-          sortedPeople.map((person) => {
+      {loading ? (
+        <div className="text-center py-10 opacity-50">{t('読み込み中...')}</div>
+      ) : sortedPeople.length === 0 ? (
+        <div className="text-center py-10 opacity-50">
+          {searchQuery ? t('見つかりませんでした') : t('まだ誰も登録されていません')}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+          {sortedPeople.map((person) => {
             const displayableName = person.name || 'Unknown';
             return (
             <Link 
@@ -647,9 +647,9 @@ export default function Home() {
               </Card>
             </Link>
           );
-        })
-        )}
-      </div>
+        })}
+        </div>
+      )}
 
       {/* スピードダイヤル用背景オーバーレイ */}
       {isSpeedDialOpen && (

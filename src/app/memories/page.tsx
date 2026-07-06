@@ -9,6 +9,7 @@ import { Icon } from '@/components/Icon';
 import { PageContainer } from '@/components/PageContainer';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { FeedbackModal } from '@/components/FeedbackModal';
+import { MemoryModal } from '@/components/MemoryModal';
 import { useAllMemories } from '@/hooks/useAllMemories';
 import { usePeople } from '@/hooks/usePeople';
 import { Database } from '@/types/database.types';
@@ -136,9 +137,7 @@ export default function MemoriesPage() {
       isWide={true}
       title="Timeless Encounters"
       onTitleClick={() => {
-        setSearchQuery('');
-        setSortBy('happened_at_desc');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        router.push('/');
       }}
       headerLeftElement={
         <Link 
@@ -450,142 +449,11 @@ export default function MemoriesPage() {
 
       {/* 思い出詳細ポップアップ */}
       {selectedMemory && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-background/80 backdrop-blur-sm" onClick={() => setSelectedMemory(null)}>
-          <Card className="w-full max-w-sm overflow-hidden p-0" noHover={true} onClick={e => e.stopPropagation()}>
-            {selectedMemory.image_urls && selectedMemory.image_urls.length > 0 ? (
-              <div className="relative w-full h-64 group">
-                <img src={selectedMemory.image_urls[currentImageIndex]} alt={selectedMemory.title || ''} className="w-full h-full object-cover transition-opacity duration-300" />
-                
-                {selectedMemory.image_urls.length > 1 && (
-                  <>
-                    <div 
-                      className="absolute left-0 top-0 w-[30%] h-full z-10 cursor-pointer"
-                      onClick={handlePrevImage}
-                    />
-                    <div 
-                      className="absolute right-0 top-0 w-[30%] h-full z-10 cursor-pointer"
-                      onClick={handleNextImage}
-                    />
-                    
-                    <button 
-                      onClick={handlePrevImage} 
-                      className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1 transition-all shadow-sm z-20 pointer-events-none md:pointer-events-auto"
-                    >
-                      <Icon name="chevron_left" />
-                    </button>
-                    <button 
-                      onClick={handleNextImage} 
-                      className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1 transition-all shadow-sm z-20 pointer-events-none md:pointer-events-auto"
-                    >
-                      <Icon name="chevron_right" />
-                    </button>
-                    
-                    <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5 z-20 pointer-events-none">
-                      {selectedMemory.image_urls.map((_, idx) => (
-                        <div 
-                          key={idx} 
-                          className={`w-2 h-2 rounded-full transition-colors shadow-sm ${idx === currentImageIndex ? 'bg-white' : 'bg-white/50'}`}
-                        />
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-            ) : (
-              <div className="w-full h-64 flex items-center justify-center bg-foreground/5">
-                <Icon name="photo" size={48} className="opacity-20" />
-              </div>
-            )}
-            <div className="p-6">
-              <h3 className="text-xl font-bold mb-2">{selectedMemory.title || t('タイトルなし')}</h3>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm opacity-70 mb-4">
-                {selectedMemory.happened_at && (
-                  <div className="flex items-center gap-1">
-                    <Icon name="calendar_today" size={16} />
-                    <span>{selectedMemory.happened_at}</span>
-                  </div>
-                )}
-                {selectedMemory.location && (
-                  <div className="flex items-center gap-1">
-                    <Icon name="location_on" size={16} />
-                    <span>{selectedMemory.location}</span>
-                  </div>
-                )}
-              </div>
-              {selectedMemory.description && <p className="text-sm whitespace-pre-wrap break-words">{selectedMemory.description}</p>}
-              
-              {/* 参加者の表示 */}
-              <div className="mt-4 pt-4 border-t border-foreground/5">
-                <span className="text-xs font-bold opacity-60 mb-2 block">{t('この思い出を共にしたひと')}</span>
-                <div className="flex flex-wrap gap-2">
-                  {/* メインの関連人物（person_id） */}
-                  {(() => {
-                    const mainPerson = people.find(p => p.id === selectedMemory.person_id);
-                    if (mainPerson) {
-                      return (
-                        <Link 
-                          href={`/person/${mainPerson.id}`}
-                          className="flex items-center gap-1.5 bg-primary/10 hover:bg-primary/20 px-2 py-1 rounded-full border border-primary/20 transition-colors"
-                        >
-                          <div className="w-5 h-5 rounded-full overflow-hidden bg-primary/20 flex-shrink-0 flex items-center justify-center">
-                            {mainPerson.avatar_url ? (
-                              <img src={mainPerson.avatar_url} alt={mainPerson.name} className="w-full h-full object-cover" />
-                            ) : (
-                              <Icon name="person" size={12} className="opacity-70" />
-                            )}
-                          </div>
-                          <span className="text-xs font-bold truncate max-w-[100px]">
-                            {mainPerson.name}
-                          </span>
-                        </Link>
-                      );
-                    }
-                    return null;
-                  })()}
-                  {/* 共有された人物（shared_with_ids） */}
-                  {selectedMemory.shared_with_ids && selectedMemory.shared_with_ids
-                    .filter(pid => pid !== selectedMemory.person_id)
-                    .map(participantId => {
-                      const participant = people.find(p => p.id === participantId);
-                      if (!participant) return null;
-                      return (
-                        <Link 
-                          key={participantId} 
-                          href={`/person/${participantId}`}
-                          className="flex items-center gap-1.5 bg-primary/10 hover:bg-primary/20 px-2 py-1 rounded-full border border-primary/20 transition-colors"
-                        >
-                          <div className="w-5 h-5 rounded-full overflow-hidden bg-primary/20 flex-shrink-0 flex items-center justify-center">
-                            {participant.avatar_url ? (
-                              <img src={participant.avatar_url} alt={participant.name} className="w-full h-full object-cover" />
-                            ) : (
-                              <Icon name="person" size={12} className="opacity-70" />
-                            )}
-                          </div>
-                          <span className="text-xs font-bold truncate max-w-[100px]">
-                            {participant.name}
-                          </span>
-                        </Link>
-                      );
-                    })}
-                </div>
-              </div>
-            </div>
-            <div className="p-4 border-t border-foreground/5 flex justify-between items-center">
-              <div className="flex gap-2">
-                <Link href={`/person/${selectedMemory.person_id}/memory/${selectedMemory.id}/edit`}>
-                  <Button 
-                    variant="icon" 
-                    className="text-foreground hover:bg-foreground/10 transition-colors"
-                    title={t('思い出を編集')}
-                  >
-                    <Icon name="edit" />
-                  </Button>
-                </Link>
-              </div>
-              <Button variant="primary" onClick={() => setSelectedMemory(null)}>{t('閉じる')}</Button>
-            </div>
-          </Card>
-        </div>
+        <MemoryModal
+          memory={selectedMemory}
+          onClose={() => setSelectedMemory(null)}
+          people={people}
+        />
       )}
     </PageContainer>
   );
