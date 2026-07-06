@@ -15,8 +15,9 @@ vi.mock('sonner', () => ({
 vi.mock('@/utils/supabase/client', () => ({
   supabase: {
     auth: {
-      getSession: vi.fn(() => ({ data: { session: { user: { id: 'test-user-id' } } } })),
+      getSession: vi.fn(() => ({ data: { session: { user: { id: 'test-user-id', email: 'test@example.com' } } } })),
       signOut: vi.fn(),
+      resetPasswordForEmail: vi.fn(),
     },
     from: vi.fn(() => ({
       select: vi.fn().mockReturnThis(),
@@ -94,6 +95,38 @@ describe('SettingsPage Notifications', () => {
     
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith('エラー', expect.objectContaining({ description: 'Save failed' }));
+    });
+  });
+
+  it('calls toast.success when password reset email is sent', async () => {
+    (supabase.auth.resetPasswordForEmail as any) = vi.fn().mockResolvedValue({ error: null });
+    
+    render(<SettingsPage />);
+    
+    await waitFor(() => {
+      expect(screen.queryByText('読み込み中...')).not.toBeInTheDocument();
+    });
+    
+    fireEvent.click(screen.getByRole('button', { name: 'パスワードを変更する' }));
+    
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith('成功', expect.objectContaining({ description: 'パスワード変更メールを送信しました。メールのリンクから新しいパスワードを設定してください。' }));
+    });
+  });
+
+  it('calls toast.error when password reset email fails', async () => {
+    (supabase.auth.resetPasswordForEmail as any) = vi.fn().mockResolvedValue({ error: { message: 'Reset failed' } });
+    
+    render(<SettingsPage />);
+    
+    await waitFor(() => {
+      expect(screen.queryByText('読み込み中...')).not.toBeInTheDocument();
+    });
+    
+    fireEvent.click(screen.getByRole('button', { name: 'パスワードを変更する' }));
+    
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith('エラー', expect.objectContaining({ description: 'Reset failed' }));
     });
   });
 });

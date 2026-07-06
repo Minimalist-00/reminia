@@ -36,7 +36,7 @@ Extract the following information from the text:
 4. gender: The person's gender. Choose ONE from "male", "female", "other", or "unknown" if unknown.
 5. contact_modes: An array of strings representing how they exchanged contacts (e.g., "LINE", "Instagram", "X", "Facebook").
 6. ageInfoText: Their age, birth date, or age difference. Format this cleanly so it matches typical age inputs (e.g., "22歳", "3歳年上", "3歳年下", "同い年", "2000年12月5日生まれ", "12月5日生"). Avoid long conversational sentences. If none, use an empty string.
-7. memo: Any remaining details, context, or notes that don't fit into the other specific fields. MUST preserve any intentional line breaks (\n) from the original text.
+7. memo: Any remaining details, context, or notes that don't fit into the other specific fields. MUST preserve any intentional line breaks from the original text. You MUST represent these line breaks as the literal string "\\n" (a backslash followed by the letter n) in the JSON output.
 
 Text: "${text}"
 
@@ -62,7 +62,7 @@ You MUST respond with a valid JSON object.
 
   try {
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-flash-lite-latest",
       contents: prompt,
       config: {
         responseMimeType: "application/json",
@@ -80,6 +80,11 @@ You MUST respond with a valid JSON object.
     // "unknown" を空文字に戻す
     if (rawJson.gender === "unknown") {
       rawJson.gender = "";
+    }
+    
+    // AIがリテラルの \n として返してきた場合、実際の改行に変換する
+    if (typeof rawJson.memo === 'string') {
+      rawJson.memo = rawJson.memo.replace(/\\n/g, '\n');
     }
     
     return rawJson as ParsedPersonInfo;

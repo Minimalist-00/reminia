@@ -76,6 +76,7 @@ export function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
   };
 
   const handleSubmit = async () => {
+    if (isSubmitting) return;
     if (!content.trim()) {
       toast.warning(t('エラー'), { description: t('内容を入力してください') });
       return;
@@ -113,7 +114,7 @@ export function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
-      <div className="bg-[var(--background)] w-full max-w-lg max-h-[90vh] rounded-3xl shadow-xl flex flex-col border border-black/5 dark:border-white/10 animate-in zoom-in-95">
+      <div className="bg-white dark:bg-[#121212] w-full max-w-lg max-h-[90vh] rounded-3xl shadow-xl flex flex-col border border-black/5 dark:border-white/10 animate-in zoom-in-95">
         
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-black/5 dark:border-white/10 shrink-0">
@@ -129,7 +130,7 @@ export function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-6">
           
-          <div className="text-sm text-foreground/80 leading-relaxed bg-primary/10 p-4 rounded-xl flex items-start gap-3">
+          <div className="text-sm text-foreground/80 leading-relaxed bg-primary/10 p-4 rounded-2xl flex items-start gap-3">
             <Icon name="campaign" className="text-primary shrink-0 mt-0.5" size={24} />
             <div>
               {t('いくつも書いていいし、1つずつ送信してもいいよ。また、改善してほしい仕組みやバグ、これ素晴らしいね！って褒めたいことや、こんな機能を追加してくれたらいいな！ってことも。')}
@@ -138,15 +139,15 @@ export function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
 
           <div className="flex flex-col gap-3">
             <label className="text-sm font-bold">{t('種類')}</label>
-            <div className="flex bg-black/5 dark:bg-white/5 p-1 rounded-xl">
+            <div className="flex bg-black/5 dark:bg-white/5 p-1 rounded-2xl">
               <button
-                className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${type === 'evaluation' ? 'bg-white dark:bg-[#2A2A2A] shadow-sm' : 'text-foreground/60 hover:bg-black/5 dark:hover:bg-white/5'}`}
+                className={`flex-1 py-2 text-sm font-bold rounded-xl transition-colors ${type === 'evaluation' ? 'bg-white dark:bg-[#2A2A2A] shadow-sm' : 'text-foreground/60 hover:bg-black/5 dark:hover:bg-white/5'}`}
                 onClick={() => setType('evaluation')}
               >
                 {t('アプリ全体としての評価')}
               </button>
               <button
-                className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${type === 'request' ? 'bg-white dark:bg-[#2A2A2A] shadow-sm' : 'text-foreground/60 hover:bg-black/5 dark:hover:bg-white/5'}`}
+                className={`flex-1 py-2 text-sm font-bold rounded-xl transition-colors ${type === 'request' ? 'bg-white dark:bg-[#2A2A2A] shadow-sm' : 'text-foreground/60 hover:bg-black/5 dark:hover:bg-white/5'}`}
                 onClick={() => setType('request')}
               >
                 {t('要望')}

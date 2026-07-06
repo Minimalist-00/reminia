@@ -27,13 +27,15 @@ function UpdateAlert({ id }: { id: string }) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { t } = useLanguage();
+  const hasShownToast = useRef(false);
   
   useEffect(() => {
-    if (searchParams.get('updated') === 'true') {
+    if (searchParams.get('updated') === 'true' && !hasShownToast.current) {
       toast.success(t('プロフィールを更新しました'));
+      hasShownToast.current = true;
       router.replace(`/person/${id}`);
     }
-  }, [searchParams, id, router]);
+  }, [searchParams, id, router, t]);
   
   return null;
 }
@@ -42,7 +44,7 @@ export default function PersonDetailPage() {
   const params = useParams();
   const router = useRouter();
   const id = typeof params.id === 'string' ? params.id : '';
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   
   const { person, isLoading: loadingPerson, isError: personError } = usePerson(id);
   const { memories, isLoading: loadingMemories, mutate: mutateMemories } = useMemories(id);
@@ -226,6 +228,7 @@ export default function PersonDetailPage() {
             if (!Array.isArray(currentMemories)) return currentMemories;
             return currentMemories.filter((m: any) => m.id !== memoryId);
           });
+          toast.success(t('思い出の削除が完了しました'));
         }
       },
       cancel: {
@@ -317,11 +320,40 @@ export default function PersonDetailPage() {
               <Icon name="edit" size={18} />
             </span>
           </h1>
-          {(person.birth_year || person.birth_date || person.birth_month_day || person.age_difference !== null) && (
-            <span className="text-sm text-foreground/70">
-              {getAgeDisplayString(person, userBirthDateStr)}
-            </span>
-          )}
+          {(() => {
+            const displayString = getAgeDisplayString(person, userBirthDateStr);
+            const memoSuffix = person.age_memo ? `（${person.age_memo}）` : '';
+            
+            // 1. If we have birth date / diff, show normally
+            if (person.birth_year || person.birth_date || person.birth_month_day || person.age_difference !== null) {
+              return (
+                <span className="text-sm text-foreground/70">
+                  {displayString}{memoSuffix}
+                </span>
+              );
+            }
+            // 2. If we only have age at encounter
+            if (person.age_at_encounter !== null) {
+              const updatedDate = person.age_updated_at ? new Date(person.age_updated_at) : new Date(person.created_at || '');
+              const yearMonth = `${updatedDate.getFullYear()}年${updatedDate.getMonth() + 1}月`;
+              return (
+                <span className="text-sm text-foreground/70 flex items-center gap-1">
+                  {person.age_at_encounter}歳 
+                  <span className="text-xs text-foreground/50">({language === 'en' ? `As of ${yearMonth}` : `${yearMonth}時点`})</span>
+                  {person.age_memo && <span>{memoSuffix}</span>}
+                </span>
+              );
+            }
+            // 3. Fallback to age_raw if nothing else was parsed yet
+            if (person.age_raw) {
+              return (
+                <span className="text-sm text-foreground/70">
+                  {person.age_raw}{memoSuffix}
+                </span>
+              );
+            }
+            return null;
+          })()}
         </div>
 
         {person.closeness && person.closeness !== 'none' && (
@@ -430,7 +462,7 @@ export default function PersonDetailPage() {
                     </div>
                   )}
                   {/* タイトル表示 */}
-                  <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/70 via-black/40 to-transparent pt-6 pb-2 px-1 flex justify-center items-end">
+                  <div className="absolute bottom-0 inset-x-0 h-2/5 bg-gradient-to-t from-black/70 via-black/40 to-transparent pb-2 px-1 flex justify-center items-end">
                     <span className="text-white text-[11px] font-medium text-center line-clamp-2 leading-tight drop-shadow-md">
                       {memory.title || t('タイトルなし')}
                     </span>

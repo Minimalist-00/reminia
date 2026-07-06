@@ -11,7 +11,6 @@ import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
 import { supabase } from '@/utils/supabase/client';
 import { Database } from '@/types/database.types';
-import { parseAgeInfo } from '@/app/actions/parseAge';
 import { usePerson } from '@/hooks/usePerson';
 import { useRecentTags } from '@/hooks/useRecentTags';
 import { compressAndUploadImage } from '@/utils/imageUpload';
@@ -96,6 +95,38 @@ export default function EditPersonPage() {
     }
   };
 
+  // --- Form Draft ---
+  const DRAFT_KEY = `draft_person_edit_${id}`;
+  const [isRestored, setIsRestored] = useState(false);
+
+  useEffect(() => {
+    const saved = sessionStorage.getItem(DRAFT_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed.name !== undefined) setName(parsed.name);
+        if (parsed.tagInput !== undefined) setTagInput(parsed.tagInput);
+        if (parsed.tags !== undefined) setTags(parsed.tags);
+        if (parsed.country !== undefined) setCountry(parsed.country);
+        if (parsed.closeness !== undefined) setCloseness(parsed.closeness);
+        if (parsed.ageInfo !== undefined) setAgeInfo(parsed.ageInfo);
+        if (parsed.memo !== undefined) setMemo(parsed.memo);
+        if (parsed.avatarUrl !== undefined) setAvatarUrl(parsed.avatarUrl);
+        if (parsed.metAt !== undefined) setMetAt(parsed.metAt);
+        if (parsed.gender !== undefined) setGender(parsed.gender);
+        if (parsed.contactModes !== undefined) setContactModes(parsed.contactModes);
+      } catch(e) {}
+    }
+    setIsRestored(true);
+  }, [id]);
+
+  useEffect(() => {
+    if (!isRestored || !person) return;
+    const state = { name, tagInput, tags, country, closeness, ageInfo, memo, avatarUrl, metAt, gender, contactModes };
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(state));
+  }, [isRestored, person, name, tagInput, tags, country, closeness, ageInfo, memo, avatarUrl, metAt, gender, contactModes, id]);
+
+
   useEffect(() => {
     const fetchUserBirthDate = async () => {
       const { data: { session } } = await supabase.auth.getSession();
@@ -112,19 +143,22 @@ export default function EditPersonPage() {
   }, []);
 
   useEffect(() => {
-    if (person) {
-      setName(person.name || '');
-      setTags(person.tags || []);
-      setCountry(person.country_code || 'JP');
-      setCloseness(person.closeness || 'none');
-      setAgeInfo(getAgeDisplayString(person, userBirthDateStr));
-      setMemo(person.memo || '');
-      setAvatarUrl(person.avatar_url || '');
-      setMetAt(person.met_at || '');
-      setGender(person.gender || '');
-      setContactModes(person.contact_modes || []);
+    if (person && isRestored) {
+      const saved = sessionStorage.getItem(DRAFT_KEY);
+      if (!saved) {
+        setName(person.name || '');
+        setTags(person.tags || []);
+        setCountry(person.country_code || 'JP');
+        setCloseness(person.closeness || 'none');
+        setAgeInfo(person.age_raw || getAgeDisplayString(person, userBirthDateStr));
+        setMemo(person.memo || '');
+        setAvatarUrl(person.avatar_url || '');
+        setMetAt(person.met_at || '');
+        setGender(person.gender || '');
+        setContactModes(person.contact_modes || []);
+      }
     }
-  }, [person, userBirthDateStr]);
+  }, [person, userBirthDateStr, isRestored]);
 
   const toggleContactMode = (mode: string) => {
     if (contactModes.includes(mode)) {
@@ -147,20 +181,11 @@ export default function EditPersonPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!id) return;
+    if (!id || isSubmitting) return;
     
     setIsSubmitting(true);
     
-    let finalBirthDate: string | null = person?.birth_date || null;
-    let finalBirthMonthDay: string | null = person?.birth_month_day || null;
-    let finalAgeDiff: number | null = person?.age_difference ?? null;
-
-    if (ageInfo.trim() && ageInfo.trim() !== getAgeDisplayString(person || {}, userBirthDateStr)) {
-      const result = await parseAgeInfo(ageInfo.trim());
-      finalBirthDate = result.birthDate;
-      finalBirthMonthDay = result.birthMonthDay;
-      finalAgeDiff = result.ageDifference;
-    }
+    const isAgeChanged = ageInfo.trim() !== (person?.age_raw || getAgeDisplayString(person || {}, userBirthDateStr));
 
     const { error, data: updatedPerson } = await supabase
       .from('people')
@@ -172,9 +197,7 @@ export default function EditPersonPage() {
         country_code: country,
         contact_modes: contactModes.length > 0 ? contactModes : null,
         closeness: closeness,
-        birth_date: finalBirthDate,
-        birth_month_day: finalBirthMonthDay,
-        age_difference: finalAgeDiff,
+        age_raw: ageInfo.trim() || null,
         gender: gender || null,
         memo: memo.trim() || null,
       })
@@ -189,6 +212,14 @@ export default function EditPersonPage() {
       return;
     }
     
+    if (isAgeChanged) {
+      fetch('/api/parse-age', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ personId: id, ageRawText: ageInfo.trim() })
+      }).catch(err => console.error('Background AI parsing failed:', err));
+    }
+    
     // キャッシュを即座に更新する
     mutate(`person-${id}`, updatedPerson);
     mutate('people', (currentPeople: any) => {
@@ -196,6 +227,7 @@ export default function EditPersonPage() {
       return currentPeople.map((p: any) => p.id === id ? updatedPerson : p);
     });
     
+    sessionStorage.removeItem(DRAFT_KEY);
     router.push(`/person/${id}?updated=true`);
   };
 
@@ -205,6 +237,7 @@ export default function EditPersonPage() {
       action: {
         label: t('削除する'),
         onClick: async () => {
+          if (isDeleting) return;
           setIsDeleting(true);
           
           // Delete memories first due to foreign key
@@ -222,6 +255,7 @@ export default function EditPersonPage() {
             if (!Array.isArray(currentPeople)) return currentPeople;
             return currentPeople.filter((p: any) => p.id !== id);
           });
+          toast.success(t('削除が完了しました'));
           router.push('/');
           router.refresh();
         }
@@ -295,7 +329,7 @@ export default function EditPersonPage() {
                   placeholder={t('例: 留学, ハッカソン')} 
                   value={tagInput}
                   onChange={(e) => setTagInput(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddTag())}
+                  onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && (e.preventDefault(), handleAddTag())}
                 />
                 <Button type="button" onClick={handleAddTag} variant="icon" className="bg-primary text-foreground hover:bg-primary-hover shadow-sm shrink-0">
                   <Icon name="add" />
@@ -342,9 +376,23 @@ export default function EditPersonPage() {
             <Input 
               label={t('いつ出会ったか')} 
               type="text"
-              placeholder={t('例: 2024年、20歳の時、10年前')}
+              placeholder={t('例: 2024年、20歳の時')}
               value={metAt}
               onChange={(e) => setMetAt(e.target.value)}
+              rightElement={
+                <div className="relative flex items-center justify-center w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
+                  <Icon name="calendar_today" size={20} className="text-gray-500 pointer-events-none" />
+                  <input 
+                    type="date"
+                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        setMetAt(e.target.value.replace(/-/g, '/'));
+                      }
+                    }}
+                  />
+                </div>
+              }
             />
 
             <div className="flex flex-col gap-2">

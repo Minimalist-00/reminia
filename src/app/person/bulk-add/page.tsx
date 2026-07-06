@@ -34,7 +34,7 @@ export default function BulkAddPersonPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleAnalyze = async () => {
-    if (!bulkText.trim()) return;
+    if (!bulkText.trim() || isAnalyzing) return;
     
     setIsAnalyzing(true);
     try {
@@ -76,7 +76,7 @@ export default function BulkAddPersonPage() {
   };
 
   const handleSaveAll = async () => {
-    if (parsedList.length === 0) return;
+    if (parsedList.length === 0 || isSubmitting) return;
     
     setIsSubmitting(true);
     try {
@@ -104,7 +104,7 @@ export default function BulkAddPersonPage() {
 
       // SWRキャッシュの即時更新
       mutate('people', (currentPeople: any) => {
-        if (!Array.isArray(currentPeople)) return data;
+        if (!currentPeople || !Array.isArray(currentPeople)) return undefined;
         return [...(data || []), ...currentPeople];
       });
 

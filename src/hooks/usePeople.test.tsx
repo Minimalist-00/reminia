@@ -31,13 +31,13 @@ describe('usePeople hook', () => {
       { id: '2', name: 'Jane Doe', created_at: '2023-01-02' },
     ];
 
-    const mockSelect = vi.fn().mockReturnThis();
-    const mockOrder = vi.fn().mockResolvedValue({ data: mockData, error: null });
-    
-    (supabase.from as any).mockReturnValue({
-      select: mockSelect,
-      order: mockOrder,
-    });
+    const mockQuery = {
+      select: vi.fn().mockReturnThis(),
+      order: vi.fn().mockReturnThis(),
+      then: vi.fn((resolve) => resolve({ data: mockData, error: null }))
+    };
+
+    (supabase.from as any).mockReturnValue(mockQuery);
 
     const { result } = renderHook(() => usePeople(), { wrapper });
 
@@ -56,13 +56,13 @@ describe('usePeople hook', () => {
 
   test('エラー発生時にエラー状態になること', async () => {
     const mockError = new Error('Database Error');
-    const mockSelect = vi.fn().mockReturnThis();
-    const mockOrder = vi.fn().mockResolvedValue({ data: null, error: mockError });
-    
-    (supabase.from as any).mockReturnValue({
-      select: mockSelect,
-      order: mockOrder,
-    });
+    const mockQuery = {
+      select: vi.fn().mockReturnThis(),
+      order: vi.fn().mockReturnThis(),
+      then: vi.fn((resolve) => resolve({ data: null, error: mockError }))
+    };
+
+    (supabase.from as any).mockReturnValue(mockQuery);
 
     const { result } = renderHook(() => usePeople(), { wrapper });
 

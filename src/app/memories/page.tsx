@@ -127,16 +127,20 @@ export default function MemoriesPage() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }}
       headerLeftElement={
-        <div className="flex items-center justify-center w-10 h-10 -ml-2">
+        <Link 
+          href="/" 
+          className="flex items-center justify-center w-10 h-10 -ml-2 hover:opacity-80 transition-opacity"
+          onClick={(e) => e.stopPropagation()}
+        >
           <img src="/icon.png" alt="Timeless Encounters Logo" className="w-8 h-8 rounded-lg shadow-sm" />
-        </div>
+        </Link>
       }
       headerRightElement={
         <div className="flex items-center gap-1">
           <Link href="/" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label="人一覧">
             <Icon name="groups" size={24} />
           </Link>
-          <Link href="/memories" className="btn-icon text-primary" aria-label="アルバム">
+          <Link href="/memories" className="btn-icon btn-icon-active" aria-label="アルバム">
             <Icon name="photo_album" size={24} />
           </Link>
           <button 
@@ -146,7 +150,7 @@ export default function MemoriesPage() {
           >
             <Icon name="mail" size={24} />
           </button>
-          <Link href="/settings" className="btn-icon btn-icon-settings -mr-2 text-foreground opacity-60 hover:opacity-100 transition-opacity">
+          <Link href="/settings" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2" aria-label="設定">
             <Icon name="settings" size={24} />
           </Link>
         </div>
@@ -243,7 +247,7 @@ export default function MemoriesPage() {
                 <button 
                   onClick={filter.onClear}
                   className="ml-1 hover:bg-foreground/10 rounded-full p-0.5 flex items-center justify-center transition-colors cursor-pointer aspect-square"
-                  aria-label="条件解除"
+                  aria-label={t('条件解除')}
                 >
                   <Icon name="close" size={16} />
                 </button>
@@ -330,7 +334,7 @@ export default function MemoriesPage() {
                 </div>
               )}
               {/* タイトル表示 */}
-              <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/70 via-black/40 to-transparent pt-6 pb-2 px-1 flex justify-center items-end">
+              <div className="absolute bottom-0 inset-x-0 h-2/5 bg-gradient-to-t from-black/70 via-black/40 to-transparent pb-2 px-1 flex justify-center items-end">
                 <span className="text-white text-[11px] font-medium text-center line-clamp-2 leading-tight drop-shadow-md">
                   {memory.title || t('タイトルなし')}
                 </span>

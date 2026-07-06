@@ -336,14 +336,21 @@ export default function Home() {
             <Icon name="arrow_back" />
           </button>
         ) : (
-          <div className="flex items-center justify-center w-10 h-10 -ml-2">
+          <Link 
+            href="/" 
+            className="flex items-center justify-center w-10 h-10 -ml-2 hover:opacity-80 transition-opacity"
+            onClick={(e) => {
+              // onTitleClick handles the reset and scroll to top on the home page
+              e.preventDefault();
+            }}
+          >
             <img src="/icon.png" alt="Timeless Encounters Logo" className="w-8 h-8 rounded-lg shadow-sm" />
-          </div>
+          </Link>
         )
       }
       headerRightElement={
         <div className="flex items-center gap-1">
-          <Link href="/" className="btn-icon text-primary" aria-label="人一覧">
+          <Link href="/" className="btn-icon btn-icon-active" aria-label="人一覧">
             <Icon name="groups" size={24} />
           </Link>
           <Link href="/memories" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label="アルバム">
@@ -356,7 +363,7 @@ export default function Home() {
           >
             <Icon name="mail" size={24} />
           </button>
-          <Link href="/settings" className="btn-icon btn-icon-settings -mr-2">
+          <Link href="/settings" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2" aria-label="設定">
             <Icon name="settings" size={24} />
           </Link>
         </div>
@@ -549,7 +556,7 @@ export default function Home() {
                 <button 
                   onClick={filter.onClear}
                   className="ml-1 hover:bg-foreground/10 rounded-full p-0.5 flex items-center justify-center transition-colors cursor-pointer aspect-square"
-                  aria-label="条件解除"
+                  aria-label={t('条件解除')}
                 >
                   <Icon name="close" size={16} />
                 </button>

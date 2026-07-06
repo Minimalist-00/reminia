@@ -4,14 +4,17 @@ import { Icon } from './Icon';
 type InputProps = React.InputHTMLAttributes<HTMLInputElement> & {
   label?: string;
   showTogglePassword?: boolean;
+  rightElement?: React.ReactNode;
 };
 
-export const Input: React.FC<InputProps> = ({ label, className = '', id, type, showTogglePassword, ...props }) => {
+export const Input: React.FC<InputProps> = ({ label, className = '', id, type, showTogglePassword, rightElement, ...props }) => {
   const inputId = id || props.name;
   const [showPassword, setShowPassword] = useState(false);
 
   const isPassword = type === 'password';
   const inputType = isPassword && showTogglePassword ? (showPassword ? 'text' : 'password') : type;
+  
+  const hasRightElement = rightElement || (isPassword && showTogglePassword);
 
   return (
     <div className="flex flex-col gap-2 w-[100%]">
@@ -25,7 +28,7 @@ export const Input: React.FC<InputProps> = ({ label, className = '', id, type, s
           id={inputId}
           type={inputType}
           autoComplete={props.autoComplete || "off"}
-          className={`input-field ${className} ${isPassword && showTogglePassword ? 'pr-10' : ''}`}
+          className={`input-field ${className} ${hasRightElement ? 'pr-10' : ''}`}
           {...props}
         />
         {isPassword && showTogglePassword && (
@@ -36,6 +39,11 @@ export const Input: React.FC<InputProps> = ({ label, className = '', id, type, s
           >
             <Icon name={showPassword ? "visibility_off" : "visibility"} size={20} />
           </button>
+        )}
+        {rightElement && !isPassword && (
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
+            {rightElement}
+          </div>
         )}
       </div>
     </div>

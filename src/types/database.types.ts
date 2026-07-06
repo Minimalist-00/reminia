@@ -23,6 +23,10 @@ export type Database = {
           birth_date: string | null
           birth_month_day: string | null
           age_difference: number | null
+          age_raw: string | null
+          age_at_encounter: number | null
+          age_updated_at: string | null
+          age_memo: string | null
           gender: 'male' | 'female' | 'other' | null
           memo: string | null
           closeness: 'none' | 'level_1' | 'level_2' | 'level_3' | 'special' | null
@@ -42,6 +46,10 @@ export type Database = {
           birth_date?: string | null
           birth_month_day?: string | null
           age_difference?: number | null
+          age_raw?: string | null
+          age_at_encounter?: number | null
+          age_updated_at?: string | null
+          age_memo?: string | null
           gender?: 'male' | 'female' | 'other' | null
           memo?: string | null
           closeness?: 'none' | 'level_1' | 'level_2' | 'level_3' | 'special' | null
@@ -61,6 +69,10 @@ export type Database = {
           birth_date?: string | null
           birth_month_day?: string | null
           age_difference?: number | null
+          age_raw?: string | null
+          age_at_encounter?: number | null
+          age_updated_at?: string | null
+          age_memo?: string | null
           gender?: 'male' | 'female' | 'other' | null
           memo?: string | null
           closeness?: 'none' | 'level_1' | 'level_2' | 'level_3' | 'special' | null
@@ -127,6 +139,8 @@ export type Database = {
       profiles: {
         Row: {
           id: string
+          name: string | null
+          avatar_url: string | null
           birth_date: string | null
           theme: 'light' | 'dark' | null
           language: 'ja' | 'en' | null
@@ -135,6 +149,8 @@ export type Database = {
         }
         Insert: {
           id: string
+          name?: string | null
+          avatar_url?: string | null
           birth_date?: string | null
           theme?: 'light' | 'dark' | null
           language?: 'ja' | 'en' | null
@@ -143,6 +159,8 @@ export type Database = {
         }
         Update: {
           id?: string
+          name?: string | null
+          avatar_url?: string | null
           birth_date?: string | null
           theme?: 'light' | 'dark' | null
           language?: 'ja' | 'en' | null

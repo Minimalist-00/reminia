@@ -149,22 +149,17 @@ body {
   background-color: var(--btn-icon-hover-bg);
 }
 
-.btn-icon-settings {
-  background-color: rgba(168, 85, 247, 0.1);
-  color: #a855f7;
+.btn-icon-active {
+  background-color: var(--btn-icon-hover-bg);
+  color: var(--foreground);
 }
 
-.btn-icon-settings:hover {
-  background-color: rgba(168, 85, 247, 0.2);
+.btn-icon-active:hover {
+  background-color: rgba(74, 107, 101, 0.15);
 }
 
-.dark .btn-icon-settings {
-  background-color: rgba(168, 85, 247, 0.2);
-  color: #c084fc;
-}
-
-.dark .btn-icon-settings:hover {
-  background-color: rgba(168, 85, 247, 0.3);
+.dark .btn-icon-active:hover {
+  background-color: rgba(255, 255, 255, 0.15);
 }
 
 .card-container {

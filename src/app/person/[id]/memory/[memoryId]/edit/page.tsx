@@ -39,6 +39,33 @@ export default function EditMemoryPage() {
   const [selectedPersonIds, setSelectedPersonIds] = useState<string[]>([]);
   const [isPersonModalOpen, setIsPersonModalOpen] = useState(false);
 
+  // --- Form Draft ---
+  const DRAFT_KEY = `draft_memory_edit_${memoryId}`;
+  const [isRestored, setIsRestored] = useState(false);
+
+  useEffect(() => {
+    const saved = sessionStorage.getItem(DRAFT_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed.title !== undefined) setTitle(parsed.title);
+        if (parsed.happenedAt !== undefined) setHappenedAt(parsed.happenedAt);
+        if (parsed.location !== undefined) setLocation(parsed.location);
+        if (parsed.description !== undefined) setDescription(parsed.description);
+        if (parsed.imageUrls !== undefined) setImageUrls(parsed.imageUrls);
+        if (parsed.selectedPersonIds !== undefined) setSelectedPersonIds(parsed.selectedPersonIds);
+      } catch(e) {}
+    }
+    setIsRestored(true);
+  }, [memoryId]);
+
+  useEffect(() => {
+    if (!isRestored || isLoading) return;
+    const state = { title, happenedAt, location, description, imageUrls, selectedPersonIds };
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(state));
+  }, [isRestored, isLoading, title, happenedAt, location, description, imageUrls, selectedPersonIds, memoryId]);
+
+
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
@@ -97,12 +124,15 @@ export default function EditMemoryPage() {
         return;
       }
       
-      setTitle(data.title || '');
-      setHappenedAt(data.happened_at || '');
-      setLocation(data.location || '');
-      setDescription(data.description || '');
-      setImageUrls(data.image_urls || []);
-      setSelectedPersonIds([personId]);
+      const saved = sessionStorage.getItem(`draft_memory_edit_${memoryId}`);
+      if (!saved) {
+        setTitle(data.title || '');
+        setHappenedAt(data.happened_at || '');
+        setLocation(data.location || '');
+        setDescription(data.description || '');
+        setImageUrls(data.image_urls || []);
+        setSelectedPersonIds([personId]);
+      }
       setIsLoading(false);
     };
     
@@ -111,7 +141,7 @@ export default function EditMemoryPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!personId || !memoryId) return;
+    if (!personId || !memoryId || isSubmitting) return;
     
     // Ensure the original person is always included, even if unchecked in UI
     const finalPersonIds = Array.from(new Set([...selectedPersonIds, personId]));
@@ -184,6 +214,7 @@ export default function EditMemoryPage() {
     }
     
     // 保存後はつながり詳細ページへ戻る
+    sessionStorage.removeItem(DRAFT_KEY);
     router.push(`/person/${personId}`);
   };
 

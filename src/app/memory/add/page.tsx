@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { mutate } from 'swr';
@@ -34,6 +34,33 @@ export default function GlobalAddMemoryPage() {
 
   const [selectedPersonIds, setSelectedPersonIds] = useState<string[]>([]);
   const [isPersonModalOpen, setIsPersonModalOpen] = useState(false);
+
+  // --- Form Draft ---
+  const DRAFT_KEY = 'draft_memory_global_add';
+  const [isRestored, setIsRestored] = useState(false);
+
+  useEffect(() => {
+    const saved = sessionStorage.getItem(DRAFT_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed.title !== undefined) setTitle(parsed.title);
+        if (parsed.happenedAt !== undefined) setHappenedAt(parsed.happenedAt);
+        if (parsed.location !== undefined) setLocation(parsed.location);
+        if (parsed.description !== undefined) setDescription(parsed.description);
+        if (parsed.imageUrls !== undefined) setImageUrls(parsed.imageUrls);
+        if (parsed.selectedPersonIds !== undefined) setSelectedPersonIds(parsed.selectedPersonIds);
+      } catch(e) {}
+    }
+    setIsRestored(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isRestored) return;
+    const state = { title, happenedAt, location, description, imageUrls, selectedPersonIds };
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(state));
+  }, [isRestored, title, happenedAt, location, description, imageUrls, selectedPersonIds]);
+
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -78,6 +105,7 @@ export default function GlobalAddMemoryPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (selectedPersonIds.length === 0) {
       toast.warning(t('エラー'), { description: t('思い出を共有する人を1人以上選択してください') });
       return;
@@ -124,6 +152,7 @@ export default function GlobalAddMemoryPage() {
     }
     
     // 保存後はホーム画面に戻る
+    sessionStorage.removeItem(DRAFT_KEY);
     router.push(`/`);
   };
 

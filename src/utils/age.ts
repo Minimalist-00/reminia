@@ -18,7 +18,8 @@ export function getAgeDisplayString(person: {
   birth_year?: number | null, 
   birth_date?: string | null, 
   birth_month_day?: string | null, 
-  age_difference?: number | null 
+  age_difference?: number | null,
+  age_at_encounter?: number | null
 }, userBirthDateStr: string | null): string {
   const today = new Date();
   let exactDiff: number | null = person.age_difference ?? null;
@@ -72,6 +73,8 @@ export function getAgeDisplayString(person: {
     return dateText;
   } else if (ageDiffText) {
     return ageDiffText;
+  } else if (person.age_at_encounter !== null && person.age_at_encounter !== undefined) {
+    return `${person.age_at_encounter}歳`;
   }
   return '';
 }

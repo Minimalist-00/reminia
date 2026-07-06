@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { mutate } from 'swr';
@@ -29,6 +29,32 @@ export default function AddMemoryPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  // --- Form Draft ---
+  const DRAFT_KEY = `draft_memory_add_${personId}`;
+  const [isRestored, setIsRestored] = useState(false);
+
+  useEffect(() => {
+    const saved = sessionStorage.getItem(DRAFT_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed.title !== undefined) setTitle(parsed.title);
+        if (parsed.happenedAt !== undefined) setHappenedAt(parsed.happenedAt);
+        if (parsed.location !== undefined) setLocation(parsed.location);
+        if (parsed.description !== undefined) setDescription(parsed.description);
+        if (parsed.imageUrls !== undefined) setImageUrls(parsed.imageUrls);
+      } catch(e) {}
+    }
+    setIsRestored(true);
+  }, [personId]);
+
+  useEffect(() => {
+    if (!isRestored) return;
+    const state = { title, happenedAt, location, description, imageUrls };
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(state));
+  }, [isRestored, title, happenedAt, location, description, imageUrls, personId]);
+
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -73,9 +99,7 @@ export default function AddMemoryPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!personId) return;
-    
-    setIsSubmitting(true);
+    if (!personId || isSubmitting) return;
     
     setIsSubmitting(true);
 
@@ -111,6 +135,7 @@ export default function AddMemoryPage() {
     });
     
     // 保存後はつながり詳細ページへ戻る
+    sessionStorage.removeItem(DRAFT_KEY);
     router.push(`/person/${personId}`);
   };
 

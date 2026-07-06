@@ -2,21 +2,36 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { supabase } from '@/utils/supabase/client';
 import { Input } from '@/components/Input';
 import { Icon } from '@/components/Icon';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { PageContainer } from '@/components/PageContainer';
+import { FeedbackModal } from '@/components/FeedbackModal';
+
+import { compressAndUploadImage } from '@/utils/imageUpload';
+import { ImageCropperModal } from '@/components/ImageCropperModal';
 
 export default function SettingsPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [name, setName] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [imageSrc, setImageSrc] = useState<string | null>(null);
+  const [isCropperOpen, setIsCropperOpen] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const [birthDate, setBirthDate] = useState('');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const { language, setLanguage, t } = useLanguage();
   const [userId, setUserId] = useState<string | null>(null);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [isSendingReset, setIsSendingReset] = useState(false);
+  const [isExportingPeople, setIsExportingPeople] = useState(false);
+  const [isExportingMemories, setIsExportingMemories] = useState(false);
+  const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -27,6 +42,7 @@ export default function SettingsPage() {
       }
       
       setUserId(session.user.id);
+      setUserEmail(session.user.email || null);
       
       const { data, error } = await supabase
         .from('profiles')
@@ -35,6 +51,8 @@ export default function SettingsPage() {
         .maybeSingle();
         
       if (data && !error) {
+        setName(data.name || '');
+        setAvatarUrl(data.avatar_url || null);
         setBirthDate(data.birth_date || '');
         if (data.language) setLanguage(data.language as 'ja' | 'en');
       }
@@ -66,6 +84,8 @@ export default function SettingsPage() {
       .from('profiles')
       .upsert({
         id: userId,
+        name: name || null,
+        avatar_url: avatarUrl || null,
         birth_date: birthDate || null,
         theme,
         language,
@@ -87,10 +107,145 @@ export default function SettingsPage() {
     setSaving(false);
   };
 
+  const handlePasswordReset = async () => {
+    if (!userEmail) return;
+    setIsSendingReset(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(userEmail, {
+      redirectTo: `${window.location.origin}/update-password`,
+    });
+    
+    if (error) {
+      toast.error(t('エラー'), { description: error.message });
+    } else {
+      toast.success(t('成功'), { description: t('パスワード変更メールを送信しました。メールのリンクから新しいパスワードを設定してください。') });
+    }
+    setIsSendingReset(false);
+  };
+
   const handleLogout = async () => {
     await supabase.auth.signOut();
     router.push('/login');
     router.refresh();
+  };
+
+  const downloadFallback = (text: string, filename: string) => {
+    const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast.success(t('成功'), { description: t('エクスポートしました') });
+  };
+
+  const exportToMarkdown = async (text: string, filename: string) => {
+    if (navigator.share) {
+      const file = new File([text], filename, { type: 'text/markdown;charset=utf-8' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: filename,
+            text: t('データのエクスポート'),
+          });
+          toast.success(t('成功'), { description: t('エクスポートしました') });
+          return;
+        } catch (err: any) {
+          if (err.name !== 'AbortError') {
+            downloadFallback(text, filename);
+          }
+          return;
+        }
+      }
+    }
+    downloadFallback(text, filename);
+  };
+
+  const handleExportPeople = async () => {
+    if (!userId) return;
+    setIsExportingPeople(true);
+    try {
+      const { data, error } = await supabase
+        .from('people')
+        .select('*')
+        .order('created_at', { ascending: false });
+        
+      if (error) throw error;
+      if (!data || data.length === 0) {
+        toast.error(t('エラー'), { description: t('データが見つかりません') });
+        return;
+      }
+
+      const today = new Date().toISOString().split('T')[0];
+      let markdown = `# People Export (${today})\n\n`;
+
+      data.forEach((person) => {
+        markdown += `## ${person.name || t('未設定')}\n`;
+        if (person.country_code) markdown += `- ${t('国')}: ${person.country_code}\n`;
+        if (person.met_at) markdown += `- ${t('いつ出会ったか')}: ${person.met_at}\n`;
+        if (person.tags && person.tags.length > 0) markdown += `- ${t('タグ')}: ${person.tags.join(', ')}\n`;
+        if (person.gender) markdown += `- ${t('性別')}: ${person.gender === 'male' ? t('男性') : person.gender === 'female' ? t('女性') : t('その他')}\n`;
+        if (person.birth_year) markdown += `- ${t('生まれ年 (西暦)')}: ${person.birth_year}\n`;
+        if (person.closeness) markdown += `- ${t('親密度')}: ${person.closeness.replace('level_', 'Level ')}\n`;
+        if (person.memo) markdown += `- ${t('メモ')}:\n  ${person.memo.split('\n').join('\n  ')}\n`;
+        markdown += `\n---\n\n`;
+      });
+
+      await exportToMarkdown(markdown, `people_export_${today}.md`);
+    } catch (error: any) {
+      toast.error(t('エラー'), { description: t('エクスポートに失敗しました') });
+    } finally {
+      setIsExportingPeople(false);
+    }
+  };
+
+  const handleExportMemories = async () => {
+    if (!userId) return;
+    setIsExportingMemories(true);
+    try {
+      const { data, error } = await supabase
+        .from('memories')
+        .select('*, person:people(name)')
+        .order('happened_at', { ascending: false });
+        
+      if (error) throw error;
+      if (!data || data.length === 0) {
+        toast.error(t('エラー'), { description: t('データが見つかりません') });
+        return;
+      }
+
+      const today = new Date().toISOString().split('T')[0];
+      let markdown = `# Memories Export (${today})\n\n`;
+
+      data.forEach((memory) => {
+        const title = memory.title || t('無題の思い出');
+        const date = memory.happened_at ? ` (${memory.happened_at})` : '';
+        markdown += `## ${title}${date}\n`;
+        
+        let personName = t('未設定');
+        if (memory.person) {
+          if (Array.isArray(memory.person)) {
+            personName = memory.person[0]?.name || t('未設定');
+          } else {
+            personName = (memory.person as any).name || t('未設定');
+          }
+        }
+        markdown += `- ${t('誰との思い出？')}: ${personName}\n`;
+        
+        if (memory.location) markdown += `- ${t('どこで')}: ${memory.location}\n`;
+        if (memory.description) markdown += `- ${t('内容')}:\n  ${memory.description.split('\n').join('\n  ')}\n`;
+        markdown += `\n---\n\n`;
+      });
+
+      await exportToMarkdown(markdown, `memories_export_${today}.md`);
+    } catch (error: any) {
+      toast.error(t('エラー'), { description: t('エクスポートに失敗しました') });
+    } finally {
+      setIsExportingMemories(false);
+    }
   };
 
   const handleThemeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -103,17 +258,65 @@ export default function SettingsPage() {
     }
   };
 
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const file = e.target.files[0];
+      const reader = new FileReader();
+      reader.onload = () => {
+        setImageSrc(reader.result as string);
+        setIsCropperOpen(true);
+      };
+      reader.readAsDataURL(file);
+      e.target.value = ''; // Reset input
+    }
+  };
+
+  const handleCropComplete = async (croppedFile: File) => {
+    setIsUploading(true);
+    try {
+      const url = await compressAndUploadImage(croppedFile, 'avatars');
+      if (url) {
+        setAvatarUrl(url);
+      } else {
+        toast.error(t('エラー'), { description: t('画像のアップロードに失敗しました') });
+      }
+    } catch (e) {
+      toast.error(t('エラー'), { description: t('画像のアップロードに失敗しました') });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
   const headerProps = {
     title: "Timeless Encounters",
     onTitleClick: () => router.push('/'),
     headerLeftElement: (
-      <div className="flex items-center justify-center w-10 h-10 -ml-2">
+      <Link 
+        href="/" 
+        className="flex items-center justify-center w-10 h-10 -ml-2 hover:opacity-80 transition-opacity"
+        onClick={(e) => e.stopPropagation()}
+      >
         <img src="/icon.png" alt="Timeless Encounters Logo" className="w-8 h-8 rounded-lg shadow-sm" />
-      </div>
+      </Link>
     ),
     headerRightElement: (
-      <div className="btn-icon btn-icon-settings -mr-2 opacity-40 cursor-default pointer-events-none">
-        <Icon name="settings" size={24} />
+      <div className="flex items-center gap-1">
+        <Link href="/" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label="人一覧">
+          <Icon name="groups" size={24} />
+        </Link>
+        <Link href="/memories" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label="アルバム">
+          <Icon name="photo_album" size={24} />
+        </Link>
+        <button 
+          className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity"
+          onClick={() => setIsFeedbackModalOpen(true)}
+          aria-label="フィードバックを送信"
+        >
+          <Icon name="mail" size={24} />
+        </button>
+        <div className="btn-icon btn-icon-active -mr-2 cursor-default pointer-events-none">
+          <Icon name="settings" size={24} />
+        </div>
       </div>
     ),
   };
@@ -146,6 +349,47 @@ export default function SettingsPage() {
         <div className="settings-card">
           <h2 className="settings-card-title">{t('プロフィール')}</h2>
           <div className="settings-card-divider" />
+          
+          {/* アイコン画像 */}
+          <div className="flex flex-col items-center mb-3">
+            <div className="relative">
+              <div className="w-24 h-24 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-700 flex items-center justify-center border-4 border-white dark:border-gray-800 shadow-sm relative">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+                ) : (
+                  <Icon name="person" size={48} className="text-gray-400" />
+                )}
+                {isUploading && (
+                  <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  </div>
+                )}
+              </div>
+              <label className="absolute bottom-0 right-0 w-8 h-8 flex items-center justify-center bg-primary text-primary-foreground rounded-full cursor-pointer shadow-sm hover:opacity-80 transition-opacity disabled:opacity-50 border-2 border-white dark:border-gray-800">
+                <Icon name="photo_camera" size={16} />
+                <input 
+                  type="file" 
+                  className="hidden" 
+                  accept="image/*" 
+                  onChange={handleImageChange} 
+                  disabled={isUploading}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="settings-field-group">
+            <label className="settings-field-label">{t('名前')}</label>
+            <div className="settings-input">
+              <Input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={t('名前')}
+              />
+            </div>
+          </div>
+
           <div className="settings-field-group">
             <label className="settings-field-label">{t('生年月日')}</label>
             <div className="settings-input">
@@ -206,7 +450,62 @@ export default function SettingsPage() {
           </button>
         </div>
 
+        {/* アカウント設定カード */}
+        <div className="settings-card">
+          <h2 className="settings-card-title">{t('アカウント設定')}</h2>
+          <div className="settings-card-divider" />
+          
+          <div className="settings-field-group">
+            <label className="settings-field-label">{t('パスワードの変更')}</label>
+            <p className="text-sm text-gray-500 mb-2">{t('パスワードを変更するためのリンクをご登録のメールアドレスに送信します。')}</p>
+            <button
+              className="w-full justify-center py-3 rounded-2xl font-bold transition-all bg-white dark:bg-neutral-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-white/10 hover:-translate-y-0.5 hover:shadow-md disabled:opacity-50 disabled:transform-none"
+              onClick={handlePasswordReset}
+              disabled={isSendingReset}
+            >
+              {isSendingReset ? t('送信中...') : t('パスワードを変更する')}
+            </button>
+          </div>
+        </div>
+
+        {/* データのエクスポートカード */}
+        <div className="settings-card">
+          <h2 className="settings-card-title">{t('データのエクスポート')}</h2>
+          <div className="settings-card-divider" />
+          
+          <div className="settings-field-group">
+            <p className="text-sm text-gray-500 mb-2">{t('バックアップや他のアプリでの閲覧用に、データをMarkdown形式で出力できます。')}</p>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <button
+                className="flex-1 justify-center py-3 rounded-2xl font-bold transition-all bg-white dark:bg-neutral-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-white/10 hover:-translate-y-0.5 hover:shadow-md disabled:opacity-50 disabled:transform-none"
+                onClick={handleExportPeople}
+                disabled={isExportingPeople}
+              >
+                {isExportingPeople ? t('エクスポート中...') : t('人の情報をエクスポート')}
+              </button>
+              <button
+                className="flex-1 justify-center py-3 rounded-2xl font-bold transition-all bg-white dark:bg-neutral-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-white/10 hover:-translate-y-0.5 hover:shadow-md disabled:opacity-50 disabled:transform-none"
+                onClick={handleExportMemories}
+                disabled={isExportingMemories}
+              >
+                {isExportingMemories ? t('エクスポート中...') : t('思い出をエクスポート')}
+              </button>
+            </div>
+          </div>
+        </div>
+
       </div>
+      <FeedbackModal
+        isOpen={isFeedbackModalOpen}
+        onClose={() => setIsFeedbackModalOpen(false)}
+      />
+
+      <ImageCropperModal
+        isOpen={isCropperOpen}
+        imageSrc={imageSrc}
+        onClose={() => setIsCropperOpen(false)}
+        onCropCompleteAction={handleCropComplete}
+      />
     </PageContainer>
   );
 }
