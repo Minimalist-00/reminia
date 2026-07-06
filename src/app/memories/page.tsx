@@ -83,12 +83,26 @@ export default function MemoriesPage() {
     const fallback = (a.id || '').localeCompare(b.id || '');
     switch (sortBy) {
       case 'happened_at_desc': {
-        const diff = new Date(b.happened_at || b.created_at || 0).getTime() - new Date(a.happened_at || a.created_at || 0).getTime();
-        return diff !== 0 ? diff : fallback;
+        const hasDateA = !!a.happened_at;
+        const hasDateB = !!b.happened_at;
+        if (hasDateA && hasDateB) {
+          const diff = new Date(b.happened_at!).getTime() - new Date(a.happened_at!).getTime();
+          return diff !== 0 ? diff : fallback;
+        }
+        if (hasDateA && !hasDateB) return -1;
+        if (!hasDateA && hasDateB) return 1;
+        return fallback;
       }
       case 'happened_at_asc': {
-        const diff = new Date(a.happened_at || a.created_at || 0).getTime() - new Date(b.happened_at || b.created_at || 0).getTime();
-        return diff !== 0 ? diff : fallback;
+        const hasDateA = !!a.happened_at;
+        const hasDateB = !!b.happened_at;
+        if (hasDateA && hasDateB) {
+          const diff = new Date(a.happened_at!).getTime() - new Date(b.happened_at!).getTime();
+          return diff !== 0 ? diff : fallback;
+        }
+        if (hasDateA && !hasDateB) return 1;
+        if (!hasDateA && hasDateB) return -1;
+        return fallback;
       }
       case 'created_at_desc': {
         const diff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
@@ -266,7 +280,7 @@ export default function MemoriesPage() {
         </div>
       ) : viewMode === 'list' ? (
         // === リスト表示 ===
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {sortedMemories.map((memory) => {
             const displayableTitle = memory.title || t('タイトルなし');
             return (
@@ -311,7 +325,7 @@ export default function MemoriesPage() {
         </div>
       ) : (
         // === カード表示 (グリッド) ===
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3 mt-4">
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
           {sortedMemories.map(memory => (
             <div 
               key={memory.id} 
