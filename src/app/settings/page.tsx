@@ -360,6 +360,10 @@ export default function SettingsPage() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
+    // キャッシュをすべてクリアする
+    await globalMutate(() => true, undefined, { revalidate: false });
+    
+    toast.success(t('成功'), { description: t('ログアウトしました') });
     router.push('/login');
     router.refresh();
   };
