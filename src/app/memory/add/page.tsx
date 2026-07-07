@@ -125,15 +125,11 @@ export default function GlobalAddMemoryPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
-    if (selectedPersonIds.length === 0) {
-      toast.warning(t('エラー'), { description: t('思い出を共有する人を1人以上選択してください') });
-      return;
-    }
     
     setIsSubmitting(true);
 
     const memoryRecord = {
-      person_id: selectedPersonIds[0],
+      person_id: selectedPersonIds.length > 0 ? selectedPersonIds[0] : null,
       title: title.trim() || null,
       happened_at: happenedAt || null,
       location: location.trim() || null,
@@ -175,9 +171,9 @@ export default function GlobalAddMemoryPage() {
     // 全体の思い出一覧のキャッシュも更新
     if (insertedMemory) {
       mutate('all-memories', (currentMemories: any) => {
-        if (!Array.isArray(currentMemories)) return [insertedMemory];
+        if (!Array.isArray(currentMemories)) return undefined; // キャッシュ未ロードなら再フェッチに任せる
         return [insertedMemory, ...currentMemories];
-      }, false);
+      }, { revalidate: false });
     }
     
     // 保存後はメモリ一覧画面に戻る
@@ -219,7 +215,17 @@ export default function GlobalAddMemoryPage() {
                 onClick={() => setIsPersonModalOpen(true)}
               >
                 {selectedPeople.length === 0 ? (
-                  <span className="text-foreground/50 text-sm">{t('タップして人物を選択...')}</span>
+                  <>
+                    <div className="flex items-center gap-1.5 bg-primary/20 dark:bg-primary/30 pl-2 pr-3 py-1 rounded-full border border-primary/30">
+                      <div className="w-5 h-5 rounded-full overflow-hidden bg-primary/20 flex-shrink-0 flex items-center justify-center">
+                        <Icon name="person" size={12} className="opacity-70" />
+                      </div>
+                      <span className="text-xs font-bold whitespace-nowrap">{t('自分のみ')}</span>
+                    </div>
+                    <div className="ml-auto">
+                      <Icon name="edit" size={16} className="text-foreground/50" />
+                    </div>
+                  </>
                 ) : (
                   <>
                     {selectedPeople.map(person => (

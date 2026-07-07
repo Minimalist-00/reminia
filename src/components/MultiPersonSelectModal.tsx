@@ -110,12 +110,39 @@ export function MultiPersonSelectModal({
 
         {/* リスト */}
         <div className="flex-1 overflow-y-auto p-2">
-          {filteredPeople.length === 0 ? (
+          {filteredPeople.length === 0 && !searchQuery ? (
             <div className="p-8 text-center text-foreground/50 text-sm font-bold">
               {t('見つかりませんでした')}
             </div>
           ) : (
             <div className="flex flex-col gap-1">
+              {/* 「自分のみ」オプション */}
+              {!searchQuery && (
+                <div
+                  onClick={() => setTempSelectedIds([])}
+                  onPointerDown={(e) => e.preventDefault()}
+                  className={`flex items-center gap-3 p-3 rounded-2xl cursor-pointer transition-colors ${
+                    tempSelectedIds.length === 0
+                      ? 'bg-primary/20 dark:bg-primary/30'
+                      : 'hover:bg-black/5 dark:hover:bg-white/5'
+                  }`}
+                >
+                  <div className="w-10 h-10 rounded-full overflow-hidden bg-primary/20 flex-shrink-0 flex items-center justify-center">
+                    <Icon name="person" className="text-primary opacity-70" />
+                  </div>
+                  <div className="flex-1 font-bold truncate">
+                    {t('自分のみ')}
+                  </div>
+                  <div className="w-6 h-6 flex items-center justify-center flex-shrink-0">
+                    {tempSelectedIds.length === 0 ? (
+                      <Icon name="check_circle" className="text-primary" />
+                    ) : (
+                      <div className="w-5 h-5 rounded-full border-2 border-foreground/20" />
+                    )}
+                  </div>
+                </div>
+              )}
+
               {filteredPeople.map((person) => {
                 const isSelected = tempSelectedIds.includes(person.id);
                 return (

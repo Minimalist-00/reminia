@@ -15,6 +15,7 @@ import { useSWRConfig } from 'swr';
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { usePeople } from '@/hooks/usePeople';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
+import { BetaBadge } from '@/components/BetaBadge';
 
 import {
   DndContext,
@@ -772,7 +773,10 @@ export default function SettingsPage() {
 
         {/* データのエクスポートカード */}
         <div className="settings-card">
-          <h2 className="settings-card-title">{t('データのエクスポート')}</h2>
+          <h2 className="settings-card-title flex items-center">
+            {t('データのエクスポート')}
+            <BetaBadge />
+          </h2>
           <div className="settings-card-divider" />
           
           <div className="settings-field-group">

@@ -264,6 +264,7 @@ const translations: Record<string, string> = {
   "思い出を更新しました": "Memory updated successfully",
   "メモリの作成が完了しました": "Memory created successfully",
   "プロフィール画像を更新しました": "Profile image updated",
+  "自分のみ": "Myself Only",
   "不明": "Unknown",
   "年": "years",
   "見る": "View",
@@ -528,7 +529,8 @@ const translations: Record<string, string> = {
   "タグ名は空にできません": "Tag name cannot be empty",
   "タグ名を変更しました": "Tag name updated successfully",
   "このタグを使用しているすべての人物からタグが削除されます。この操作は取り消せません。": "The tag will be removed from all people using it. This action cannot be undone.",
-  "タグを削除しました": "Tag deleted successfully"
+  "タグを削除しました": "Tag deleted successfully",
+  "開発中": "Beta"
 };
 
 // Check existing en.json

@@ -92,7 +92,7 @@ export type Database = {
       memories: {
         Row: {
           id: string
-          person_id: string
+          person_id: string | null
           title: string | null
           happened_at: string | null
           location: string | null
@@ -106,7 +106,7 @@ export type Database = {
         }
         Insert: {
           id?: string
-          person_id: string
+          person_id?: string | null
           title?: string | null
           happened_at?: string | null
           location?: string | null
@@ -120,7 +120,7 @@ export type Database = {
         }
         Update: {
           id?: string
-          person_id?: string
+          person_id?: string | null
           title?: string | null
           happened_at?: string | null
           location?: string | null
