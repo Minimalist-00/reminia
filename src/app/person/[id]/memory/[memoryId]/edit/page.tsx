@@ -234,13 +234,11 @@ export default function EditMemoryPage() {
     // 全体の思い出一覧のキャッシュも更新
     mutate('all-memories');
     
-    // 保存後は前の画面へ戻る
+    toast.success(t('思い出を更新しました'));
+    
+    // 保存後は該当する思い出の詳細ページへ遷移
     sessionStorage.removeItem(DRAFT_KEY);
-    if (window.history.length > 1) {
-      router.back();
-    } else {
-      router.push(`/person/${personId}?memoryId=${memoryId}`);
-    }
+    router.push(`/person/${personId}?memoryId=${memoryId}`);
   };
 
   if (isLoading) {
@@ -277,11 +275,11 @@ export default function EditMemoryPage() {
                   <>
                     {selectedPeople.map(person => (
                       <div key={person.id} className={`flex items-center gap-1.5 bg-primary/20 dark:bg-primary/30 py-1 rounded-full border border-primary/30 ${person.id !== personId ? 'pl-2 pr-1' : 'px-2'}`}>
-                        <div className="w-5 h-5 rounded-full overflow-hidden bg-primary/20 flex-shrink-0">
+                        <div className="w-5 h-5 rounded-full overflow-hidden bg-primary/20 flex-shrink-0 flex items-center justify-center">
                           {person.avatar_url ? (
                             <img src={person.avatar_url} alt={person.name} className="w-full h-full object-cover" />
                           ) : (
-                            <Icon name="person" size={12} className="opacity-70 m-auto mt-0.5" />
+                            <Icon name="person" size={12} className="opacity-70" />
                           )}
                         </div>
                         <span className="text-xs font-bold whitespace-nowrap">
@@ -448,10 +446,37 @@ export default function EditMemoryPage() {
                     <div className="flex flex-col flex-1 py-1">
                       <span className="text-sm font-bold text-foreground">{t('表紙画像')}</span>
                       <span className="text-xs text-foreground/60 leading-tight mt-0.5 mb-2.5">{t('一覧画面で表示される画像です')}</span>
+                      
+                      {imageUrls.length > 1 && (
+                        <div className="flex gap-2 mb-3 overflow-x-auto p-1">
+                          {imageUrls.map((url, idx) => (
+                            <button
+                              key={url}
+                              type="button"
+                              onClick={() => setThumbnailUrl(url)}
+                              className={`relative shrink-0 transition-all ${
+                                (thumbnailUrl === url || (!thumbnailUrl && idx === 0))
+                                  ? 'opacity-100' 
+                                  : 'opacity-50 hover:opacity-80'
+                              }`}
+                              title={t('この画像を表紙にする')}
+                            >
+                              <div className={`w-10 h-10 rounded-md overflow-hidden ${
+                                (thumbnailUrl === url || (!thumbnailUrl && idx === 0))
+                                  ? 'outline outline-2 outline-primary outline-offset-2'
+                                  : ''
+                              }`}>
+                                <img src={url} alt="" className="w-full h-full object-cover" />
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
                       <button 
                         type="button"
                         className="flex items-center justify-center w-fit px-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 text-foreground text-xs font-bold rounded-lg transition-all cursor-pointer active:scale-95"
-                        onClick={() => setCropImageSrc(imageUrls[0])}
+                        onClick={() => setCropImageSrc(thumbnailUrl || imageUrls[0])}
                       >
                         <Icon name="crop" size={14} className="mr-1.5 opacity-80" />
                         {t('位置を調整')}

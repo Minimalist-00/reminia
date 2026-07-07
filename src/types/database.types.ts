@@ -150,6 +150,7 @@ export type Database = {
           birth_date: string | null
           theme: 'light' | 'dark' | null
           language: 'ja' | 'en' | null
+          tag_order: string[] | null
           created_at: string | null
           updated_at: string | null
         }
@@ -160,6 +161,7 @@ export type Database = {
           birth_date?: string | null
           theme?: 'light' | 'dark' | null
           language?: 'ja' | 'en' | null
+          tag_order?: string[] | null
           created_at?: string | null
           updated_at?: string | null
         }
@@ -170,6 +172,7 @@ export type Database = {
           birth_date?: string | null
           theme?: 'light' | 'dark' | null
           language?: 'ja' | 'en' | null
+          tag_order?: string[] | null
           created_at?: string | null
           updated_at?: string | null
         }

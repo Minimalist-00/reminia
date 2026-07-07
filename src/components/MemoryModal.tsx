@@ -22,10 +22,16 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   useEffect(() => {
-    // Prevent scrolling on the body when modal is open
+    // Prevent scrolling on the body and html when modal is open
+    const originalBodyOverflow = document.body.style.overflow;
+    const originalHtmlOverflow = document.documentElement.style.overflow;
+    
     document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    
     return () => {
-      document.body.style.overflow = '';
+      document.body.style.overflow = originalBodyOverflow;
+      document.documentElement.style.overflow = originalHtmlOverflow;
     };
   }, []);
 
@@ -45,11 +51,20 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-background/80 backdrop-blur-sm" onClick={onClose}>
-      <Card className="w-full max-w-sm max-h-[90vh] overflow-y-auto p-0 shadow-xl" noHover={true} onClick={e => e.stopPropagation()}>
-        {memory.image_urls && memory.image_urls.length > 0 ? (
-          <div className="relative w-full h-64 group overflow-hidden rounded-t-[20px] rounded-b-[20px]">
-            <img src={memory.image_urls[currentImageIndex]} alt={memory.title || ''} className="w-full h-full object-cover transition-opacity duration-300" />
-            
+      <Card className="w-full max-w-sm max-h-[90vh] overflow-y-auto p-0 shadow-xl !bg-white dark:!bg-[#1e1e1e]" noHover={true} onClick={e => e.stopPropagation()}>
+        <div className="p-3 pb-0">
+          {memory.image_urls && memory.image_urls.length > 0 ? (
+            <div className="relative w-full h-64 group overflow-hidden rounded-[16px] bg-foreground/5">
+              {memory.image_urls.map((url, idx) => (
+                <img 
+                  key={url}
+                  src={url} 
+                  alt={`${memory.title || ''} - ${idx + 1}`} 
+                  className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
+                    idx === currentImageIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'
+                  }`} 
+                />
+              ))}
             {memory.image_urls.length > 1 && (
               <>
                 <div className="absolute left-0 top-0 w-[30%] h-full z-10 cursor-pointer" onClick={handlePrevImage} />
@@ -80,12 +95,13 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
             </div>
           </div>
         ) : (
-          <div className="w-full h-64 flex items-center justify-center bg-foreground/5">
+          <div className="w-full h-64 flex items-center justify-center bg-foreground/5 rounded-[16px]">
             <Icon name="photo" size={48} className="opacity-20" />
           </div>
         )}
+        </div>
         
-        <div className="p-6">
+        <div className="px-6 pt-6 pb-1">
           <h3 className="text-xl font-bold mb-2">{memory.title || t('タイトルなし')}</h3>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm opacity-70 mb-4">
             {memory.happened_at && (
@@ -200,7 +216,7 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
           )}
         </div>
         
-        <div className="p-4 border-t border-foreground/5 flex justify-between items-center">
+        <div className="px-6 pb-4 pt-2 flex justify-between items-center">
           <div className="flex gap-2">
             <Link href={`/person/${memory.person_id}/memory/${memory.id}/edit`}>
               <Button 

@@ -422,7 +422,7 @@ export default function MemoriesPage() {
           {isSpeedDialOpen && (
             <div className="flex flex-col gap-4 mb-2 items-center">
               <Link href="/memory/add" className="relative flex items-center justify-center group animate-in slide-in-from-bottom-8 fade-in zoom-in-90 duration-300 fill-mode-both" onClick={() => setNavigatingAction('memory')}>
-                <span className="absolute right-full mr-4 top-1/2 -translate-y-1/2 whitespace-nowrap bg-background dark:bg-gray-800 text-foreground dark:text-white text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-foreground/5 dark:border-gray-700 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">{t('思い出を追加')}</span>
+                <span className="absolute right-full mr-4 top-1/2 -translate-y-1/2 whitespace-nowrap bg-foreground dark:bg-gray-800 text-white text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-white dark:border-gray-700 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">{t('思い出を追加')}</span>
                 <Button variant="icon" className="w-12 h-12 !p-0 !rounded-full shadow-md !bg-white dark:!bg-gray-800 hover:!bg-gray-100 dark:hover:!bg-gray-700 border border-foreground/5 transition-transform hover:scale-105">
                   {navigatingAction === 'memory' ? (
                     <Icon name="sync" size={24} className="text-primary animate-spin" />
@@ -432,7 +432,7 @@ export default function MemoriesPage() {
                 </Button>
               </Link>
               <Link href="/person/add" className="relative flex items-center justify-center group animate-in slide-in-from-bottom-4 fade-in zoom-in-90 duration-200 fill-mode-both" onClick={() => setNavigatingAction('person')}>
-                <span className="absolute right-full mr-4 top-1/2 -translate-y-1/2 whitespace-nowrap bg-background dark:bg-gray-800 text-foreground dark:text-white text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-foreground/5 dark:border-gray-700 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">{t('人物を追加')}</span>
+                <span className="absolute right-full mr-4 top-1/2 -translate-y-1/2 whitespace-nowrap bg-foreground dark:bg-gray-800 text-white text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-white dark:border-gray-700 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">{t('人物を追加')}</span>
                 <Button variant="icon" className="w-12 h-12 !p-0 !rounded-full shadow-md !bg-white dark:!bg-gray-800 hover:!bg-gray-100 dark:hover:!bg-gray-700 border border-foreground/5 transition-transform hover:scale-105">
                   {navigatingAction === 'person' ? (
                     <Icon name="sync" size={24} className="text-primary animate-spin" />

@@ -16,6 +16,141 @@ import { compressAndUploadImage } from '@/utils/imageUpload';
 import { usePeople } from '@/hooks/usePeople';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
 
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+  useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+
+interface SortableTagItemProps {
+  tag: string;
+  count: number;
+  editingTag: string | null;
+  editValue: string;
+  isRenaming: boolean;
+  setEditValue: (val: string) => void;
+  handleRenameTag: (tag: string) => void;
+  setEditingTag: (tag: string | null) => void;
+  handleDeleteTag: (tag: string) => void;
+  t: (key: string) => string;
+}
+
+function SortableTagItem({
+  tag,
+  count,
+  editingTag,
+  editValue,
+  isRenaming,
+  setEditValue,
+  handleRenameTag,
+  setEditingTag,
+  handleDeleteTag,
+  t
+}: SortableTagItemProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: tag });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 10 : 1,
+    backgroundColor: isDragging ? 'var(--background-secondary)' : undefined,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`flex items-center justify-between py-2.5 border-b border-gray-100 dark:border-white/5 last:border-b-0 ${isDragging ? 'opacity-50' : ''}`}
+    >
+      {editingTag === tag ? (
+        <div className="flex items-center gap-2 flex-1 mr-4">
+          <Input
+            type="text"
+            value={editValue}
+            onChange={(e) => setEditValue(e.target.value)}
+            className="py-1 px-3 text-sm h-9"
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
+              if (e.key === 'Enter') handleRenameTag(tag);
+              if (e.key === 'Escape') setEditingTag(null);
+            }}
+            autoFocus
+          />
+          <button
+            onClick={() => handleRenameTag(tag)}
+            disabled={isRenaming}
+            className="btn-icon text-primary p-1"
+            title={t('保存')}
+          >
+            <Icon name="check" size={20} />
+          </button>
+          <button
+            onClick={() => setEditingTag(null)}
+            className="btn-icon text-gray-400 p-1"
+            title={t('キャンセル')}
+          >
+            <Icon name="close" size={20} />
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-semibold">#{tag}</span>
+            <span className="text-xs text-gray-400">({count})</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => {
+                setEditingTag(tag);
+                setEditValue(tag);
+              }}
+              className="btn-icon text-gray-500 hover:text-foreground p-1"
+              title={t('名前変更')}
+            >
+              <Icon name="edit" size={18} />
+            </button>
+            <button
+              onClick={() => handleDeleteTag(tag)}
+              className="btn-icon text-red-500 hover:text-red-600 p-1"
+              title={t('削除')}
+            >
+              <Icon name="delete" size={18} />
+            </button>
+            {/* Drag Handle */}
+            <button
+              className="btn-icon text-gray-400 cursor-grab active:cursor-grabbing p-1 touch-none ml-1"
+              title={t('並び替え')}
+              {...attributes}
+              {...listeners}
+            >
+              <Icon name="menu" size={20} />
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function SettingsPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -42,6 +177,14 @@ export default function SettingsPage() {
   const [editValue, setEditValue] = useState('');
   const [isRenaming, setIsRenaming] = useState(false);
   const [isTagsExpanded, setIsTagsExpanded] = useState(false);
+  const [tagOrder, setTagOrder] = useState<string[]>([]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
 
   // タグの使用回数の集計とユニークなタグ一覧の作成
   const tagCounts = React.useMemo(() => {
@@ -59,6 +202,31 @@ export default function SettingsPage() {
   const uniqueTags = React.useMemo(() => {
     return Object.keys(tagCounts).sort((a, b) => tagCounts[b] - tagCounts[a]);
   }, [tagCounts]);
+
+  const orderedTags = React.useMemo(() => {
+    const sorted = [...uniqueTags];
+    sorted.sort((a, b) => {
+      const idxA = tagOrder.indexOf(a);
+      const idxB = tagOrder.indexOf(b);
+      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+      if (idxA !== -1) return -1;
+      if (idxB !== -1) return 1;
+      return tagCounts[b] - tagCounts[a];
+    });
+    return sorted;
+  }, [uniqueTags, tagOrder, tagCounts]);
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      const oldIndex = orderedTags.indexOf(active.id as string);
+      const newIndex = orderedTags.indexOf(over.id as string);
+      const newOrder = arrayMove(orderedTags, oldIndex, newIndex);
+      setTagOrder(newOrder);
+      // Immediately save to profile
+      saveProfileField('tag_order', newOrder, { title: t('並び替えを保存しました'), description: '' });
+    }
+  };
 
   const handleRenameTag = async (oldTag: string) => {
     const newTag = editValue.trim();
@@ -131,6 +299,7 @@ export default function SettingsPage() {
         setAvatarUrl(data.avatar_url || null);
         setBirthDate(data.birth_date || '');
         if (data.language) setLanguage(data.language as 'ja' | 'en');
+        if (data.tag_order) setTagOrder(data.tag_order);
       }
       
       const currentTheme = (data && data.theme) 
@@ -545,72 +714,37 @@ export default function SettingsPage() {
             <div className="mt-4 animate-in fade-in slide-in-from-top-2 duration-200">
               <div className="settings-card-divider" />
               
-              {uniqueTags.length === 0 ? (
+              {orderedTags.length === 0 ? (
                 <p className="text-sm text-gray-500 py-2">{t('登録されているタグはありません。')}</p>
               ) : (
-                <div className="flex flex-col gap-2">
-                  {uniqueTags.map((tag) => (
-                    <div key={tag} className="flex items-center justify-between py-2.5 border-b border-gray-100 dark:border-white/5 last:border-b-0">
-                      {editingTag === tag ? (
-                        <div className="flex items-center gap-2 flex-1 mr-4">
-                          <Input
-                            type="text"
-                            value={editValue}
-                            onChange={(e) => setEditValue(e.target.value)}
-                            className="py-1 px-3 text-sm h-9"
-                            onKeyDown={(e) => {
-                              if (e.nativeEvent.isComposing) return;
-                              if (e.key === 'Enter') handleRenameTag(tag);
-                              if (e.key === 'Escape') setEditingTag(null);
-                            }}
-                            autoFocus
-                          />
-                          <button
-                            onClick={() => handleRenameTag(tag)}
-                            disabled={isRenaming}
-                            className="btn-icon text-primary p-1"
-                            title={t('保存')}
-                          >
-                            <Icon name="check" size={20} />
-                          </button>
-                          <button
-                            onClick={() => setEditingTag(null)}
-                            className="btn-icon text-gray-400 p-1"
-                            title={t('キャンセル')}
-                          >
-                            <Icon name="close" size={20} />
-                          </button>
-                        </div>
-                      ) : (
-                        <>
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-semibold">#{tag}</span>
-                            <span className="text-xs text-gray-400">({tagCounts[tag]})</span>
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <button
-                              onClick={() => {
-                                setEditingTag(tag);
-                                setEditValue(tag);
-                              }}
-                              className="btn-icon text-gray-500 hover:text-foreground p-1"
-                              title={t('名前変更')}
-                            >
-                              <Icon name="edit" size={18} />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteTag(tag)}
-                              className="btn-icon text-red-500 hover:text-red-700 p-1"
-                              title={t('削除')}
-                            >
-                              <Icon name="delete" size={18} />
-                            </button>
-                          </div>
-                        </>
-                      )}
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={handleDragEnd}
+                >
+                  <SortableContext
+                    items={orderedTags}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    <div className="flex flex-col gap-2">
+                      {orderedTags.map((tag) => (
+                        <SortableTagItem
+                          key={tag}
+                          tag={tag}
+                          count={tagCounts[tag]}
+                          editingTag={editingTag}
+                          editValue={editValue}
+                          isRenaming={isRenaming}
+                          setEditValue={setEditValue}
+                          handleRenameTag={handleRenameTag}
+                          setEditingTag={setEditingTag}
+                          handleDeleteTag={handleDeleteTag}
+                          t={t}
+                        />
+                      ))}
                     </div>
-                  ))}
-                </div>
+                  </SortableContext>
+                </DndContext>
               )}
             </div>
           )}

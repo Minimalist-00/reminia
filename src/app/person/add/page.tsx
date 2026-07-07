@@ -566,10 +566,37 @@ function MemoryInputBlock({
               <div className="flex flex-col flex-1 py-1">
                 <span className="text-sm font-bold text-foreground">{t('表紙画像')}</span>
                 <span className="text-xs text-foreground/60 leading-tight mt-0.5 mb-2.5">{t('一覧画面で表示される画像です')}</span>
+                
+                {memory.imageUrls.length > 1 && (
+                  <div className="flex gap-2 mb-3 overflow-x-auto p-1">
+                    {memory.imageUrls.map((url, idx) => (
+                      <button
+                        key={url}
+                        type="button"
+                        onClick={() => onChange({ ...memory, thumbnailUrl: url })}
+                        className={`relative shrink-0 transition-all ${
+                          (memory.thumbnailUrl === url || (!memory.thumbnailUrl && idx === 0))
+                            ? 'opacity-100' 
+                            : 'opacity-50 hover:opacity-80'
+                        }`}
+                        title={t('この画像を表紙にする')}
+                      >
+                        <div className={`w-10 h-10 rounded-md overflow-hidden ${
+                          (memory.thumbnailUrl === url || (!memory.thumbnailUrl && idx === 0))
+                            ? 'outline outline-2 outline-primary outline-offset-2'
+                            : ''
+                        }`}>
+                          <img src={url} alt="" className="w-full h-full object-cover" />
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
                 <button 
                   type="button"
                   className="flex items-center justify-center w-fit px-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 text-foreground text-xs font-bold rounded-lg transition-all cursor-pointer active:scale-95"
-                  onClick={() => setCropImageSrc(memory.imageUrls[0])}
+                  onClick={() => setCropImageSrc(memory.thumbnailUrl || memory.imageUrls[0])}
                 >
                   <Icon name="crop" size={14} className="mr-1.5 opacity-80" />
                   {t('位置を調整')}

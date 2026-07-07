@@ -259,6 +259,23 @@ const keys = [
 ];
 
 const translations: Record<string, string> = {
+  "サムネイルを設定しました": "Thumbnail set successfully",
+  "サムネイルのアップロードに失敗しました": "Failed to upload thumbnail",
+  "思い出を更新しました": "Memory updated successfully",
+  "メモリの作成が完了しました": "Memory created successfully",
+  "プロフィール画像を更新しました": "Profile image updated",
+  "不明": "Unknown",
+  "年": "years",
+  "見る": "View",
+  "例: 2024年夏": "e.g. Summer 2024",
+  "もっと見る": "See more",
+  "例: 旅行, 記念日, デート": "e.g. Travel, Anniversary, Date",
+  "親密度の非表示": "Hide closeness",
+  "表紙画像": "Cover Image",
+  "一覧画面で表示される画像です": "This image will be displayed on the list screen",
+  "この画像を表紙にする": "Set this image as cover",
+  "位置を調整": "Adjust position",
+  "並び替えを保存しました": "Sort order saved successfully",
   ",": ",",
   "AIで一括パースする": "Bulk parse with AI",
   "AIで自動振り分け": "Auto-categorize with AI",
