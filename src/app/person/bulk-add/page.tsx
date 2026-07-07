@@ -179,7 +179,7 @@ export default function BulkAddPersonPage() {
               
               <Textarea 
                 label={t('人物リスト')} 
-                placeholder={t('【入力フォーマットの例】\n🇯🇵☀️momo:（27）/ 渋谷でバーテンダーしてる / ☆☆\n🇹🇼Lonny / カップルでスノボインストラクターをしてる / 男性 / ☆\n🇸🇦Osama / 最初の方に仲良くなった / 男性 / ☆☆')}
+                placeholder={t('【入力フォーマットの例】\nアキラ / 28歳 / 男性 / 日本 / ☆☆ / バーテンダーをしている / 2023年夏\nソフィア / 32歳 / 女性 / イタリア / ☆☆☆ / デザイナーで話がとても合う / 去年の冬\nジェームス / 25歳 / 男性 / アメリカ / ☆ / 旅行中に偶然出会った / 2022年')}
                 value={bulkText}
                 onChange={(e) => setBulkText(e.target.value)}
                 rows={8}
