@@ -307,7 +307,7 @@ export default function MemoriesPage() {
                     </div>
                   )}
                   <Card 
-                    className="flex items-center gap-3 cursor-pointer hover:shadow-md transition-shadow p-3"
+                    className="flex items-center gap-3 cursor-pointer p-3 transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] active:translate-y-0"
                     onClick={() => {
                       setSelectedMemory(memory);
                       setCurrentImageIndex(0);
@@ -375,7 +375,7 @@ export default function MemoriesPage() {
                     </div>
                   )}
                   <div 
-                    className="aspect-square bg-foreground/5 rounded-2xl overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-shadow relative"
+                    className="aspect-square bg-foreground/5 rounded-2xl overflow-hidden cursor-pointer shadow-sm relative transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-xl hover:scale-[1.03] active:scale-[0.98] active:translate-y-0"
                     onClick={() => {
                       setSelectedMemory(memory);
                       setCurrentImageIndex(0);
