@@ -14,7 +14,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const { t } = useLanguage();
+  const { t, language, setLanguage } = useLanguage();
 
   useEffect(() => {
     // ページロード時にURLのハッシュをチェック（メールリンクからの遷移判定）
@@ -94,6 +94,7 @@ export default function LoginPage() {
 
   return (
     <div className="flex flex-col flex-1 p-6 items-center justify-center relative min-h-[80vh]">
+
       <div className="w-full max-w-sm flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4">
 
         <div className="text-center flex flex-col gap-2">
@@ -141,6 +142,26 @@ export default function LoginPage() {
             </button>
           </div>
         </form>
+
+        {/* 言語切り替えトグル */}
+        <div className="flex justify-center mt-2 animate-in fade-in">
+          <div className="flex items-center gap-1 bg-white/50 dark:bg-black/50 backdrop-blur-md rounded-full p-1 border border-gray-200 dark:border-white/10 shadow-sm">
+            <button
+              type="button"
+              onClick={() => setLanguage('ja')}
+              className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-all duration-200 ${language === 'ja' ? 'bg-white dark:bg-neutral-800 shadow-sm text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
+            >
+              JP
+            </button>
+            <button
+              type="button"
+              onClick={() => setLanguage('en')}
+              className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-all duration-200 ${language === 'en' ? 'bg-white dark:bg-neutral-800 shadow-sm text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
+            >
+              EN
+            </button>
+          </div>
+        </div>
 
       </div>
     </div>
