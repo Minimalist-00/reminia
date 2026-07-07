@@ -16,6 +16,7 @@ import { MultiPersonSelectModal } from '@/components/MultiPersonSelectModal';
 import { SortableImageList } from '@/components/SortableImageList';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { PageContainer } from '@/components/PageContainer';
+import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { getFlagEmoji } from '@/utils/country';
 
 export default function GlobalAddMemoryPage() {
@@ -31,6 +32,23 @@ export default function GlobalAddMemoryPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
+  const [isCropping, setIsCropping] = useState(false);
+
+  const handleCropComplete = async (croppedFile: File) => {
+    setIsCropping(true);
+    const url = await compressAndUploadImage(croppedFile);
+    if (url) {
+      setThumbnailUrl(url);
+      toast.success(t('サムネイルを設定しました'));
+    } else {
+      toast.error(t('サムネイルのアップロードに失敗しました'));
+    }
+    setIsCropping(false);
+    setCropImageSrc(null);
+  };
 
   const [selectedPersonIds, setSelectedPersonIds] = useState<string[]>([]);
   const [isPersonModalOpen, setIsPersonModalOpen] = useState(false);
@@ -49,6 +67,7 @@ export default function GlobalAddMemoryPage() {
         if (parsed.location !== undefined) setLocation(parsed.location);
         if (parsed.description !== undefined) setDescription(parsed.description);
         if (parsed.imageUrls !== undefined) setImageUrls(parsed.imageUrls);
+        if (parsed.thumbnailUrl !== undefined) setThumbnailUrl(parsed.thumbnailUrl);
         if (parsed.selectedPersonIds !== undefined) setSelectedPersonIds(parsed.selectedPersonIds);
       } catch(e) {}
     }
@@ -57,9 +76,9 @@ export default function GlobalAddMemoryPage() {
 
   useEffect(() => {
     if (!isRestored) return;
-    const state = { title, happenedAt, location, description, imageUrls, selectedPersonIds };
+    const state = { title, happenedAt, location, description, imageUrls, thumbnailUrl, selectedPersonIds };
     sessionStorage.setItem(DRAFT_KEY, JSON.stringify(state));
-  }, [isRestored, title, happenedAt, location, description, imageUrls, selectedPersonIds]);
+  }, [isRestored, title, happenedAt, location, description, imageUrls, thumbnailUrl, selectedPersonIds]);
 
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -120,6 +139,7 @@ export default function GlobalAddMemoryPage() {
       location: location.trim() || null,
       description: description.trim() || null,
       image_urls: imageUrls.length > 0 ? imageUrls : null,
+      thumbnail_url: thumbnailUrl || null,
       shared_with_ids: selectedPersonIds.length > 1 ? selectedPersonIds : null,
     };
 
@@ -153,7 +173,12 @@ export default function GlobalAddMemoryPage() {
     }
     
     // 全体の思い出一覧のキャッシュも更新
-    mutate('all-memories');
+    if (insertedMemory) {
+      mutate('all-memories', (currentMemories: any) => {
+        if (!Array.isArray(currentMemories)) return [insertedMemory];
+        return [insertedMemory, ...currentMemories];
+      }, false);
+    }
     
     // 保存後はメモリ一覧画面に戻る
     sessionStorage.removeItem(DRAFT_KEY);
@@ -286,8 +311,64 @@ export default function GlobalAddMemoryPage() {
                 <label className="text-sm font-bold">{t('思い出の画像 (最大5枚)')}</label>
                 <span className="text-xs text-foreground/60 font-medium">{imageUrls.length} / 5 {t('枚')}</span>
               </div>
-              
-              <SortableImageList images={imageUrls} onChange={setImageUrls} />
+
+              {imageUrls.length > 0 && (
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-start gap-3 bg-foreground/5 p-3 rounded-xl border border-foreground/10">
+                    <div className="w-20 h-20 rounded-lg overflow-hidden bg-foreground/10 relative shrink-0 shadow-sm">
+                      <img 
+                        src={thumbnailUrl || imageUrls[0]} 
+                        alt="Thumbnail" 
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="flex flex-col flex-1 py-1">
+                      <span className="text-sm font-bold text-foreground">{t('表紙画像')}</span>
+                      <span className="text-xs text-foreground/60 leading-tight mt-0.5 mb-2.5">{t('一覧画面で表示される画像です')}</span>
+                      
+                      {imageUrls.length > 1 && (
+                        <div className="flex gap-2 mb-3 overflow-x-auto p-1">
+                          {imageUrls.map((url, idx) => (
+                            <button
+                              key={url}
+                              type="button"
+                              onClick={() => setThumbnailUrl(url)}
+                              className={`relative shrink-0 transition-all ${
+                                (thumbnailUrl === url || (!thumbnailUrl && idx === 0))
+                                  ? 'opacity-100' 
+                                  : 'opacity-50 hover:opacity-80'
+                              }`}
+                              title={t('この画像を表紙にする')}
+                            >
+                              <div className={`w-10 h-10 rounded-md overflow-hidden ${
+                                (thumbnailUrl === url || (!thumbnailUrl && idx === 0))
+                                  ? 'outline outline-2 outline-primary outline-offset-2'
+                                  : ''
+                              }`}>
+                                <img src={url} alt="" className="w-full h-full object-cover" />
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      <button 
+                        type="button"
+                        className="flex items-center justify-center w-fit px-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 text-foreground text-xs font-bold rounded-lg transition-all cursor-pointer active:scale-95"
+                        onClick={() => setCropImageSrc(thumbnailUrl || imageUrls[0])}
+                      >
+                        <Icon name="crop" size={14} className="mr-1.5 opacity-80" />
+                        {t('位置を調整')}
+                      </button>
+                    </div>
+                  </div>
+
+                  <SortableImageList 
+                    images={imageUrls} 
+                    onChange={setImageUrls} 
+                  />
+                </div>
+              )}
 
               {imageUrls.length < 5 && (
                 <div className="flex justify-center mt-2">
@@ -318,6 +399,19 @@ export default function GlobalAddMemoryPage() {
           {isSubmitting ? <><Icon name="sync" className="animate-spin mr-2" />{t('保存中...')}</> : t('保存する')}
         </Button>
       </form>
+
+      {cropImageSrc && (
+        <ImageCropperModal
+          isOpen={!!cropImageSrc}
+          imageSrc={cropImageSrc}
+          onClose={() => setCropImageSrc(null)}
+          onCropCompleteAction={handleCropComplete}
+        />
+      )}
+      
+      {isCropping && (
+        <div className="fixed inset-0 z-[9999] bg-white/30 dark:bg-black/30 cursor-wait backdrop-blur-[1px]" />
+      )}
 
       {/* 人物選択モーダル */}
       {!isPeopleLoading && (

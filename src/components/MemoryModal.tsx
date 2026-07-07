@@ -51,7 +51,8 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-background/80 backdrop-blur-sm" onClick={onClose}>
-      <Card className="w-full max-w-sm max-h-[90vh] overflow-y-auto p-0 shadow-xl !bg-white dark:!bg-[#1e1e1e]" noHover={true} onClick={e => e.stopPropagation()}>
+      <Card className="w-full max-w-sm max-h-[90vh] flex flex-col p-0 shadow-xl !bg-white dark:!bg-[#1e1e1e]" noHover={true} onClick={e => e.stopPropagation()}>
+        <div className="overflow-y-auto flex-1 min-h-0">
         <div className="p-3 pb-0">
           {memory.image_urls && memory.image_urls.length > 0 ? (
             <div className="relative w-full h-64 group overflow-hidden rounded-[16px] bg-foreground/5">
@@ -101,7 +102,7 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
         )}
         </div>
         
-        <div className="px-6 pt-6 pb-1">
+        <div className="px-6 pt-6 pb-5">
           <h3 className="text-xl font-bold mb-2">{memory.title || t('タイトルなし')}</h3>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm opacity-70 mb-4">
             {memory.happened_at && (
@@ -215,8 +216,9 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
             </div>
           )}
         </div>
+        </div>
         
-        <div className="px-6 pb-4 pt-2 flex justify-between items-center">
+        <div className="px-6 pb-4 pt-3 flex justify-between items-center border-t border-foreground/5 flex-shrink-0">
           <div className="flex gap-2">
             <Link href={`/person/${memory.person_id}/memory/${memory.id}/edit`}>
               <Button 

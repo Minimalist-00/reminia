@@ -533,3 +533,41 @@ nextjs-portal,
   z-index: 99999 !important;
 }
 
+/* ===== スマホ横向き非対応オーバーレイ ===== */
+@media screen and (orientation: landscape) and (max-height: 500px) {
+  .rotate-overlay {
+    display: flex !important;
+  }
+}
+
+.rotate-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  background: var(--background);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 2rem;
+}
+
+.rotate-overlay__icon {
+  font-size: 3rem;
+  animation: rotate-hint 1.5s ease-in-out infinite alternate;
+}
+
+.rotate-overlay__text {
+  color: var(--foreground);
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.6;
+}
+
+@keyframes rotate-hint {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(-90deg); }
+}
+
