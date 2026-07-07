@@ -203,7 +203,7 @@ export function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
                   type="file" 
                   ref={fileInputRef} 
                   onChange={handleFileChange} 
-                  accept="image/*" 
+                  accept="image/jpeg, image/png, image/webp, image/gif, image/heic"
                   multiple
                   className="hidden" 
                 />

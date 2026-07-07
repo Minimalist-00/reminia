@@ -9,16 +9,12 @@ import { Textarea } from '@/components/Textarea';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
-import { CountrySelect } from '@/components/CountrySelect';
 import { PageContainer } from '@/components/PageContainer';
 import { supabase } from '@/utils/supabase/client';
-import { Database } from '@/types/database.types';
-import { parsePeopleBulk, BulkParsedPerson } from '@/app/actions/parsePeopleBulk';
+import { parsePeopleBulk } from '@/app/actions/parsePeopleBulk';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
-
-type ClosenessLevel = Database['public']['Enums']['closeness_level'];
-type GenderType = Database['public']['Enums']['gender_type'];
+import { PersonFormFields, PersonFormData } from '@/components/PersonFormFields';
 
 export default function BulkAddPersonPage() {
   const router = useRouter();
@@ -29,7 +25,8 @@ export default function BulkAddPersonPage() {
   const [defaultTagsInput, setDefaultTagsInput] = useState('フィリピン留学');
   
   // 解析結果用
-  const [parsedList, setParsedList] = useState<(BulkParsedPerson & { tags: string[] })[]>([]);
+  const [parsedList, setParsedList] = useState<PersonFormData[]>([]);
+  const [tagInputs, setTagInputs] = useState<string[]>([]);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -42,11 +39,20 @@ export default function BulkAddPersonPage() {
       if (results && results.length > 0) {
         // デフォルトタグを設定してステートに入れる
         const initialTags = defaultTagsInput.split(',').map(t => t.trim()).filter(Boolean);
-        const mapped = results.map(p => ({
-          ...p,
-          tags: initialTags
+        const mapped: PersonFormData[] = results.map(p => ({
+          name: p.name || '',
+          country: p.country_code || 'JP',
+          closeness: p.closeness || 'none',
+          gender: p.gender || '',
+          metAt: p.met_at || '',
+          contactModes: p.contact_modes || [],
+          ageInfo: p.ageInfoText || '',
+          memo: p.memo || '',
+          tags: [...initialTags],
+          avatarUrl: ''
         }));
         setParsedList(mapped);
+        setTagInputs(new Array(mapped.length).fill(''));
         toast.success(t('成功'), { description: `${results.length}${t('人のデータをパースしました。内容を確認・編集してください。')}` });
       } else {
         toast.error(t('エラー'), { description: t('データの抽出に失敗しました。フォーマットを確認してください。') });
@@ -59,20 +65,25 @@ export default function BulkAddPersonPage() {
     }
   };
 
-  const handleUpdateField = (index: number, field: keyof BulkParsedPerson | 'tags', value: any) => {
-    setParsedList(prev => prev.map((item, idx) => {
-      if (idx === index) {
-        return {
-          ...item,
-          [field]: value
-        };
-      }
-      return item;
-    }));
+  const handleUpdatePerson = (index: number, data: PersonFormData) => {
+    setParsedList(prev => {
+      const newList = [...prev];
+      newList[index] = data;
+      return newList;
+    });
+  };
+
+  const handleUpdateTagInput = (index: number, val: string) => {
+    setTagInputs(prev => {
+      const newInputs = [...prev];
+      newInputs[index] = val;
+      return newInputs;
+    });
   };
 
   const handleRemovePerson = (index: number) => {
     setParsedList(prev => prev.filter((_, idx) => idx !== index));
+    setTagInputs(prev => prev.filter((_, idx) => idx !== index));
   };
 
   const handleSaveAll = async () => {
@@ -82,10 +93,12 @@ export default function BulkAddPersonPage() {
     try {
       const recordsToInsert = parsedList.map(p => ({
         name: p.name.trim(),
-        country_code: p.country_code || null,
+        country_code: p.country || null,
         closeness: p.closeness,
         gender: p.gender || null,
-        birth_year: p.birth_year,
+        met_at: p.metAt || null,
+        contact_modes: p.contactModes.length > 0 ? p.contactModes : null,
+        age_raw: p.ageInfo.trim() || null,
         memo: p.memo.trim() || null,
         tags: p.tags
       }));
@@ -97,9 +110,23 @@ export default function BulkAddPersonPage() {
 
       if (error) {
         setIsSubmitting(false);
-        console.error('Error batch inserting people:', error);
-        toast.error(t('エラー'), { description: t('保存に失敗しました。') });
+        console.error('Error batch inserting people:', error.message || error);
+        toast.error(t('エラー'), { description: error.message || t('保存に失敗しました。') });
         return;
+      }
+
+      // 非同期で年齢をパースする
+      if (data) {
+        data.forEach(person => {
+          const original = parsedList.find(p => p.name.trim() === person.name);
+          if (original && original.ageInfo.trim()) {
+            fetch('/api/parse-age', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ personId: person.id, ageRawText: original.ageInfo.trim() })
+            }).catch(err => console.error('Background AI parsing failed:', err));
+          }
+        });
       }
 
       // SWRキャッシュの即時更新
@@ -107,6 +134,9 @@ export default function BulkAddPersonPage() {
         if (!currentPeople || !Array.isArray(currentPeople)) return undefined;
         return [...(data || []), ...currentPeople];
       });
+      
+      // 確実に再フェッチさせる
+      mutate('people');
 
       toast.success(t('成功'), { description: `${parsedList.length}${t('人の追加に成功しました！')}` });
       router.push('/');
@@ -182,7 +212,10 @@ export default function BulkAddPersonPage() {
               <Button 
                 variant="icon" 
                 className="text-red-500 hover:bg-red-500/10 rounded-full"
-                onClick={() => setParsedList([])}
+                onClick={() => {
+                  setParsedList([]);
+                  setTagInputs([]);
+                }}
                 title={t('やり直す')}
               >
                 <Icon name="restart_alt" />
@@ -195,7 +228,7 @@ export default function BulkAddPersonPage() {
                   <button 
                     type="button" 
                     onClick={() => handleRemovePerson(index)} 
-                    className="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition-colors p-1"
+                    className="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition-colors p-1 z-10"
                     title={t('この人物を削除')}
                   >
                     <Icon name="delete" size={20} />
@@ -203,76 +236,13 @@ export default function BulkAddPersonPage() {
 
                   <div className="text-xs font-bold text-gray-400 mb-3">#{index + 1} {t('人目')}</div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <Input 
-                      label={t('名前')} 
-                      placeholder={t('名前')} 
-                      value={person.name} 
-                      onChange={(e) => handleUpdateField(index, 'name', e.target.value)} 
-                    />
-
-                    <CountrySelect 
-                      value={person.country_code} 
-                      onChange={(val) => handleUpdateField(index, 'country_code', val)} 
-                    />
-
-                    <div className="flex flex-col gap-2">
-                      <label className="text-sm font-bold">{t('性別')}</label>
-                      <select 
-                        className="input-field"
-                        value={person.gender}
-                        onChange={(e) => handleUpdateField(index, 'gender', e.target.value as GenderType | '')}
-                      >
-                        <option value="">{t('未設定')}</option>
-                        <option value="male">{t('男性')}</option>
-                        <option value="female">{t('女性')}</option>
-                        <option value="other">{t('その他')}</option>
-                      </select>
-                    </div>
-
-                    <div className="flex flex-col gap-2">
-                      <label className="text-sm font-bold">{t('親密度')}</label>
-                      <select 
-                        className="input-field"
-                        value={person.closeness}
-                        onChange={(e) => handleUpdateField(index, 'closeness', e.target.value as ClosenessLevel)}
-                      >
-                        <option value="none">{t('無 (★なし)')}</option>
-                        <option value="level_1">{t('★ (繋がりがある)')}</option>
-                        <option value="level_2">{t('★★ (会う機会があれば)')}</option>
-                        <option value="level_3">{t('★★★ (会いたい！)')}</option>
-                        <option value="special">{t('特別 (特別な存在)')}</option>
-                      </select>
-                    </div>
-
-                    <Input 
-                      label={t('生まれ年 (西暦)')} 
-                      placeholder={t('例: 2002 (自動計算済)')} 
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      autoComplete="off"
-                      value={person.birth_year || ''} 
-                      onChange={(e) => handleUpdateField(index, 'birth_year', e.target.value ? Number(e.target.value) : null)} 
-                    />
-
-                    <Input 
-                      label={t('タグ (カンマ区切り)')} 
-                      placeholder={t('例: 留学, 友達')} 
-                      value={person.tags.join(', ')} 
-                      onChange={(e) => handleUpdateField(index, 'tags', e.target.value.split(',').map(t => t.trim()).filter(Boolean))} 
-                    />
-
-                    <div className="md:col-span-2">
-                      <Textarea 
-                        label={t('メモ')} 
-                        placeholder={t('メモ')} 
-                        value={person.memo} 
-                        onChange={(e) => handleUpdateField(index, 'memo', e.target.value)} 
-                        rows={2}
-                      />
-                    </div>
-                  </div>
+                  <PersonFormFields 
+                    data={person}
+                    onChange={(data) => handleUpdatePerson(index, data)}
+                    tagInput={tagInputs[index] || ''}
+                    onTagInputChange={(val) => handleUpdateTagInput(index, val)}
+                    hideAvatar={true}
+                  />
                 </Card>
               ))}
             </div>
@@ -281,7 +251,10 @@ export default function BulkAddPersonPage() {
               <Button 
                 type="button" 
                 className="flex-1 py-4 text-lg bg-gray-200 text-gray-800 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600" 
-                onClick={() => setParsedList([])}
+                onClick={() => {
+                  setParsedList([]);
+                  setTagInputs([]);
+                }}
                 disabled={isSubmitting}
               >
                 {t('キャンセル')}

@@ -232,6 +232,9 @@ export default function EditPersonPage() {
       return currentPeople.map((p: any) => p.id === id ? updatedPerson : p);
     });
     
+    // 確実に再フェッチさせる
+    mutate('people');
+    
     sessionStorage.removeItem(DRAFT_KEY);
     router.push(`/person/${id}?updated=true`);
   };
@@ -260,6 +263,9 @@ export default function EditPersonPage() {
             if (!Array.isArray(currentPeople)) return currentPeople;
             return currentPeople.filter((p: any) => p.id !== id);
           });
+          
+          // 確実に再フェッチさせる
+          mutate('people');
           toast.success(t('削除が完了しました'));
           router.push('/');
           router.refresh();
@@ -311,7 +317,8 @@ export default function EditPersonPage() {
                     type="file" 
                     ref={fileInputRef} 
                     onChange={handleFileChange} 
-                    accept="image/*" 
+                    accept="image/jpeg, image/png, image/webp, image/gif, image/heic"
+                    multiple
                     className="hidden" 
                   />
                   <Button 
@@ -449,7 +456,7 @@ export default function EditPersonPage() {
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold">{t('親密度')}</label>
               <select 
-                className="input-field appearance-none w-[100%]"
+                className="input-field appearance-none w-full"
                 value={closeness}
                 onChange={(e) => setCloseness(e.target.value as ClosenessLevel)}
               >

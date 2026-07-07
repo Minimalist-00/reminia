@@ -67,8 +67,8 @@ export function MultiPersonSelectModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
-      <div className="bg-white dark:bg-zinc-900 w-full max-w-md max-h-[80vh] rounded-3xl shadow-xl flex flex-col border border-black/5 dark:border-white/10 animate-in zoom-in-95">
+    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 pt-[10vh] sm:pt-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
+      <div className="bg-white dark:bg-zinc-900 w-full max-w-md max-h-[60vh] sm:max-h-[80vh] rounded-3xl shadow-xl flex flex-col border border-black/5 dark:border-white/10 animate-in zoom-in-95">
         
         {/* ヘッダー */}
         <div className="flex items-center justify-between p-4 border-b border-black/5 dark:border-white/10">
@@ -122,6 +122,7 @@ export function MultiPersonSelectModal({
                   <div
                     key={person.id}
                     onClick={() => handleTogglePerson(person.id)}
+                    onPointerDown={(e) => e.preventDefault()}
                     className={`flex items-center gap-3 p-3 rounded-2xl cursor-pointer transition-colors ${
                       isSelected
                         ? 'bg-primary/20 dark:bg-primary/30'

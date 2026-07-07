@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { M_PLUS_Rounded_1c } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 
 const mPlusRounded = M_PLUS_Rounded_1c({
@@ -40,7 +41,9 @@ export default function RootLayout({
           rel="stylesheet"
         />
         {/* 初期ロード時のちらつき防止用スクリプト */}
-        <script
+        <Script
+          id="theme-initializer"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `
               try {
@@ -54,14 +57,14 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen bg-[var(--background)] text-[var(--foreground)] overflow-x-hidden">
+      <body className="min-h-screen bg-[var(--background)] text-[var(--foreground)] overflow-x-clip">
         <div className="w-full min-h-screen flex flex-col relative">
           <ThemeProvider>
             <LanguageProvider>
               {children}
             </LanguageProvider>
           </ThemeProvider>
-          <Toaster richColors position="top-center" />
+          <Toaster richColors position="top-center" style={{ top: '76px' }} />
         </div>
       </body>
     </html>

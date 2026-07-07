@@ -28,7 +28,14 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
     if (isOpen) {
       setCrop({ x: 0, y: 0 });
       setZoom(1);
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
     }
+
+    return () => {
+      document.body.style.overflow = '';
+    };
   }, [isOpen, imageSrc]);
 
   const onCropComplete = useCallback((croppedArea: any, croppedAreaPixels: any) => {
@@ -55,55 +62,54 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
   if (!isOpen || !imageSrc) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200 touch-none">
       <div className="w-full max-w-md animate-in slide-in-from-bottom-4 duration-300">
-        <Card>
+        <div className="bg-white dark:bg-gray-800 rounded-[20px] p-5 shadow-xl text-gray-900 dark:text-gray-100">
           <div className="flex flex-col gap-4">
             <h2 className="text-xl font-bold">{t('画像の調整')}</h2>
             
-            <div className="relative w-full h-64 sm:h-80 bg-gray-900 rounded-lg overflow-hidden">
+            <div className="relative w-full h-64 sm:h-80 bg-gray-900 rounded-lg overflow-hidden touch-none">
               <Cropper
                 image={imageSrc}
                 crop={crop}
                 zoom={zoom}
-                maxZoom={5}
+                maxZoom={10}
                 aspect={1}
                 onCropChange={setCrop}
                 onCropComplete={onCropComplete}
                 onZoomChange={setZoom}
-                objectFit="contain"
-                restrictPosition={false}
                 style={{ mediaStyle: { transformOrigin: 'center' } }}
               />
             </div>
 
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold">{t('ズーム')}</label>
+            <div className="flex flex-col gap-2 mt-2">
+              <label className="text-sm font-bold text-gray-700 dark:text-gray-300">{t('ズーム')}</label>
               <input
                 type="range"
                 value={zoom}
                 min={1}
-                max={5}
+                max={10}
                 step={0.1}
                 aria-labelledby="Zoom"
                 onChange={(e) => {
                   setZoom(Number(e.target.value));
                 }}
-                className="w-full accent-primary"
+                className="w-full"
+                style={{ accentColor: 'var(--primary)' }}
               />
             </div>
 
-            <div className="flex gap-3 mt-2">
+            <div className="flex gap-3 mt-4">
               <Button 
                 type="button" 
-                className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 dark:bg-gray-800 dark:hover:bg-gray-700 dark:text-gray-200" 
+                className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-200 shadow-none border-none" 
                 onClick={onClose}
               >
                 {t('キャンセル')}
               </Button>
               <Button 
                 type="button" 
-                className="flex-1" 
+                className="flex-1 shadow-none" 
                 onClick={handleSave}
                 disabled={isProcessing}
               >
@@ -111,7 +117,7 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
               </Button>
             </div>
           </div>
-        </Card>
+        </div>
       </div>
     </div>
   );

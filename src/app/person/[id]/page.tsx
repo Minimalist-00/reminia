@@ -8,17 +8,18 @@ import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
 import { usePerson, useMemories } from '@/hooks/usePerson';
 import { usePeople } from '@/hooks/usePeople';
+import { useDisplaySettings } from '@/hooks/useDisplaySettings';
 import { Database } from '@/types/database.types';
 import { getAgeDifferenceString, getAgeDisplayString } from '@/utils/age';
 import { getFlagEmoji } from '@/utils/country';
 import { mutate } from 'swr';
 import { supabase } from '@/utils/supabase/client';
 import { toast } from 'sonner';
-import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { PageContainer } from '@/components/PageContainer';
 import { MemoryModal } from '@/components/MemoryModal';
+import { ImageCropperModal } from '@/components/ImageCropperModal';
 
 type Person = Database['public']['Tables']['people']['Row'];
 type Memory = Database['public']['Tables']['memories']['Row'];
@@ -53,6 +54,7 @@ function PersonDetailContent() {
   const { person, isLoading: loadingPerson, isError: personError } = usePerson(id);
   const { memories, isLoading: loadingMemories, mutate: mutateMemories } = useMemories(id);
   const { people } = usePeople();
+  const { hideIntimacy } = useDisplaySettings();
   const [selectedMemory, setSelectedMemory] = useState<Memory | null>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [userBirthDateStr, setUserBirthDateStr] = useState<string | null>(null);
@@ -411,10 +413,10 @@ function PersonDetailContent() {
           )}
           {(() => {
             const displayString = getAgeDisplayString(person, userBirthDateStr);
-            const memoSuffix = person.age_memo ? `（${person.age_memo}）` : '';
             
             // 1. If we have birth date / diff, show normally
             if (person.birth_year || person.birth_date || person.birth_month_day || person.age_difference !== null) {
+              const memoSuffix = (person.age_memo && person.age_memo !== displayString) ? `（${person.age_memo}）` : '';
               return (
                 <span className="text-sm text-foreground/70">
                   {displayString}{memoSuffix}
@@ -425,16 +427,19 @@ function PersonDetailContent() {
             if (person.age_at_encounter !== null) {
               const updatedDate = person.age_updated_at ? new Date(person.age_updated_at) : new Date(person.created_at || '');
               const yearMonth = `${updatedDate.getFullYear()}年${updatedDate.getMonth() + 1}月`;
+              const encounterString = `${person.age_at_encounter}歳`;
+              const memoSuffix = (person.age_memo && person.age_memo !== encounterString) ? `（${person.age_memo}）` : '';
               return (
                 <span className="text-sm text-foreground/70 flex items-center gap-1">
-                  {person.age_at_encounter}歳 
+                  {encounterString} 
                   <span className="text-xs text-foreground/50">({language === 'en' ? `As of ${yearMonth}` : `${yearMonth}時点`})</span>
-                  {person.age_memo && <span>{memoSuffix}</span>}
+                  {memoSuffix && <span>{memoSuffix}</span>}
                 </span>
               );
             }
             // 3. Fallback to age_raw if nothing else was parsed yet
             if (person.age_raw) {
+              const memoSuffix = (person.age_memo && person.age_memo !== person.age_raw) ? `（${person.age_memo}）` : '';
               return (
                 <span className="text-sm text-foreground/70">
                   {person.age_raw}{memoSuffix}
@@ -445,7 +450,7 @@ function PersonDetailContent() {
           })()}
         </div>
 
-        {person.closeness && person.closeness !== 'none' && (
+        {!hideIntimacy && person.closeness && person.closeness !== 'none' && (
           <div className="flex items-center gap-0.5 text-yellow-400 mb-3 z-10">
             {person.closeness === 'special' && (
               <div className="flex items-center gap-1 bg-pink-100 text-pink-600 px-3 py-1 rounded-full text-xs font-bold border border-pink-200 shadow-sm">
@@ -590,8 +595,8 @@ function PersonDetailContent() {
                           setCurrentImageIndex(0);
                         }}
                       >
-                        {memory.image_urls && memory.image_urls.length > 0 ? (
-                          <img src={memory.image_urls[0]} alt={memory.title || t('思い出')} className="w-full h-full object-cover" />
+                        {memory.thumbnail_url || (memory.image_urls && memory.image_urls.length > 0) ? (
+                          <img src={memory.thumbnail_url || memory.image_urls![0]} alt={memory.title || t('思い出')} className="w-full h-full object-cover" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center bg-foreground/10">
                             <Icon name="photo" className="opacity-30" />
@@ -632,7 +637,8 @@ function PersonDetailContent() {
         type="file"
         ref={fileInputRef}
         className="hidden"
-        accept="image/*"
+        accept="image/jpeg, image/png, image/webp, image/gif, image/heic"
+        multiple
         onChange={handleFileChange}
       />
       <ImageCropperModal

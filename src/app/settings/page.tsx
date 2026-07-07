@@ -11,9 +11,10 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { PageContainer } from '@/components/PageContainer';
 import { FeedbackModal } from '@/components/FeedbackModal';
 
+import { useSWRConfig } from 'swr';
 import { compressAndUploadImage } from '@/utils/imageUpload';
-import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { usePeople } from '@/hooks/usePeople';
+import { ImageCropperModal } from '@/components/ImageCropperModal';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -34,7 +35,8 @@ export default function SettingsPage() {
   const [isExportingMemories, setIsExportingMemories] = useState(false);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
 
-  const { people, isLoading: isPeopleLoading, mutate: mutatePeople } = usePeople();
+  const { people, isLoading: isPeopleLoading } = usePeople();
+  const { mutate: globalMutate } = useSWRConfig();
 
   const [editingTag, setEditingTag] = useState<string | null>(null);
   const [editValue, setEditValue] = useState('');
@@ -76,7 +78,9 @@ export default function SettingsPage() {
     } else {
       toast.success(t('成功'), { description: t('タグ名を変更しました') });
       setEditingTag(null);
-      await mutatePeople();
+      await globalMutate(
+        (key: any) => typeof key === 'string' && (key === 'people' || key.startsWith('person-'))
+      );
     }
     setIsRenaming(false);
   };
@@ -92,7 +96,9 @@ export default function SettingsPage() {
             toast.error(t('エラー'), { description: error.message });
           } else {
             toast.success(t('成功'), { description: t('タグを削除しました') });
-            await mutatePeople();
+            await globalMutate(
+              (key: any) => typeof key === 'string' && (key === 'people' || key.startsWith('person-'))
+            );
           }
         }
       },
@@ -152,7 +158,7 @@ export default function SettingsPage() {
     setSaving(true);
     const { error } = await supabase
       .from('profiles')
-      .update({ [field]: value || null })
+      .update({ [field]: value || null } as any)
       .eq('id', userId);
       
     if (error) {
@@ -448,7 +454,8 @@ export default function SettingsPage() {
                 <input 
                   type="file" 
                   className="hidden" 
-                  accept="image/*" 
+                  accept="image/jpeg, image/png, image/webp, image/gif, image/heic"
+                  multiple
                   onChange={handleImageChange} 
                   disabled={isUploading}
                 />

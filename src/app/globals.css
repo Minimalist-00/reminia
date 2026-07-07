@@ -67,6 +67,11 @@
   scrollbar-width: none !important;  /* Firefox */
 }
 
+html, body {
+  overflow-x: clip;
+  max-width: 100vw;
+}
+
 body {
   color: var(--foreground);
   font-family: var(--font-m-plus-rounded), sans-serif;

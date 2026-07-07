@@ -12,11 +12,14 @@ import { supabase } from '@/utils/supabase/client';
 import { toast } from 'sonner';
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { SortableImageList } from '@/components/SortableImageList';
-import { useLanguage } from '@/contexts/LanguageContext';
 import { PageContainer } from '@/components/PageContainer';
 import { usePeople } from '@/hooks/usePeople';
 import { MultiPersonSelectModal } from '@/components/MultiPersonSelectModal';
 import { getFlagEmoji } from '@/utils/country';
+import { useRecentCategories } from '@/hooks/useRecentCategories';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { ImageCropperModal } from '@/components/ImageCropperModal';
+import { getSortValueFromDateString } from '@/utils/date';
 
 export default function EditMemoryPage() {
   const params = useParams();
@@ -30,10 +33,31 @@ export default function EditMemoryPage() {
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
   const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [categoryInput, setCategoryInput] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
+  const [isCropping, setIsCropping] = useState(false);
+
+  const handleCropComplete = async (croppedFile: File) => {
+    setIsCropping(true);
+    const url = await compressAndUploadImage(croppedFile);
+    if (url) {
+      setThumbnailUrl(url);
+      toast.success(t('サムネイルを設定しました'));
+    } else {
+      toast.error(t('サムネイルのアップロードに失敗しました'));
+    }
+    setIsCropping(false);
+    setCropImageSrc(null);
+  };
+
+  const recentCategories = useRecentCategories(5);
 
   const { people, isLoading: isPeopleLoading } = usePeople();
   const [selectedPersonIds, setSelectedPersonIds] = useState<string[]>([]);
@@ -114,6 +138,8 @@ export default function EditMemoryPage() {
             if (parsed.location !== undefined) setLocation(parsed.location);
             if (parsed.description !== undefined) setDescription(parsed.description);
             if (parsed.imageUrls !== undefined) setImageUrls(parsed.imageUrls);
+            if (parsed.thumbnailUrl !== undefined) setThumbnailUrl(parsed.thumbnailUrl);
+            if (parsed.categories !== undefined) setCategories(parsed.categories);
             if (parsed.selectedPersonIds !== undefined) setSelectedPersonIds(parsed.selectedPersonIds);
             useDraft = true;
           }
@@ -126,6 +152,8 @@ export default function EditMemoryPage() {
         setLocation(data.location || '');
         setDescription(data.description || '');
         setImageUrls(data.image_urls || []);
+        setThumbnailUrl(data.thumbnail_url || null);
+        setCategories(data.categories || []);
         
         // `person_id`と`shared_with_ids`をすべて結合して選択状態にする
         const sharedIds = Array.isArray(data.shared_with_ids) ? data.shared_with_ids : [];
@@ -143,9 +171,9 @@ export default function EditMemoryPage() {
 
   useEffect(() => {
     if (!isDataInitialized || isLoading) return;
-    const state = { title, happenedAt, location, description, imageUrls, selectedPersonIds };
+    const state = { title, happenedAt, location, description, imageUrls, thumbnailUrl, categories, selectedPersonIds };
     sessionStorage.setItem(DRAFT_KEY, JSON.stringify(state));
-  }, [isDataInitialized, isLoading, title, happenedAt, location, description, imageUrls, selectedPersonIds, memoryId]);
+  }, [isDataInitialized, isLoading, title, happenedAt, location, description, imageUrls, thumbnailUrl, categories, selectedPersonIds, memoryId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -163,6 +191,8 @@ export default function EditMemoryPage() {
         location: location.trim() || null,
         description: description.trim() || null,
         image_urls: imageUrls.length > 0 ? imageUrls : null,
+        thumbnail_url: thumbnailUrl || null,
+        categories: categories.length > 0 ? categories : null,
         shared_with_ids: finalPersonIds.length > 1 ? finalPersonIds : null,
       })
       .eq('id', memoryId)
@@ -194,16 +224,23 @@ export default function EditMemoryPage() {
         }
         
         return newMemories.sort((a: any, b: any) => {
-          const dateA = a.happened_at ? new Date(a.happened_at).getTime() : 0;
-          const dateB = b.happened_at ? new Date(b.happened_at).getTime() : 0;
+          const dateA = getSortValueFromDateString(a.happened_at);
+          const dateB = getSortValueFromDateString(b.happened_at);
           return dateB - dateA;
         });
       });
     });
     
-    // 保存後はつながり詳細ページへ戻る
+    // 全体の思い出一覧のキャッシュも更新
+    mutate('all-memories');
+    
+    // 保存後は前の画面へ戻る
     sessionStorage.removeItem(DRAFT_KEY);
-    router.push(`/person/${personId}?memoryId=${memoryId}`);
+    if (window.history.length > 1) {
+      router.back();
+    } else {
+      router.push(`/person/${personId}?memoryId=${memoryId}`);
+    }
   };
 
   if (isLoading) {
@@ -286,10 +323,25 @@ export default function EditMemoryPage() {
 
             <Input 
               label={t('いつ')} 
-              type="date"
+              type="text"
+              placeholder={t('例: 2024年夏')}
               value={happenedAt}
               onChange={(e) => setHappenedAt(e.target.value)}
               onClear={() => setHappenedAt('')}
+              rightElement={
+                <div className="relative flex items-center justify-center w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
+                  <Icon name="calendar_today" size={20} className="text-gray-500 pointer-events-none" />
+                  <input 
+                    type="date"
+                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        setHappenedAt(e.target.value.replace(/-/g, '/'));
+                      }
+                    }}
+                  />
+                </div>
+              }
             />
 
             <Input 
@@ -298,6 +350,74 @@ export default function EditMemoryPage() {
               value={location}
               onChange={(e) => setLocation(e.target.value)}
             />
+
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-bold">{t('カテゴリ (カンマ区切り)')}</label>
+              <div className="flex items-start gap-2">
+                <Input 
+                  placeholder={t('例: 旅行, 記念日, デート')} 
+                  value={categoryInput}
+                  onChange={(e) => setCategoryInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      if (categoryInput.trim() && !categories.includes(categoryInput.trim())) {
+                        setCategories([...categories, categoryInput.trim()]);
+                        setCategoryInput('');
+                      }
+                    }
+                  }}
+                />
+                <Button 
+                  type="button" 
+                  onClick={() => {
+                    if (categoryInput.trim() && !categories.includes(categoryInput.trim())) {
+                      setCategories([...categories, categoryInput.trim()]);
+                      setCategoryInput('');
+                    }
+                  }} 
+                  variant="icon" 
+                  className="bg-primary text-foreground hover:bg-primary-hover shadow-sm shrink-0"
+                >
+                  <Icon name="add" />
+                </Button>
+              </div>
+              {recentCategories.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-1">
+                  <span className="text-xs text-gray-500 my-auto">{t('最近:')}</span>
+                  {recentCategories.map(cat => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => {
+                        if (!categories.includes(cat)) {
+                          setCategories([...categories, cat]);
+                        }
+                      }}
+                      className="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-800 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {categories.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {categories.map(cat => (
+                    <span key={cat} className="tag-badge text-sm px-3 py-1 gap-1">
+                      {cat}
+                      <button 
+                        type="button" 
+                        onClick={() => setCategories(categories.filter(c => c !== cat))} 
+                        className="opacity-50 hover:opacity-100 flex items-center justify-center"
+                      >
+                        <Icon name="close" size={16} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
 
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold">{t('どんな思い出だったか')}</label>
@@ -315,7 +435,36 @@ export default function EditMemoryPage() {
                 <span className="text-xs text-foreground/60 font-medium">{imageUrls.length} / 5 {t('枚')}</span>
               </div>
               
-              <SortableImageList images={imageUrls} onChange={setImageUrls} />
+              {imageUrls.length > 0 && (
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-start gap-3 bg-foreground/5 p-3 rounded-xl border border-foreground/10">
+                    <div className="w-20 h-20 rounded-lg overflow-hidden bg-foreground/10 relative shrink-0 shadow-sm">
+                      <img 
+                        src={thumbnailUrl || imageUrls[0]} 
+                        alt="Thumbnail" 
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="flex flex-col flex-1 py-1">
+                      <span className="text-sm font-bold text-foreground">{t('表紙画像')}</span>
+                      <span className="text-xs text-foreground/60 leading-tight mt-0.5 mb-2.5">{t('一覧画面で表示される画像です')}</span>
+                      <button 
+                        type="button"
+                        className="flex items-center justify-center w-fit px-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 text-foreground text-xs font-bold rounded-lg transition-all cursor-pointer active:scale-95"
+                        onClick={() => setCropImageSrc(imageUrls[0])}
+                      >
+                        <Icon name="crop" size={14} className="mr-1.5 opacity-80" />
+                        {t('位置を調整')}
+                      </button>
+                    </div>
+                  </div>
+
+                  <SortableImageList 
+                    images={imageUrls} 
+                    onChange={setImageUrls} 
+                  />
+                </div>
+              )}
 
               {imageUrls.length < 5 && (
                 <div className="flex justify-center mt-2">
@@ -323,7 +472,7 @@ export default function EditMemoryPage() {
                     type="file" 
                     ref={fileInputRef} 
                     onChange={handleFileChange} 
-                    accept="image/*" 
+                    accept="image/jpeg, image/png, image/webp, image/gif, image/heic"
                     multiple
                     className="hidden" 
                   />
@@ -346,6 +495,19 @@ export default function EditMemoryPage() {
           {isSubmitting ? <><Icon name="sync" className="animate-spin mr-2" />{t('更新中...')}</> : t('更新する')}
         </Button>
       </form>
+
+      {cropImageSrc && (
+        <ImageCropperModal
+          isOpen={!!cropImageSrc}
+          imageSrc={cropImageSrc}
+          onClose={() => setCropImageSrc(null)}
+          onCropCompleteAction={handleCropComplete}
+        />
+      )}
+      
+      {isCropping && (
+        <div className="fixed inset-0 z-[9999] bg-white/30 dark:bg-black/30 cursor-wait backdrop-blur-[1px]" />
+      )}
 
       {!isPeopleLoading && (
         <MultiPersonSelectModal

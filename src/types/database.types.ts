@@ -98,7 +98,9 @@ export type Database = {
           location: string | null
           description: string | null
           image_urls: string[] | null
+          categories: string[] | null
           shared_with_ids: string[] | null
+          thumbnail_url: string | null
           created_at: string | null
           updated_at: string | null
         }
@@ -110,7 +112,9 @@ export type Database = {
           location?: string | null
           description?: string | null
           image_urls?: string[] | null
+          categories?: string[] | null
           shared_with_ids?: string[] | null
+          thumbnail_url?: string | null
           created_at?: string | null
           updated_at?: string | null
         }
@@ -122,7 +126,9 @@ export type Database = {
           location?: string | null
           description?: string | null
           image_urls?: string[] | null
+          categories?: string[] | null
           shared_with_ids?: string[] | null
+          thumbnail_url?: string | null
           created_at?: string | null
           updated_at?: string | null
         }

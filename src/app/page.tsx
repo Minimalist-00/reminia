@@ -11,20 +11,23 @@ import { PageContainer } from '@/components/PageContainer';
 
 import { getFlagEmoji, getCountryNameEn } from '@/utils/country';
 import { usePeople } from '@/hooks/usePeople';
+import { useDisplaySettings } from '@/hooks/useDisplaySettings';
 import { mutate } from 'swr';
 import { supabase } from '@/utils/supabase/client';
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { toast } from 'sonner';
-import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { FeedbackModal } from '@/components/FeedbackModal';
+import { ImageCropperModal } from '@/components/ImageCropperModal';
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCountry, setFilterCountry] = useState<string[]>([]);
-  const [filterCloseness, setFilterCloseness] = useState<string>('');
+  const [filterCloseness, setFilterCloseness] = useState<string[]>([]);
   const [filterTag, setFilterTag] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState<string>('created_at_desc');
+  const [showAllCountries, setShowAllCountries] = useState(false);
+  const [showAllTags, setShowAllTags] = useState(false);
   const [backFromTag, setBackFromTag] = useState<string | null>(null);
   const { t } = useLanguage();
   const router = useRouter();
@@ -34,6 +37,16 @@ export default function Home() {
   const [isSpeedDialOpen, setIsSpeedDialOpen] = useState(false);
   const [navigatingAction, setNavigatingAction] = useState<'memory' | 'person' | null>(null);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
+
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const targetPersonIdRef = React.useRef<string | null>(null);
+  const [uploadingPersonId, setUploadingPersonId] = useState<string | null>(null);
+  const [isCropperOpen, setIsCropperOpen] = useState(false);
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
+  const [navigatingPersonId, setNavigatingPersonId] = useState<string | null>(null);
+  
+  const { people, isLoading: loading } = usePeople();
+  const { hideIntimacy, setHideIntimacy } = useDisplaySettings();
 
   // マウント時にセッションストレージから復元
   useEffect(() => {
@@ -53,7 +66,14 @@ export default function Home() {
         setFilterCountry(savedFilterCountry ? [savedFilterCountry] : []);
       }
     }
-    if (savedFilterCloseness) setFilterCloseness(savedFilterCloseness);
+    if (savedFilterCloseness) {
+      try {
+        const parsed = JSON.parse(savedFilterCloseness);
+        setFilterCloseness(Array.isArray(parsed) ? parsed : (savedFilterCloseness ? [savedFilterCloseness] : []));
+      } catch (e) {
+        setFilterCloseness(savedFilterCloseness ? [savedFilterCloseness] : []);
+      }
+    }
     if (savedFilterTag) {
       try {
         const parsed = JSON.parse(savedFilterTag);
@@ -73,39 +93,50 @@ export default function Home() {
     if (!isRestored) return; // 復元前は保存しない（初期値で上書きしてしまうため）
     sessionStorage.setItem('timeless_searchQuery', searchQuery);
     sessionStorage.setItem('timeless_filterCountry', JSON.stringify(filterCountry));
-    sessionStorage.setItem('timeless_filterCloseness', filterCloseness);
+    sessionStorage.setItem('timeless_filterCloseness', JSON.stringify(filterCloseness));
     sessionStorage.setItem('timeless_filterTag', JSON.stringify(filterTag));
     sessionStorage.setItem('timeless_sortBy', sortBy);
   }, [searchQuery, filterCountry, filterCloseness, filterTag, sortBy, isRestored]);
 
-  const fileInputRef = React.useRef<HTMLInputElement>(null);
-  const targetPersonIdRef = React.useRef<string | null>(null);
-  const [uploadingPersonId, setUploadingPersonId] = useState<string | null>(null);
-  const [isCropperOpen, setIsCropperOpen] = useState(false);
-  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
-  const [navigatingPersonId, setNavigatingPersonId] = useState<string | null>(null);
-  
-  const { people, isLoading: loading } = usePeople();
-  
-  // unique countries and their counts for the filter dropdown
-  const countryCounts = people.reduce((acc, p) => {
-    if (p.country_code) {
-      acc[p.country_code] = (acc[p.country_code] || 0) + 1;
+  // 人のリストがロードされたらスクロール位置を復元
+  useEffect(() => {
+    if (!loading && isRestored) {
+      const savedScrollPos = sessionStorage.getItem('timeless_scrollPos');
+      if (savedScrollPos) {
+        requestAnimationFrame(() => {
+          window.scrollTo(0, parseInt(savedScrollPos, 10));
+          sessionStorage.removeItem('timeless_scrollPos'); // 一度復元したら削除
+        });
+      }
     }
-    return acc;
-  }, {} as Record<string, number>);
-  const uniqueCountries = Object.keys(countryCounts);
+  }, [loading, isRestored]);
+
+  const checkMatchesName = (person: any) => {
+    const displayableName = person.name || 'Unknown';
+    return displayableName.toLowerCase().includes(searchQuery.toLowerCase());
+  };
+
+  const checkMatchesCountry = (person: any) => {
+    return filterCountry.length > 0 ? (person.country_code ? filterCountry.includes(person.country_code) : false) : true;
+  };
+
+  const checkMatchesCloseness = (person: any) => {
+    if (filterCloseness.length === 0) return true;
+    const pCloseness = person.closeness || 'none';
+    return filterCloseness.includes(pCloseness);
+  };
+
+  const checkMatchesTag = (person: any) => {
+    return filterTag.length > 0 ? (person.tags ? filterTag.some((t: string) => person.tags!.includes(t)) : false) : true;
+  };
+
+  // unique countries for the filter dropdown
+  const uniqueCountries = Array.from(new Set(people.map(p => p.country_code).filter(Boolean))) as string[];
   
-  // unique tags and their counts for the filter dropdown
-  const tagCounts = people.reduce((acc, p) => {
-    if (p.tags) {
-      p.tags.forEach(tag => {
-        acc[tag] = (acc[tag] || 0) + 1;
-      });
-    }
-    return acc;
-  }, {} as Record<string, number>);
-  const uniqueTags = Object.keys(tagCounts);
+  // unique tags for the filter dropdown
+  const uniqueTags = Array.from(new Set(people.flatMap(p => p.tags || []).filter(Boolean)));
+  
+  const closenessOptions = ['none', 'level_1', 'level_2', 'level_3', 'special'];
 
   const totalPeopleCount = people.length;
   
@@ -120,9 +151,9 @@ export default function Home() {
 
   const closenessLabels: Record<string, string> = {
     'none': t('無'),
-    'level_1': t('★以上'),
-    'level_2': t('★★以上'),
-    'level_3': t('★★★以上'),
+    'level_1': '1',
+    'level_2': '2',
+    'level_3': '3',
     'special': t('特別')
   };
 
@@ -141,11 +172,11 @@ export default function Home() {
       onClear: () => setFilterCountry([])
     });
   }
-  if (filterCloseness) {
+  if (filterCloseness.length > 0) {
     activeFilters.push({
       id: 'closeness',
-      label: `${t('親密度')}: ${closenessLabels[filterCloseness]}`,
-      onClear: () => setFilterCloseness('')
+      label: `${t('親密度')}: ${filterCloseness.map(c => closenessLabels[c]).join(' ')}`,
+      onClear: () => setFilterCloseness([])
     });
   }
   if (filterTag.length > 0) {
@@ -156,33 +187,12 @@ export default function Home() {
     });
   }
 
-  const filteredPeople = people.filter(person => {
-    const displayableName = person.name || 'Unknown';
-    const matchesName = displayableName.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCountry = filterCountry.length > 0 ? (person.country_code ? filterCountry.includes(person.country_code) : false) : true;
-    
-    // 親密度のフィルタリングロジック（「〜以上」で判定）
-    let matchesCloseness = true;
-    if (filterCloseness) {
-      if (filterCloseness === 'none') {
-        matchesCloseness = person.closeness === 'none' || !person.closeness;
-      } else {
-        const closenessRank: Record<string, number> = {
-          'none': 0,
-          'level_1': 1,
-          'level_2': 2,
-          'level_3': 3,
-          'special': 4
-        };
-        const personRank = closenessRank[person.closeness || 'none'] || 0;
-        const filterRank = closenessRank[filterCloseness] || 0;
-        matchesCloseness = personRank >= filterRank;
-      }
-    }
-
-    const matchesTag = filterTag.length > 0 ? (person.tags ? filterTag.some(t => person.tags!.includes(t)) : false) : true;
-    return matchesName && matchesCountry && matchesCloseness && matchesTag;
-  });
+  const filteredPeople = people.filter(person => 
+    checkMatchesName(person) && 
+    checkMatchesCountry(person) && 
+    checkMatchesCloseness(person) && 
+    checkMatchesTag(person)
+  );
 
   const sortedPeople = [...filteredPeople].sort((a, b) => {
     const fallback = (a.id || '').localeCompare(b.id || '');
@@ -266,6 +276,8 @@ export default function Home() {
     if (!publicUrl) {
       toast.error(t('エラー'), { description: t('画像のアップロードに失敗しました') });
       setUploadingPersonId(null);
+      targetPersonIdRef.current = null;
+      if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
 
@@ -289,6 +301,7 @@ export default function Home() {
     
     setUploadingPersonId(null);
     targetPersonIdRef.current = null;
+    
     if (cropImageSrc) {
       URL.revokeObjectURL(cropImageSrc);
       setCropImageSrc(null);
@@ -318,7 +331,7 @@ export default function Home() {
         setSearchQuery('');
         setSortBy('created_at_desc');
         setFilterCountry([]);
-        setFilterCloseness('');
+        setFilterCloseness([]);
         setFilterTag([]);
         clearBackFromTag();
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -373,13 +386,14 @@ export default function Home() {
         type="file" 
         ref={fileInputRef} 
         onChange={handleFileChange} 
-        accept="image/*" 
+        accept="image/jpeg, image/png, image/webp, image/gif, image/heic"
+        multiple
         className="hidden" 
       />
 
       {/* 検索バーとフィルター */}
-      <div className="sticky top-[84px] z-10 flex flex-col gap-3">
-        <div className="flex items-center h-11 pl-4 pr-3 bg-[var(--input-bg)] border border-black/10 dark:border-white/10 rounded-full shadow-[0_2px_8px_rgba(74,107,101,0.08)] focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--focus-ring-color)] transition-all duration-200">
+      <div className="relative md:sticky md:top-[84px] z-10 flex flex-col gap-3">
+        <div className="flex items-center h-11 pl-4 pr-3 bg-[var(--filter-bg)] border border-black/10 dark:border-white/10 rounded-full shadow-[0_2px_8px_rgba(74,107,101,0.08)] focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--focus-ring-color)] transition-all duration-200">
           <Icon name="search" size={20} className="text-gray-400 mr-2 flex-shrink-0" />
           <input 
             type="text"
@@ -414,15 +428,15 @@ export default function Home() {
         </div>
         
         {isFilterOpen && (
-          <div className="flex flex-col gap-3 p-4 bg-[var(--card-bg)] rounded-2xl shadow-sm border border-black/5 dark:border-white/10 animate-in fade-in slide-in-from-top-2">
+          <div className="flex flex-col gap-3 p-4 bg-[var(--filter-bg)] rounded-2xl shadow-sm border border-black/5 dark:border-white/10 animate-in fade-in slide-in-from-top-2">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold opacity-80">{t('詳細フィルター')} ({t('全')} {totalPeopleCount} {t('人', totalPeopleCount)})</span>
+              <span className="text-sm font-bold opacity-80">{t('詳細フィルター')} ({filteredPeople.length} / {totalPeopleCount})</span>
               {activeFilters.length > 0 && (
                 <button 
                   onClick={() => {
                     setSortBy('created_at_desc');
                     setFilterCountry([]);
-                    setFilterCloseness('');
+                    setFilterCloseness([]);
                     setFilterTag([]);
                   }}
                   className="text-xs font-bold text-primary hover:opacity-80 transition-opacity"
@@ -456,92 +470,122 @@ export default function Home() {
               <span className="text-xs font-bold opacity-60 flex items-center gap-1">
                 <Icon name="filter_list" size={14} /> {t('絞り込み')}
               </span>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1.5">
                   <span className="text-xs font-bold opacity-60">{t('国')}</span>
-                  <select 
-                    className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20"
-                    value=""
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      if (val && !filterCountry.includes(val)) {
-                        setFilterCountry([...filterCountry, val]);
-                      }
-                    }}
-                  >
-                    <option value="">{t('すべて')} ({totalPeopleCount})</option>
-                    {uniqueCountries.filter(code => !filterCountry.includes(code)).map(code => (
-                      <option key={code} value={code}>{getFlagEmoji(code)} {getCountryNameEn(code)} ({countryCounts[code]})</option>
-                    ))}
-                  </select>
-                  {filterCountry.length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-1">
-                      {filterCountry.map(code => (
-                        <span key={code} className="bg-primary/20 text-foreground px-2 py-0.5 rounded-full text-xs font-bold border border-primary/30 flex items-center gap-1">
+                  <div className="flex flex-wrap gap-1.5">
+                    {(showAllCountries ? uniqueCountries : uniqueCountries.slice(0, 6)).map(code => {
+                      const isSelected = filterCountry.includes(code);
+                      return (
+                        <button
+                          key={code}
+                          onClick={() => {
+                            if (isSelected) {
+                              setFilterCountry(filterCountry.filter(c => c !== code));
+                            } else {
+                              setFilterCountry([...filterCountry, code]);
+                            }
+                          }}
+                          className={`px-3 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1 transition-colors cursor-pointer ${
+                            isSelected 
+                              ? 'bg-[var(--primary)] border-[var(--primary)] text-white shadow-sm' 
+                              : 'bg-transparent border-black/20 dark:border-white/20 text-foreground/60 hover:border-black/40 dark:hover:border-white/40 hover:text-foreground'
+                          }`}
+                        >
                           {getFlagEmoji(code)} {getCountryNameEn(code)}
-                          <button 
-                            onClick={() => setFilterCountry(filterCountry.filter(c => c !== code))}
-                            className="hover:opacity-70 p-0.5 flex items-center justify-center"
-                            aria-label="削除"
-                          >
-                            <Icon name="close" size={14} />
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  )}
+                        </button>
+                      );
+                    })}
+                    {uniqueCountries.length > 6 && (
+                      <button
+                        onClick={() => setShowAllCountries(!showAllCountries)}
+                        className="px-3 py-1.5 rounded-full text-xs font-bold border border-transparent text-primary hover:bg-primary/10 transition-colors"
+                      >
+                        {showAllCountries ? t('閉じる') : t('もっと見る')}
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex flex-col gap-1.5">
                   <span className="text-xs font-bold opacity-60">{t('親密度')}</span>
-                  <select 
-                    className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20"
-                    value={filterCloseness}
-                    onChange={(e) => setFilterCloseness(e.target.value)}
-                  >
-                    <option value="">{t('すべて')}</option>
-                    <option value="none">{t('無')}</option>
-                    <option value="level_1">{t('★以上')}</option>
-                    <option value="level_2">{t('★★以上')}</option>
-                    <option value="level_3">{t('★★★以上')}</option>
-                    <option value="special">{t('特別')}</option>
-                  </select>
+                  <div className="flex flex-wrap gap-1.5">
+                    {closenessOptions.map(opt => {
+                      const isSelected = filterCloseness.includes(opt);
+                      return (
+                        <button
+                          key={opt}
+                          onClick={() => {
+                            if (isSelected) {
+                              setFilterCloseness(filterCloseness.filter(c => c !== opt));
+                            } else {
+                              setFilterCloseness([...filterCloseness, opt]);
+                            }
+                          }}
+                          className={`px-3 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1 transition-colors cursor-pointer ${
+                            isSelected 
+                              ? 'bg-[var(--primary)] border-[var(--primary)] text-white shadow-sm' 
+                              : 'bg-transparent border-black/20 dark:border-white/20 text-foreground/60 hover:border-black/40 dark:hover:border-white/40 hover:text-foreground'
+                          }`}
+                        >
+                          {closenessLabels[opt]}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                <div className="flex flex-col gap-1.5 col-span-2">
+                <div className="flex flex-col gap-1.5">
                   <span className="text-xs font-bold opacity-60">{t('タグ')}</span>
-                  <select 
-                    className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20"
-                    value=""
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      if (val && !filterTag.includes(val)) {
-                        setFilterTag([...filterTag, val]);
-                      }
-                    }}
-                  >
-                    <option value="">{t('すべて')} ({totalPeopleCount})</option>
-                    {uniqueTags.filter(tag => !filterTag.includes(tag)).map(tag => (
-                      <option key={tag} value={tag}>#{tag} ({tagCounts[tag]})</option>
-                    ))}
-                  </select>
-                  {filterTag.length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-1">
-                      {filterTag.map(tag => (
-                        <span key={tag} className="bg-primary/20 text-foreground px-2 py-0.5 rounded-full text-xs font-bold border border-primary/30 flex items-center gap-1">
+                  <div className="flex flex-wrap gap-1.5">
+                    {(showAllTags ? uniqueTags : uniqueTags.slice(0, 6)).map(tag => {
+                      const isSelected = filterTag.includes(tag);
+                      return (
+                        <button
+                          key={tag}
+                          onClick={() => {
+                            if (isSelected) {
+                              setFilterTag(filterTag.filter(t => t !== tag));
+                            } else {
+                              setFilterTag([...filterTag, tag]);
+                            }
+                          }}
+                          className={`px-3 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1 transition-colors cursor-pointer ${
+                            isSelected 
+                              ? 'bg-[var(--primary)] border-[var(--primary)] text-white shadow-sm' 
+                              : 'bg-transparent border-black/20 dark:border-white/20 text-foreground/60 hover:border-black/40 dark:hover:border-white/40 hover:text-foreground'
+                          }`}
+                        >
                           #{tag}
-                          <button 
-                            onClick={() => setFilterTag(filterTag.filter(t => t !== tag))}
-                            className="hover:opacity-70 p-0.5 flex items-center justify-center"
-                            aria-label="削除"
-                          >
-                            <Icon name="close" size={14} />
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  )}
+                        </button>
+                      );
+                    })}
+                    {uniqueTags.length > 6 && (
+                      <button
+                        onClick={() => setShowAllTags(!showAllTags)}
+                        className="px-3 py-1.5 rounded-full text-xs font-bold border border-transparent text-primary hover:bg-primary/10 transition-colors"
+                      >
+                        {showAllTags ? t('閉じる') : t('もっと見る')}
+                      </button>
+                    )}
+                  </div>
                 </div>
+              </div>
+
+              {/* 表示設定セクション */}
+              <div className="pt-3 mt-1 border-t border-black/5 dark:border-white/10 flex items-center justify-between">
+                <span className="text-xs font-bold opacity-80 flex items-center gap-1">
+                  <Icon name="visibility_off" size={14} /> {t('親密度の非表示')}
+                </span>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input 
+                    type="checkbox" 
+                    className="sr-only peer" 
+                    checked={hideIntimacy}
+                    onChange={(e) => setHideIntimacy(e.target.checked)}
+                  />
+                  <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-gray-600 peer-checked:bg-[#4A6B65] dark:peer-checked:bg-[#a0d4c8]"></div>
+                </label>
               </div>
             </div>
           </div>
@@ -578,16 +622,19 @@ export default function Home() {
           {sortedPeople.map((person) => {
             const displayableName = person.name || 'Unknown';
             return (
-            <Link 
-              href={`/person/${person.id}`} 
-              key={person.id} 
-              className="block"
-              onMouseEnter={() => {
-                // 詳細画面用のキャッシュを事前セットして遷移を高速化
-                mutate(`person-${person.id}`, person, false);
-              }}
-              onClick={() => setNavigatingPersonId(person.id)}
-            >
+              <Link 
+                href={`/person/${person.id}`} 
+                key={person.id} 
+                className="block"
+                onMouseEnter={() => {
+                  // 詳細画面用のキャッシュを事前セットして遷移を高速化
+                  mutate(`person-${person.id}`, person, false);
+                }}
+                onClick={() => {
+                  sessionStorage.setItem('timeless_scrollPos', window.scrollY.toString());
+                  setNavigatingPersonId(person.id);
+                }}
+              >
               <Card className={`flex items-center gap-3 cursor-pointer ${navigatingPersonId === person.id ? 'is-navigating' : ''}`}>
                 <div 
                   className={`w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0 text-base overflow-hidden shadow-sm relative group ${uploadingPersonId === person.id ? 'opacity-50 pointer-events-none' : ''}`}
@@ -630,18 +677,21 @@ export default function Home() {
                   </div>
                 </div>
                 <div className="flex flex-col items-end gap-1.5 justify-between h-full py-0.5">
-                  <div className="flex gap-0.5 text-yellow-400">
-                    {person.closeness === 'special' && (
-                      <div className="flex items-center gap-0.5 bg-pink-100 text-pink-600 px-1.5 py-0.5 rounded-full text-[9px] font-bold border border-pink-200 shadow-sm">
-                        <Icon name="favorite" size={12} />
-                        {t('特別')}
-                      </div>
-                    )}
-                    {person.closeness === 'level_3' && <><Icon name="star" size={14} /><Icon name="star" size={14} /><Icon name="star" size={14} /></>}
-                    {person.closeness === 'level_2' && <><Icon name="star" size={14} /><Icon name="star" size={14} /></>}
-                    {person.closeness === 'level_1' && <Icon name="star" size={14} />}
-                  </div>
+                  {!hideIntimacy && (
+                    <div className="flex gap-0.5 text-yellow-400">
+                      {person.closeness === 'special' && (
+                        <div className="flex items-center gap-0.5 bg-pink-100 text-pink-600 px-1.5 py-0.5 rounded-full text-[9px] font-bold border border-pink-200 shadow-sm">
+                          <Icon name="favorite" size={12} />
+                          {t('特別')}
+                        </div>
+                      )}
+                      {person.closeness === 'level_3' && <><Icon name="star" size={14} /><Icon name="star" size={14} /><Icon name="star" size={14} /></>}
+                      {person.closeness === 'level_2' && <><Icon name="star" size={14} /><Icon name="star" size={14} /></>}
+                      {person.closeness === 'level_1' && <Icon name="star" size={14} />}
+                    </div>
+                  )}
                   
+
 
                 </div>
               </Card>

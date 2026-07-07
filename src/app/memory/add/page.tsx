@@ -135,9 +135,10 @@ export default function GlobalAddMemoryPage() {
       return;
     }
     
+    const insertedMemory = newMemories && newMemories.length > 0 ? newMemories[0] : null;
+    
     // 選択された全員分のキャッシュを更新する
-    if (newMemories && newMemories.length > 0) {
-      const insertedMemory = newMemories[0];
+    if (insertedMemory) {
       selectedPersonIds.forEach(personId => {
         mutate(`memories-${personId}`, (currentMemories: any) => {
           if (!Array.isArray(currentMemories)) return [insertedMemory];
@@ -151,9 +152,23 @@ export default function GlobalAddMemoryPage() {
       });
     }
     
+    // 全体の思い出一覧のキャッシュも更新
+    mutate('all-memories');
+    
     // 保存後はメモリ一覧画面に戻る
     sessionStorage.removeItem(DRAFT_KEY);
-    toast.success(t('思い出の作成が完了しました'));
+    toast.success(t('思い出の作成が完了しました'), {
+      action: {
+        label: t('見る'),
+        onClick: () => {
+          if (selectedPersonIds.length > 0 && insertedMemory) {
+            router.push(`/person/${selectedPersonIds[0]}?memoryId=${insertedMemory.id}`);
+          } else {
+            router.push(`/memories`);
+          }
+        }
+      }
+    });
     router.push(`/memories`);
   };
 
@@ -170,7 +185,7 @@ export default function GlobalAddMemoryPage() {
             {/* 誰との思い出かを選択するUI */}
             <div className="flex flex-col gap-2">
               <div className="flex justify-between items-end mb-1">
-                <label className="text-sm font-bold">{t('誰との思い出？')}</label>
+                <label className="text-sm font-bold">{t('誰との思い出？')}<span className="text-red-500 ml-1">*</span></label>
                 <span className="text-xs text-foreground/50">{t('後から追加できます')}</span>
               </div>
               
@@ -228,10 +243,25 @@ export default function GlobalAddMemoryPage() {
 
             <Input 
               label={t('いつ')} 
-              type="date"
+              type="text"
+              placeholder={t('例: 2024年夏')}
               value={happenedAt}
               onChange={(e) => setHappenedAt(e.target.value)}
               onClear={() => setHappenedAt('')}
+              rightElement={
+                <div className="relative flex items-center justify-center w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
+                  <Icon name="calendar_today" size={20} className="text-gray-500 pointer-events-none" />
+                  <input 
+                    type="date"
+                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        setHappenedAt(e.target.value.replace(/-/g, '/'));
+                      }
+                    }}
+                  />
+                </div>
+              }
             />
 
             <Input 
@@ -265,7 +295,7 @@ export default function GlobalAddMemoryPage() {
                     type="file" 
                     ref={fileInputRef} 
                     onChange={handleFileChange} 
-                    accept="image/*" 
+                    accept="image/jpeg, image/png, image/webp, image/gif, image/heic"
                     multiple
                     className="hidden" 
                   />
@@ -284,7 +314,7 @@ export default function GlobalAddMemoryPage() {
           </div>
         </Card>
 
-        <Button type="submit" className="w-full py-4 text-lg mt-4" disabled={isSubmitting || selectedPersonIds.length === 0}>
+        <Button type="submit" className="w-full py-4 text-lg mt-4" disabled={isSubmitting}>
           {isSubmitting ? <><Icon name="sync" className="animate-spin mr-2" />{t('保存中...')}</> : t('保存する')}
         </Button>
       </form>

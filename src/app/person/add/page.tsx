@@ -14,12 +14,12 @@ import { supabase } from '@/utils/supabase/client';
 import { Database } from '@/types/database.types';
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { toast } from 'sonner';
-import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { useRecentTags } from '@/hooks/useRecentTags';
 import { parsePersonInfo } from '@/app/actions/parsePersonInfo';
-import { CountrySelect } from '@/components/CountrySelect';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { SortableImageList } from '@/components/SortableImageList';
+import { PersonFormFields, PersonFormData } from '@/components/PersonFormFields';
+import { ImageCropperModal } from '@/components/ImageCropperModal';
 
 type ClosenessLevel = Database['public']['Enums']['closeness_level'];
 
@@ -30,28 +30,29 @@ export type MemoryData = {
   location: string;
   description: string;
   imageUrls: string[];
+  thumbnailUrl?: string;
 };
 
 export default function AddPersonPage() {
   const router = useRouter();
   const { t } = useLanguage();
-  const [name, setName] = useState('');
-  const [tagInput, setTagInput] = useState('');
-  const [tags, setTags] = useState<string[]>([]);
-  const recentTags = useRecentTags(5);
-  const [country, setCountry] = useState('JP');
-  const [closeness, setCloseness] = useState<ClosenessLevel>('none');
-  const [ageInfo, setAgeInfo] = useState('');
-  const [memo, setMemo] = useState('');
-  
   // 思い出追加用 fields
   const [memories, setMemories] = useState<MemoryData[]>([]);
   
-  // New fields
-  const [avatarUrl, setAvatarUrl] = useState('');
-  const [metAt, setMetAt] = useState('');
-  const [gender, setGender] = useState<Database['public']['Enums']['gender_type'] | ''>('');
-  const [contactModes, setContactModes] = useState<string[]>([]);
+  // PersonFormFields state
+  const [formData, setFormData] = useState<PersonFormData>({
+    name: '',
+    avatarUrl: '',
+    tags: [],
+    country: 'JP',
+    metAt: '',
+    gender: '',
+    contactModes: [],
+    ageInfo: '',
+    closeness: 'none',
+    memo: ''
+  });
+  const [tagInput, setTagInput] = useState('');
   
   // AI入力用
   const [aiInputText, setAiInputText] = useState('');
@@ -75,18 +76,9 @@ export default function AddPersonPage() {
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (parsed.name !== undefined) setName(parsed.name);
+        if (parsed.formData !== undefined) setFormData(parsed.formData);
         if (parsed.tagInput !== undefined) setTagInput(parsed.tagInput);
-        if (parsed.tags !== undefined) setTags(parsed.tags);
-        if (parsed.country !== undefined) setCountry(parsed.country);
-        if (parsed.closeness !== undefined) setCloseness(parsed.closeness);
-        if (parsed.ageInfo !== undefined) setAgeInfo(parsed.ageInfo);
-        if (parsed.memo !== undefined) setMemo(parsed.memo);
         if (parsed.memories !== undefined) setMemories(parsed.memories);
-        if (parsed.avatarUrl !== undefined) setAvatarUrl(parsed.avatarUrl);
-        if (parsed.metAt !== undefined) setMetAt(parsed.metAt);
-        if (parsed.gender !== undefined) setGender(parsed.gender);
-        if (parsed.contactModes !== undefined) setContactModes(parsed.contactModes);
         if (parsed.aiInputText !== undefined) setAiInputText(parsed.aiInputText);
       } catch(e) {}
     }
@@ -95,9 +87,9 @@ export default function AddPersonPage() {
 
   useEffect(() => {
     if (!isRestored) return;
-    const state = { name, tagInput, tags, country, closeness, ageInfo, memo, memories, avatarUrl, metAt, gender, contactModes, aiInputText };
+    const state = { formData, tagInput, memories, aiInputText };
     sessionStorage.setItem(DRAFT_KEY, JSON.stringify(state));
-  }, [isRestored, name, tagInput, tags, country, closeness, ageInfo, memo, memories, avatarUrl, metAt, gender, contactModes, aiInputText]);
+  }, [isRestored, formData, tagInput, memories, aiInputText]);
 
   
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -120,7 +112,7 @@ export default function AddPersonPage() {
     
     const publicUrl = await compressAndUploadImage(croppedFile);
     if (publicUrl) {
-      setAvatarUrl(publicUrl);
+      setFormData(prev => ({ ...prev, avatarUrl: publicUrl }));
     } else {
       toast.error(t('エラー'), { description: t('画像のアップロードに失敗しました') });
     }
@@ -140,25 +132,7 @@ export default function AddPersonPage() {
       setCropImageSrc(null);
     }
   };
-  
-  const toggleContactMode = (mode: string) => {
-    if (contactModes.includes(mode)) {
-      setContactModes(contactModes.filter(m => m !== mode));
-    } else {
-      setContactModes([...contactModes, mode]);
-    }
-  };
-  
-  const handleAddTag = () => {
-    if (tagInput.trim() && !tags.includes(tagInput.trim())) {
-      setTags([...tags, tagInput.trim()]);
-      setTagInput('');
-    }
-  };
 
-  const removeTag = (tagToRemove: string) => {
-    setTags(tags.filter(tag => tag !== tagToRemove));
-  };
 
   const handleAnalyze = async () => {
     if (!aiInputText.trim()) return;
@@ -167,20 +141,16 @@ export default function AddPersonPage() {
     try {
       const result = await parsePersonInfo(aiInputText);
       if (result) {
-        if (result.name) setName(result.name);
-        if (result.country_code) setCountry(result.country_code);
-        if (result.met_at) setMetAt(result.met_at);
-        if (result.gender) setGender(result.gender);
-        if (result.contact_modes && result.contact_modes.length > 0) {
-          setContactModes(result.contact_modes);
-        }
-        if (result.ageInfoText) {
-          setAgeInfo(result.ageInfoText);
-        }
-        if (result.memo) {
-          // 既存のメモとマージ
-          setMemo(prev => prev ? `${prev}\n\n${result.memo}` : result.memo);
-        }
+        setFormData(prev => ({
+          ...prev,
+          name: result.name || prev.name,
+          country: result.country_code || prev.country,
+          metAt: result.met_at || prev.metAt,
+          gender: result.gender || prev.gender,
+          contactModes: result.contact_modes?.length > 0 ? result.contact_modes : prev.contactModes,
+          ageInfo: result.ageInfoText || prev.ageInfo,
+          memo: result.memo ? (prev.memo ? `${prev.memo}\n\n${result.memo}` : result.memo) : prev.memo
+        }));
         toast.success(t('成功'), { description: t('情報を自動振り分けしました。各項目を確認・修正してください。') });
         setTimeout(() => {
           manualInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -202,33 +172,33 @@ export default function AddPersonPage() {
     const { error, data: newPerson } = await supabase
       .from('people')
       .insert({
-        name: name.trim(),
-        avatar_url: avatarUrl.trim() || null,
-        tags: tags,
-        met_at: metAt || null,
-        country_code: country,
-        contact_modes: contactModes.length > 0 ? contactModes : null,
-        closeness: closeness,
-        age_raw: ageInfo.trim() || null,
-        gender: gender || null,
-        memo: memo.trim() || null,
+        name: formData.name.trim(),
+        avatar_url: formData.avatarUrl?.trim() || null,
+        tags: formData.tags,
+        met_at: formData.metAt || null,
+        country_code: formData.country,
+        contact_modes: formData.contactModes.length > 0 ? formData.contactModes : null,
+        closeness: formData.closeness,
+        age_raw: formData.ageInfo.trim() || null,
+        gender: formData.gender || null,
+        memo: formData.memo.trim() || null,
       })
       .select()
       .single();
 
     if (error) {
       setSubmitMode(null);
-      console.error('Error saving person:', error);
-      toast.error(t('エラー'), { description: t('保存に失敗しました') });
+      console.error('Error saving person:', error.message || error);
+      toast.error(t('エラー'), { description: error.message || t('保存に失敗しました') });
       return;
     }
 
-    if (ageInfo.trim() && newPerson) {
+    if (formData.ageInfo.trim() && newPerson) {
       // Fire and forget AI parsing
       fetch('/api/parse-age', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ personId: newPerson.id, ageRawText: ageInfo.trim() })
+        body: JSON.stringify({ personId: newPerson.id, ageRawText: formData.ageInfo.trim() })
       }).catch(err => console.error('Background AI parsing failed:', err));
     }
 
@@ -244,6 +214,7 @@ export default function AddPersonPage() {
           location: m.location.trim() || null,
           description: m.description.trim() || null,
           image_urls: m.imageUrls.length > 0 ? m.imageUrls : null,
+          thumbnail_url: m.thumbnailUrl || null,
           shared_with_ids: [],
         }));
         
@@ -255,7 +226,8 @@ export default function AddPersonPage() {
           console.error('Error saving memory:', memoryError);
           toast.error(t('エラー'), { description: t('思い出の保存に一部失敗しました') });
         } else {
-          mutate('memories');
+          mutate('all-memories');
+          mutate(`memories-${newPerson.id}`);
         }
       }
     }
@@ -266,30 +238,47 @@ export default function AddPersonPage() {
       return [newPerson, ...currentPeople];
     });
     
+    // 確実に再フェッチさせる
+    mutate('people');
+    
     if (continueAdding) {
       setSubmitMode(null);
-      toast.success(t('成功'), { description: `${name.trim()} ${t('さんを追加しました')}` });
+      toast.success(t('成功'), { 
+        description: `${formData.name.trim()} ${t('さんを追加しました')}`,
+        action: {
+          label: t('見る'),
+          onClick: () => router.push(`/person/${newPerson.id}`)
+        }
+      });
       // フォームをリセット
       sessionStorage.removeItem(DRAFT_KEY);
-      setName('');
+      setFormData({
+        name: '',
+        avatarUrl: '',
+        tags: [],
+        country: 'JP',
+        metAt: '',
+        gender: '',
+        contactModes: [],
+        ageInfo: '',
+        closeness: 'none',
+        memo: ''
+      });
       setTagInput('');
-      setTags([]);
-      setCountry('JP');
-      setCloseness('none');
-      setAgeInfo('');
-      setMemo('');
       setMemories([]);
-      setAvatarUrl('');
-      setMetAt('');
-      setGender('');
-      setContactModes([]);
       setAiInputText('');
       setTimeout(() => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }, 100);
     } else {
       sessionStorage.removeItem(DRAFT_KEY);
-      toast.success(t('成功'), { description: `${name.trim()} ${t('さんを追加しました')}` });
+      toast.success(t('成功'), { 
+        description: `${formData.name.trim()} ${t('さんを追加しました')}`,
+        action: {
+          label: t('見る'),
+          onClick: () => router.push(`/person/${newPerson.id}`)
+        }
+      });
       // 保存後はトップへ戻る
       router.push('/');
     }
@@ -348,187 +337,25 @@ export default function AddPersonPage() {
         <Card>
           <div ref={manualInputRef} className="flex flex-col gap-6 scroll-mt-20">
             <h2 className="text-lg font-bold mb-2">{t('手動入力・確認')}</h2>
-            <Input 
-              label={t('名前')} 
-              placeholder={t('例: Alice Smith')} 
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  handleSave(true);
-                }
-              }}
-            />
             
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold">{t('プロフィール画像 (任意)')}</label>
-              <div className="flex flex-col gap-3">
-                {avatarUrl && (
-                  <div className="w-20 h-20 bg-gray-100 rounded-full overflow-hidden shadow-sm mx-auto">
-                    <img src={avatarUrl} alt="Preview" className="w-full h-full object-cover" />
-                  </div>
-                )}
-                <div className="flex justify-center">
-                  <input 
-                    type="file" 
-                    ref={fileInputRef} 
-                    onChange={handleFileChange} 
-                    accept="image/*" 
-                    className="hidden" 
-                  />
-                  <Button 
-                    type="button" 
-                    onClick={() => fileInputRef.current?.click()} 
-                    variant="icon" 
-                    className="bg-primary/20 text-primary hover:bg-primary/30 shadow-sm px-6 h-[42px] rounded-full w-full"
-                    disabled={isUploadingImage}
-                  >
-                    {isUploadingImage ? <Icon name="sync" className="animate-spin" /> : <><Icon name="upload" className="mr-2" />{t('画像をアップロード')}</>}
-                  </Button>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold">{t('タグ (カンマ区切り)')}</label>
-              <div className="flex items-start gap-2">
-                <Input 
-                  placeholder={t('例: 留学, ハッカソン')} 
-                  value={tagInput}
-                  onChange={(e) => setTagInput(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && (e.preventDefault(), handleAddTag())}
-                />
-                <Button type="button" onClick={handleAddTag} variant="icon" className="bg-primary text-foreground hover:bg-primary-hover shadow-sm shrink-0">
-                  <Icon name="add" />
-                </Button>
-              </div>
-              {recentTags.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-1">
-                  <span className="text-xs text-gray-500 my-auto">{t('最近:')}</span>
-                  {recentTags.map(tag => (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => {
-                        if (!tags.includes(tag)) {
-                          setTags([...tags, tag]);
-                        }
-                      }}
-                      className="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-800 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-                    >
-                      {tag}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {tags.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {tags.map(tag => (
-                    <span key={tag} className="tag-badge text-sm px-3 py-1 gap-1">
-                      #{tag}
-                      <button type="button" onClick={() => removeTag(tag)} className="opacity-50 hover:opacity-100 flex items-center justify-center">
-                        <Icon name="close" size={16} />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <CountrySelect
-              value={country}
-              onChange={setCountry}
+            <PersonFormFields 
+              data={formData}
+              onChange={setFormData}
+              onEnterPress={() => handleSave(true)}
+              onAvatarClick={() => fileInputRef.current?.click()}
+              isUploadingImage={isUploadingImage}
+              tagInput={tagInput}
+              onTagInputChange={setTagInput}
             />
 
-            <Input 
-              label={t('いつ出会ったか')} 
-              type="text"
-              placeholder={t('例: 2024年、20歳の時')}
-              value={metAt}
-              onChange={(e) => setMetAt(e.target.value)}
-              rightElement={
-                <div className="relative flex items-center justify-center w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
-                  <Icon name="calendar_today" size={20} className="text-gray-500 pointer-events-none" />
-                  <input 
-                    type="date"
-                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                    onChange={(e) => {
-                      if (e.target.value) {
-                        setMetAt(e.target.value.replace(/-/g, '/'));
-                      }
-                    }}
-                  />
-                </div>
-              }
-            />
-
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold">{t('性別')}</label>
-              <div className="flex gap-4">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="radio" name="gender" value="" checked={gender === ''} onChange={() => setGender('')} className="accent-primary" />
-                  <span>{t('未設定')}</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="radio" name="gender" value="male" checked={gender === 'male'} onChange={() => setGender('male')} className="accent-primary" />
-                  <span>{t('男性')}</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="radio" name="gender" value="female" checked={gender === 'female'} onChange={() => setGender('female')} className="accent-primary" />
-                  <span>{t('女性')}</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="radio" name="gender" value="other" checked={gender === 'other'} onChange={() => setGender('other')} className="accent-primary" />
-                  <span>{t('その他')}</span>
-                </label>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold">{t('連絡手段')}</label>
-              <div className="flex flex-wrap gap-3">
-                {['LINE', 'Instagram', 'Facebook', 'X', 'Slack', 'Phone', 'Email'].map(mode => (
-                  <label key={mode} className="flex items-center gap-2 cursor-pointer">
-                    <input 
-                      type="checkbox" 
-                      checked={contactModes.includes(mode)} 
-                      onChange={() => toggleContactMode(mode)} 
-                      className="accent-primary w-4 h-4 rounded border-gray-300"
-                    />
-                    <span className="text-sm">{mode}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <Input 
-              label={t('年齢・年齢差・生年月日 (AIが自動計算します)')} 
-              placeholder={t('例: 22歳, 3歳年下, 2000年12月5日生まれ, 12月5日生')} 
-              value={ageInfo}
-              onChange={(e) => setAgeInfo(e.target.value)}
-            />
-            
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold">{t('親密度')}</label>
-              <select 
-                className="input-field appearance-none w-[100%]"
-                value={closeness}
-                onChange={(e) => setCloseness(e.target.value as ClosenessLevel)}
-              >
-                <option value="none">{t('無 (連絡をとる気がない)')}</option>
-                <option value="level_1">{t('★ (繋がりがある)')}</option>
-                <option value="level_2">{t('★★ (会う機会があれば)')}</option>
-                <option value="level_3">{t('★★★ (会いたい！)')}</option>
-                <option value="special">{t('特別 (特別な存在)')}</option>
-              </select>
-            </div>
-            
-            <Textarea 
-              label={t('メモ')} 
-              placeholder={t('自由に記述...')} 
-              value={memo}
-              onChange={(e) => setMemo(e.target.value)}
+            {/* Hidden file input for Avatar */}
+            <input 
+              type="file" 
+              ref={fileInputRef} 
+              onChange={handleFileChange} 
+              accept="image/jpeg, image/png, image/webp, image/gif, image/heic"
+              multiple
+              className="hidden" 
             />
 
             <div className="border-t border-gray-200 dark:border-gray-800 pt-6 mt-2">
@@ -605,6 +432,21 @@ function MemoryInputBlock({
   const { t } = useLanguage();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
+  const [isCropping, setIsCropping] = useState(false);
+
+  const handleCropComplete = async (croppedFile: File) => {
+    setIsCropping(true);
+    const url = await compressAndUploadImage(croppedFile);
+    if (url) {
+      onChange({ ...memory, thumbnailUrl: url });
+      toast.success(t('サムネイルを設定しました'));
+    } else {
+      toast.error(t('サムネイルのアップロードに失敗しました'));
+    }
+    setIsCropping(false);
+    setCropImageSrc(null);
+  };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -668,10 +510,25 @@ function MemoryInputBlock({
         <div className="flex-1">
           <Input 
             label={t('いつ')} 
-            type="date"
+            type="text"
+            placeholder={t('例: 2024年夏')}
             value={memory.happenedAt}
             onChange={(e) => onChange({ ...memory, happenedAt: e.target.value })}
             onClear={() => onChange({ ...memory, happenedAt: '' })}
+            rightElement={
+              <div className="relative flex items-center justify-center w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
+                <Icon name="calendar_today" size={20} className="text-gray-500 pointer-events-none" />
+                <input 
+                  type="date"
+                  className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      onChange({ ...memory, happenedAt: e.target.value.replace(/-/g, '/') });
+                    }
+                  }}
+                />
+              </div>
+            }
           />
         </div>
         <div className="flex-1">
@@ -697,10 +554,34 @@ function MemoryInputBlock({
         </div>
         
         {memory.imageUrls.length > 0 && (
-          <SortableImageList 
-            images={memory.imageUrls} 
-            onChange={(newUrls) => onChange({ ...memory, imageUrls: newUrls })} 
-          />
+          <div className="flex flex-col gap-3">
+            <div className="flex items-start gap-3 bg-foreground/5 p-3 rounded-xl border border-foreground/10">
+              <div className="w-20 h-20 rounded-lg overflow-hidden bg-foreground/10 relative shrink-0 shadow-sm">
+                <img 
+                  src={memory.thumbnailUrl || memory.imageUrls[0]} 
+                  alt="Thumbnail" 
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="flex flex-col flex-1 py-1">
+                <span className="text-sm font-bold text-foreground">{t('表紙画像')}</span>
+                <span className="text-xs text-foreground/60 leading-tight mt-0.5 mb-2.5">{t('一覧画面で表示される画像です')}</span>
+                <button 
+                  type="button"
+                  className="flex items-center justify-center w-fit px-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 text-foreground text-xs font-bold rounded-lg transition-all cursor-pointer active:scale-95"
+                  onClick={() => setCropImageSrc(memory.imageUrls[0])}
+                >
+                  <Icon name="crop" size={14} className="mr-1.5 opacity-80" />
+                  {t('位置を調整')}
+                </button>
+              </div>
+            </div>
+
+            <SortableImageList 
+              images={memory.imageUrls} 
+              onChange={(newUrls) => onChange({ ...memory, imageUrls: newUrls })} 
+            />
+          </div>
         )}
 
         {memory.imageUrls.length < 5 && (
@@ -709,7 +590,7 @@ function MemoryInputBlock({
               type="file" 
               ref={fileInputRef} 
               onChange={handleFileChange} 
-              accept="image/*" 
+              accept="image/jpeg, image/png, image/webp, image/gif, image/heic"
               multiple
               className="hidden" 
             />
@@ -725,6 +606,19 @@ function MemoryInputBlock({
           </div>
         )}
       </div>
+
+      {cropImageSrc && (
+        <ImageCropperModal
+          isOpen={!!cropImageSrc}
+          imageSrc={cropImageSrc}
+          onClose={() => setCropImageSrc(null)}
+          onCropCompleteAction={handleCropComplete}
+        />
+      )}
+      
+      {isCropping && (
+        <div className="fixed inset-0 z-[9999] bg-white/30 dark:bg-black/30 cursor-wait backdrop-blur-[1px]" />
+      )}
     </div>
   );
 }

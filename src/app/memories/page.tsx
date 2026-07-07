@@ -9,6 +9,8 @@ import { Icon } from '@/components/Icon';
 import { PageContainer } from '@/components/PageContainer';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { FeedbackModal } from '@/components/FeedbackModal';
+import { MultiPersonSelectModal } from '@/components/MultiPersonSelectModal';
+import { getSortValueFromDateString } from '@/utils/date';
 import { MemoryModal } from '@/components/MemoryModal';
 import { useAllMemories } from '@/hooks/useAllMemories';
 import { usePeople } from '@/hooks/usePeople';
@@ -37,9 +39,9 @@ export default function MemoriesPage() {
 
   // マウント時にセッションストレージから復元
   useEffect(() => {
-    const savedSearchQuery = sessionStorage.getItem('timeless_memory_searchQuery');
-    const savedSortBy = sessionStorage.getItem('timeless_memory_sortBy');
-    const savedViewMode = sessionStorage.getItem('timeless_memory_viewMode');
+    const savedSearchQuery = localStorage.getItem('timeless_memory_searchQuery');
+    const savedSortBy = localStorage.getItem('timeless_memory_sortBy');
+    const savedViewMode = localStorage.getItem('timeless_memory_viewMode');
 
     if (savedSearchQuery) setSearchQuery(savedSearchQuery);
     if (savedSortBy) setSortBy(savedSortBy);
@@ -51,9 +53,9 @@ export default function MemoriesPage() {
   // 状態が変わるたびにセッションストレージに保存
   useEffect(() => {
     if (!isRestored) return;
-    sessionStorage.setItem('timeless_memory_searchQuery', searchQuery);
-    sessionStorage.setItem('timeless_memory_sortBy', sortBy);
-    sessionStorage.setItem('timeless_memory_viewMode', viewMode);
+    localStorage.setItem('timeless_memory_searchQuery', searchQuery);
+    localStorage.setItem('timeless_memory_sortBy', sortBy);
+    localStorage.setItem('timeless_memory_viewMode', viewMode);
   }, [searchQuery, sortBy, viewMode, isRestored]);
 
   const totalMemoriesCount = memories.length;
@@ -87,27 +89,29 @@ export default function MemoriesPage() {
         const hasDateA = !!a.happened_at;
         const hasDateB = !!b.happened_at;
         if (hasDateA && hasDateB) {
-          const diff = new Date(b.happened_at!).getTime() - new Date(a.happened_at!).getTime();
+          const diff = getSortValueFromDateString(b.happened_at) - getSortValueFromDateString(a.happened_at);
           if (diff !== 0) return diff;
           const createdDiff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
           return createdDiff !== 0 ? createdDiff : fallback;
         }
         if (hasDateA && !hasDateB) return -1;
         if (!hasDateA && hasDateB) return 1;
-        return fallback;
+        const createdDiff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+        return createdDiff !== 0 ? createdDiff : fallback;
       }
       case 'happened_at_asc': {
         const hasDateA = !!a.happened_at;
         const hasDateB = !!b.happened_at;
         if (hasDateA && hasDateB) {
-          const diff = new Date(a.happened_at!).getTime() - new Date(b.happened_at!).getTime();
+          const diff = getSortValueFromDateString(a.happened_at) - getSortValueFromDateString(b.happened_at);
           if (diff !== 0) return diff;
           const createdDiff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
           return createdDiff !== 0 ? createdDiff : fallback;
         }
         if (hasDateA && !hasDateB) return 1;
         if (!hasDateA && hasDateB) return -1;
-        return fallback;
+        const createdDiff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+        return createdDiff !== 0 ? createdDiff : fallback;
       }
       case 'created_at_desc': {
         const diff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
@@ -174,8 +178,8 @@ export default function MemoriesPage() {
       }
     >
       {/* 検索バーとフィルター */}
-      <div className="sticky top-[84px] z-10 flex flex-col gap-3">
-        <div className="flex items-center h-11 pl-4 pr-3 bg-[var(--input-bg)] border border-black/10 dark:border-white/10 rounded-full shadow-[0_2px_8px_rgba(74,107,101,0.08)] focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--focus-ring-color)] transition-all duration-200">
+      <div className="relative md:sticky md:top-[84px] z-10 flex flex-col gap-3">
+        <div className="flex items-center h-11 pl-4 pr-3 bg-[var(--filter-bg)] border border-black/10 dark:border-white/10 rounded-full shadow-[0_2px_8px_rgba(74,107,101,0.08)] focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--focus-ring-color)] transition-all duration-200">
           <Icon name="search" size={20} className="text-gray-400 mr-2 flex-shrink-0" />
           <input 
             type="text"
@@ -221,7 +225,7 @@ export default function MemoriesPage() {
         </div>
         
         {isFilterOpen && (
-          <div className="flex flex-col gap-3 p-4 bg-[var(--card-bg)] rounded-2xl shadow-sm border border-black/5 dark:border-white/10 animate-in fade-in slide-in-from-top-2">
+          <div className="flex flex-col gap-3 p-4 bg-[var(--filter-bg)] rounded-2xl shadow-sm border border-black/5 dark:border-white/10 animate-in fade-in slide-in-from-top-2">
             <div className="flex items-center justify-between">
               <span className="text-sm font-bold opacity-80">{t('詳細フィルター')} ({t('全')} {totalMemoriesCount} {t('件', totalMemoriesCount)})</span>
               {activeFilters.length > 0 && (
@@ -286,7 +290,7 @@ export default function MemoriesPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {(() => {
             let currentYear = '';
-            return sortedMemories.map((memory) => {
+            return sortedMemories.map((memory, index) => {
               const displayableTitle = memory.title || t('タイトルなし');
               
               const dateToUse = sortBy.startsWith('created_at') ? memory.created_at : memory.happened_at;
@@ -297,7 +301,7 @@ export default function MemoriesPage() {
               return (
                 <React.Fragment key={memory.id}>
                   {showYearSeparator && (
-                    <div className="col-span-full flex items-center gap-4 mt-4 mb-2">
+                    <div className={`col-span-full flex items-center gap-4 mb-2 ${index > 0 ? 'mt-4' : ''}`}>
                       <div className="text-lg font-bold opacity-80">{memoryYear}{memoryYear !== t('不明') ? t('年') : ''}</div>
                       <div className="flex-1 h-[1px] bg-foreground/10"></div>
                     </div>
@@ -310,8 +314,8 @@ export default function MemoriesPage() {
                     }}
                   >
                     <div className="w-16 h-16 bg-foreground/10 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden relative">
-                      {memory.image_urls && memory.image_urls.length > 0 ? (
-                        <img src={memory.image_urls[0]} alt={displayableTitle} className="w-full h-full object-cover" />
+                      {memory.thumbnail_url || (memory.image_urls && memory.image_urls.length > 0) ? (
+                        <img src={memory.thumbnail_url || memory.image_urls![0]} alt={displayableTitle} className="w-full h-full object-cover" />
                       ) : (
                         <Icon name="photo" size={24} className="opacity-40" />
                       )}
@@ -335,6 +339,15 @@ export default function MemoriesPage() {
                           </span>
                         )}
                       </div>
+                      {memory.categories && memory.categories.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1.5">
+                          {memory.categories.map((cat, idx) => (
+                            <span key={idx} className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-sm whitespace-nowrap">
+                              {cat}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </Card>
                 </React.Fragment>
@@ -347,7 +360,7 @@ export default function MemoriesPage() {
         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
           {(() => {
             let currentYear = '';
-            return sortedMemories.map(memory => {
+            return sortedMemories.map((memory, index) => {
               const dateToUse = sortBy.startsWith('created_at') ? memory.created_at : memory.happened_at;
               const memoryYear = dateToUse ? dateToUse.substring(0, 4) : t('不明');
               const showYearSeparator = memoryYear !== currentYear;
@@ -356,7 +369,7 @@ export default function MemoriesPage() {
               return (
                 <React.Fragment key={memory.id}>
                   {showYearSeparator && (
-                    <div className="col-span-full flex items-center gap-4 mt-2 mb-1">
+                    <div className={`col-span-full flex items-center gap-4 mb-1 ${index > 0 ? 'mt-2' : ''}`}>
                       <div className="text-sm font-bold opacity-80">{memoryYear}{memoryYear !== t('不明') ? t('年') : ''}</div>
                       <div className="flex-1 h-[1px] bg-foreground/10"></div>
                     </div>
@@ -368,8 +381,8 @@ export default function MemoriesPage() {
                       setCurrentImageIndex(0);
                     }}
                   >
-                    {memory.image_urls && memory.image_urls.length > 0 ? (
-                      <img src={memory.image_urls[0]} alt={memory.title || t('思い出')} className="w-full h-full object-cover" />
+                    {memory.thumbnail_url || (memory.image_urls && memory.image_urls.length > 0) ? (
+                      <img src={memory.thumbnail_url || memory.image_urls![0]} alt={memory.title || t('思い出')} className="w-full h-full object-cover" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center bg-foreground/10">
                         <Icon name="photo" className="opacity-30" />

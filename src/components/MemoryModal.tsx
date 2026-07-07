@@ -57,13 +57,13 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
                 
                 <button 
                   onClick={handlePrevImage} 
-                  className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1 transition-all shadow-sm z-20 pointer-events-none md:pointer-events-auto"
+                  className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full w-8 h-8 flex items-center justify-center p-0 transition-all shadow-sm z-20 pointer-events-none md:pointer-events-auto"
                 >
                   <Icon name="chevron_left" />
                 </button>
                 <button 
                   onClick={handleNextImage} 
-                  className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1 transition-all shadow-sm z-20 pointer-events-none md:pointer-events-auto"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full w-8 h-8 flex items-center justify-center p-0 transition-all shadow-sm z-20 pointer-events-none md:pointer-events-auto"
                 >
                   <Icon name="chevron_right" />
                 </button>
@@ -101,6 +101,15 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
               </div>
             )}
           </div>
+          {memory.categories && memory.categories.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mb-4">
+              {memory.categories.map((category, idx) => (
+                <span key={idx} className="tag-badge text-xs px-2 py-0.5 opacity-80">
+                  {category}
+                </span>
+              ))}
+            </div>
+          )}
           {memory.description && <p className="text-sm whitespace-pre-wrap break-words">{memory.description}</p>}
           
           {currentPersonId ? (
