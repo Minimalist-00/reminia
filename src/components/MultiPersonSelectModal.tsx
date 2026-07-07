@@ -68,7 +68,7 @@ export function MultiPersonSelectModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 pt-[10vh] sm:pt-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
-      <div className="bg-white dark:bg-zinc-900 w-full max-w-md max-h-[60vh] sm:max-h-[80vh] rounded-3xl shadow-xl flex flex-col border border-black/5 dark:border-white/10 animate-in zoom-in-95">
+      <div className="bg-white dark:bg-zinc-900 w-full max-w-md max-h-[80vh] sm:max-h-[85vh] rounded-3xl shadow-xl flex flex-col border border-black/5 dark:border-white/10 animate-in zoom-in-95">
         
         {/* ヘッダー */}
         <div className="flex items-center justify-between p-4 border-b border-black/5 dark:border-white/10">

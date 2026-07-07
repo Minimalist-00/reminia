@@ -28,11 +28,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ title, backHref, leftEle
                 variant="icon"
                 onClick={(e) => {
                   e.preventDefault();
-                  if (window.history.length > 1) {
-                    router.back();
-                  } else {
-                    router.push(backHref);
-                  }
+                  router.push(backHref);
                 }}
                 className="flex items-center justify-center w-10 h-10 -ml-2 shrink-0 cursor-pointer !p-0"
                 tabIndex={-1}

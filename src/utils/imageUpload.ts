@@ -32,7 +32,17 @@ export const compressAndUploadImage = async (file: File, bucketName: string = 'a
     const fileExt = (mimeExt && mimeExt !== 'octet-stream') ? mimeExt : (originalExt || 'jpg');
     
     const fileName = `${Math.random().toString(36).substring(2, 15)}_${Date.now()}.${fileExt}`;
-    const filePath = `${fileName}`;
+
+    // feedback_images バケットはポリシー上 {user_id}/{filename} 形式が必要
+    let filePath = fileName;
+    if (bucketName === 'feedback_images') {
+      const { data: userData } = await supabase.auth.getUser();
+      if (!userData.user) {
+        console.error('imageUpload: user not authenticated');
+        return null;
+      }
+      filePath = `${userData.user.id}/${fileName}`;
+    }
     
     // Supabase Storage にアップロード
     // contentType を明示的に指定することで、スマホからのアップロード時にもブラウザで正しく画像として認識されるようにする
