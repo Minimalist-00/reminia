@@ -157,7 +157,7 @@ export default function EditMemoryPage() {
         
         // `person_id`と`shared_with_ids`をすべて結合して選択状態にする
         const sharedIds = Array.isArray(data.shared_with_ids) ? data.shared_with_ids : [];
-        const initialSelectedIds = Array.from(new Set([personId, data.person_id, ...sharedIds]));
+        const initialSelectedIds = Array.from(new Set([personId, data.person_id, ...sharedIds].filter(Boolean) as string[]));
         setSelectedPersonIds(initialSelectedIds);
       }
 
