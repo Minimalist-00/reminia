@@ -663,13 +663,7 @@ export default function Home() {
                     {person.tags?.map(tag => (
                       <span 
                         key={tag} 
-                        className="tag-badge text-[10px] px-1.5 py-0.5 cursor-pointer hover:bg-primary/20 transition-colors"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          if (!filterTag.includes(tag)) {
-                            setFilterTag([...filterTag, tag]);
-                          }
-                        }}
+                        className="tag-badge text-[10px] px-1.5 py-0.5"
                       >
                         #{tag}
                       </span>
