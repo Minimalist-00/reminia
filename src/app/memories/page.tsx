@@ -313,11 +313,13 @@ export default function MemoriesPage() {
                       setCurrentImageIndex(0);
                     }}
                   >
-                    <div className="w-16 h-16 bg-foreground/10 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden relative">
+                    <div className="w-16 h-16 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden relative">
                       {memory.thumbnail_url || (memory.image_urls && memory.image_urls.length > 0) ? (
                         <img src={memory.thumbnail_url || memory.image_urls![0]} alt={displayableTitle} className="w-full h-full object-cover" />
                       ) : (
-                        <Icon name="photo" size={24} className="opacity-40" />
+                        <div className="w-full h-full flex flex-col items-center justify-center gap-1 bg-white dark:bg-[#2a2a2a] border border-black/8 dark:border-white/10 shadow-[inset_0_1px_3px_rgba(0,0,0,0.06)] rounded-xl">
+                          <Icon name="photo" size={22} className="opacity-25" />
+                        </div>
                       )}
                       {memory.image_urls && memory.image_urls.length > 1 && (
                         <div className="absolute bottom-1 right-1 bg-black/60 text-white text-[10px] px-1 rounded-sm flex items-center gap-0.5">
@@ -375,17 +377,28 @@ export default function MemoriesPage() {
                     </div>
                   )}
                   <div 
-                    className="aspect-square bg-foreground/5 rounded-2xl overflow-hidden cursor-pointer shadow-sm relative transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-xl hover:scale-[1.03] active:scale-[0.98] active:translate-y-0"
+                    className="aspect-square rounded-2xl overflow-hidden cursor-pointer shadow-sm relative transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-xl hover:scale-[1.03] active:scale-[0.98] active:translate-y-0"
                     onClick={() => {
                       setSelectedMemory(memory);
                       setCurrentImageIndex(0);
                     }}
                   >
                     {memory.thumbnail_url || (memory.image_urls && memory.image_urls.length > 0) ? (
-                      <img src={memory.thumbnail_url || memory.image_urls![0]} alt={memory.title || t('思い出')} className="w-full h-full object-cover" />
+                      <>
+                        <img src={memory.thumbnail_url || memory.image_urls![0]} alt={memory.title || t('思い出')} className="w-full h-full object-cover" />
+                        {/* タイトル表示（画像あり） */}
+                        <div className="absolute bottom-0 inset-x-0 h-2/5 bg-gradient-to-t from-black/70 via-black/40 to-transparent pb-2 px-1 flex justify-center items-end">
+                          <span className="text-white text-[11px] font-medium text-center line-clamp-2 leading-tight drop-shadow-md">
+                            {memory.title || t('タイトルなし')}
+                          </span>
+                        </div>
+                      </>
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-foreground/10">
-                        <Icon name="photo" className="opacity-30" />
+                      <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-white dark:bg-[#232323] border-2 border-dashed border-black/10 dark:border-white/10 rounded-2xl">
+                        <Icon name="photo" size={28} className="opacity-20" />
+                        <span className="text-[11px] font-medium text-center line-clamp-2 leading-tight px-2 opacity-60">
+                          {memory.title || t('タイトルなし')}
+                        </span>
                       </div>
                     )}
                     {memory.image_urls && memory.image_urls.length > 1 && (
@@ -393,12 +406,6 @@ export default function MemoriesPage() {
                         <Icon name="collections" size={12} /> {memory.image_urls.length}
                       </div>
                     )}
-                    {/* タイトル表示 */}
-                    <div className="absolute bottom-0 inset-x-0 h-2/5 bg-gradient-to-t from-black/70 via-black/40 to-transparent pb-2 px-1 flex justify-center items-end">
-                      <span className="text-white text-[11px] font-medium text-center line-clamp-2 leading-tight drop-shadow-md">
-                        {memory.title || t('タイトルなし')}
-                      </span>
-                    </div>
                   </div>
                 </React.Fragment>
               );
