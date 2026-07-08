@@ -25,7 +25,8 @@ import { getSortValueFromDateString } from '@/utils/date';
 export default function EditMemoryPage() {
   const params = useParams();
   const router = useRouter();
-  const personId = typeof params.id === 'string' ? params.id : '';
+  const rawPersonId = typeof params.id === 'string' ? params.id : '';
+  const personId = rawPersonId === 'null' ? '' : rawPersonId;
   const memoryId = typeof params.memoryId === 'string' ? params.memoryId : '';
   const { t } = useLanguage();
   
@@ -163,7 +164,7 @@ export default function EditMemoryPage() {
         
         // `person_id`と`shared_with_ids`をすべて結合して選択状態にする
         const sharedIds = Array.isArray(data.shared_with_ids) ? data.shared_with_ids : [];
-        const initialSelectedIds = Array.from(new Set([personId, data.person_id, ...sharedIds].filter(Boolean) as string[]));
+        const initialSelectedIds = Array.from(new Set([personId, data.person_id, ...sharedIds].filter(id => Boolean(id) && id !== 'null') as string[]));
         setSelectedPersonIds(initialSelectedIds);
       }
 
@@ -183,10 +184,10 @@ export default function EditMemoryPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!personId || !memoryId || isSubmitting) return;
+    if (!memoryId || isSubmitting) return;
     
     // Ensure the original person is always included, even if unchecked in UI
-    const finalPersonIds = Array.from(new Set([...selectedPersonIds, personId]));
+    const finalPersonIds = Array.from(new Set([...selectedPersonIds, personId].filter(id => Boolean(id) && id !== 'null')));
     
     setIsSubmitting(true);
     const { error, data: updatedMemory } = await supabase
@@ -199,6 +200,7 @@ export default function EditMemoryPage() {
         image_urls: imageUrls.length > 0 ? imageUrls : null,
         thumbnail_url: thumbnailUrl || null,
         categories: categories.length > 0 ? categories : null,
+        person_id: finalPersonIds.includes(personId) && personId ? personId : (finalPersonIds.length > 0 ? finalPersonIds[0] : null),
         shared_with_ids: finalPersonIds.length > 1 ? finalPersonIds : null,
       })
       .eq('id', memoryId)
@@ -501,7 +503,7 @@ export default function EditMemoryPage() {
           isOpen={isPersonModalOpen}
           onClose={() => setIsPersonModalOpen(false)}
           people={people}
-          selectedPersonIds={Array.from(new Set([...selectedPersonIds, personId]))}
+          selectedPersonIds={Array.from(new Set([...selectedPersonIds, personId].filter(id => Boolean(id) && id !== 'null')))}
           onSelectComplete={setSelectedPersonIds}
         />
       )}
