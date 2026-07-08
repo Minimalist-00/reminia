@@ -17,6 +17,7 @@ import { SortableImageList } from '@/components/SortableImageList';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { PageContainer } from '@/components/PageContainer';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
+import { CategoryInput } from '@/components/CategoryInput';
 import { getFlagEmoji } from '@/utils/country';
 
 export default function GlobalAddMemoryPage() {
@@ -29,11 +30,13 @@ export default function GlobalAddMemoryPage() {
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
   const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
+  const [baseImageUrl, setBaseImageUrl] = useState<string | null>(null);
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
   const [isCropping, setIsCropping] = useState(false);
 
@@ -68,6 +71,8 @@ export default function GlobalAddMemoryPage() {
         if (parsed.description !== undefined) setDescription(parsed.description);
         if (parsed.imageUrls !== undefined) setImageUrls(parsed.imageUrls);
         if (parsed.thumbnailUrl !== undefined) setThumbnailUrl(parsed.thumbnailUrl);
+        if (parsed.baseImageUrl !== undefined) setBaseImageUrl(parsed.baseImageUrl);
+        if (parsed.categories !== undefined) setCategories(parsed.categories);
         if (parsed.selectedPersonIds !== undefined) setSelectedPersonIds(parsed.selectedPersonIds);
       } catch(e) {}
     }
@@ -76,9 +81,9 @@ export default function GlobalAddMemoryPage() {
 
   useEffect(() => {
     if (!isRestored) return;
-    const state = { title, happenedAt, location, description, imageUrls, thumbnailUrl, selectedPersonIds };
+    const state = { title, happenedAt, location, description, imageUrls, thumbnailUrl, baseImageUrl, selectedPersonIds, categories };
     sessionStorage.setItem(DRAFT_KEY, JSON.stringify(state));
-  }, [isRestored, title, happenedAt, location, description, imageUrls, thumbnailUrl, selectedPersonIds]);
+  }, [isRestored, title, happenedAt, location, description, imageUrls, thumbnailUrl, baseImageUrl, selectedPersonIds, categories]);
 
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -136,6 +141,7 @@ export default function GlobalAddMemoryPage() {
       description: description.trim() || null,
       image_urls: imageUrls.length > 0 ? imageUrls : null,
       thumbnail_url: thumbnailUrl || null,
+      categories: categories.length > 0 ? categories : null,
       shared_with_ids: selectedPersonIds.length > 1 ? selectedPersonIds : null,
     };
 
@@ -176,28 +182,20 @@ export default function GlobalAddMemoryPage() {
       }, { revalidate: false });
     }
     
-    // 保存後はメモリ一覧画面に戻る
+    // 保存後は前の画面へ戻る
     sessionStorage.removeItem(DRAFT_KEY);
-    toast.success(t('思い出の作成が完了しました'), {
-      action: {
-        label: t('見る'),
-        onClick: () => {
-          if (selectedPersonIds.length > 0 && insertedMemory) {
-            router.push(`/person/${selectedPersonIds[0]}?memoryId=${insertedMemory.id}`);
-          } else {
-            router.push(`/memories`);
-          }
-        }
-      }
-    });
-    router.push(`/memories`);
+    toast.success(t('思い出の作成が完了しました'));
+    if (insertedMemory) {
+      sessionStorage.setItem('timeless_reopenMemoryId', insertedMemory.id);
+    }
+    router.back();
   };
 
   // 選択された人物のデータを取得
   const selectedPeople = people.filter(p => selectedPersonIds.includes(p.id));
 
   return (
-    <PageContainer title={t('思い出を追加')} backHref="/">
+    <PageContainer title={t('思い出を追加')} onBack={() => router.back()}>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <Card>
@@ -302,6 +300,8 @@ export default function GlobalAddMemoryPage() {
               onChange={(e) => setLocation(e.target.value)}
             />
 
+            <CategoryInput categories={categories} onChange={setCategories} />
+
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold">{t('どんな思い出だったか')}</label>
               <textarea 
@@ -338,7 +338,10 @@ export default function GlobalAddMemoryPage() {
                             <button
                               key={url}
                               type="button"
-                              onClick={() => setThumbnailUrl(url)}
+                              onClick={() => {
+                                setThumbnailUrl(url);
+                                setBaseImageUrl(url);
+                              }}
                               className={`relative shrink-0 transition-all ${
                                 (thumbnailUrl === url || (!thumbnailUrl && idx === 0))
                                   ? 'opacity-100' 
@@ -361,7 +364,7 @@ export default function GlobalAddMemoryPage() {
                       <button 
                         type="button"
                         className="flex items-center justify-center w-fit px-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 text-foreground text-xs font-bold rounded-lg transition-all cursor-pointer active:scale-95"
-                        onClick={() => setCropImageSrc(thumbnailUrl || imageUrls[0])}
+                        onClick={() => setCropImageSrc(baseImageUrl || imageUrls[0])}
                       >
                         <Icon name="crop" size={14} className="mr-1.5 opacity-80" />
                         {t('位置を調整')}

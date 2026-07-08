@@ -195,6 +195,17 @@ export default function Home() {
   );
 
   const sortedPeople = [...filteredPeople].sort((a, b) => {
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      const aName = (a.name || 'Unknown').toLowerCase();
+      const bName = (b.name || 'Unknown').toLowerCase();
+      const aExactMatch = aName === q;
+      const bExactMatch = bName === q;
+      
+      if (aExactMatch && !bExactMatch) return -1;
+      if (!aExactMatch && bExactMatch) return 1;
+    }
+
     const fallback = (a.id || '').localeCompare(b.id || '');
     switch (sortBy) {
       case 'created_at_desc': {

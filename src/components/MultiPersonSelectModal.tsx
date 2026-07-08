@@ -41,8 +41,19 @@ export function MultiPersonSelectModal({
       return name.toLowerCase().includes(searchQuery.toLowerCase());
     });
 
-    // 選択済みの人を上にソート
+    // 検索完全一致を最優先、次に選択済みの人を上にソート
     return filtered.sort((a, b) => {
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        const aName = (a.name || 'Unknown').toLowerCase();
+        const bName = (b.name || 'Unknown').toLowerCase();
+        const aExactMatch = aName === q;
+        const bExactMatch = bName === q;
+        
+        if (aExactMatch && !bExactMatch) return -1;
+        if (!aExactMatch && bExactMatch) return 1;
+      }
+
       const aSelected = tempSelectedIds.includes(a.id);
       const bSelected = tempSelectedIds.includes(b.id);
       if (aSelected && !bSelected) return -1;

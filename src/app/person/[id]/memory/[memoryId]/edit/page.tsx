@@ -19,6 +19,7 @@ import { getFlagEmoji } from '@/utils/country';
 import { useRecentCategories } from '@/hooks/useRecentCategories';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
+import { CategoryInput } from '@/components/CategoryInput';
 import { getSortValueFromDateString } from '@/utils/date';
 
 export default function EditMemoryPage() {
@@ -34,13 +35,13 @@ export default function EditMemoryPage() {
   const [description, setDescription] = useState('');
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
-  const [categoryInput, setCategoryInput] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
+  const [baseImageUrl, setBaseImageUrl] = useState<string | null>(null);
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
   const [isCropping, setIsCropping] = useState(false);
 
@@ -57,7 +58,7 @@ export default function EditMemoryPage() {
     setCropImageSrc(null);
   };
 
-  const recentCategories = useRecentCategories(5);
+
 
   const { people, isLoading: isPeopleLoading } = usePeople();
   const [selectedPersonIds, setSelectedPersonIds] = useState<string[]>([]);
@@ -121,7 +122,7 @@ export default function EditMemoryPage() {
       if (error || !data) {
         console.error('Error fetching memory:', error);
         toast.error(t('エラー'), { description: t('データの取得に失敗しました') });
-        router.push(`/person/${personId}`);
+        router.back();
         return;
       }
       
@@ -139,6 +140,7 @@ export default function EditMemoryPage() {
             if (parsed.description !== undefined) setDescription(parsed.description);
             if (parsed.imageUrls !== undefined) setImageUrls(parsed.imageUrls);
             if (parsed.thumbnailUrl !== undefined) setThumbnailUrl(parsed.thumbnailUrl);
+            if (parsed.baseImageUrl !== undefined) setBaseImageUrl(parsed.baseImageUrl);
             if (parsed.categories !== undefined) setCategories(parsed.categories);
             if (parsed.selectedPersonIds !== undefined) setSelectedPersonIds(parsed.selectedPersonIds);
             useDraft = true;
@@ -153,6 +155,10 @@ export default function EditMemoryPage() {
         setDescription(data.description || '');
         setImageUrls(data.image_urls || []);
         setThumbnailUrl(data.thumbnail_url || null);
+        const initialBaseUrl = data.thumbnail_url && data.image_urls?.includes(data.thumbnail_url) 
+          ? data.thumbnail_url 
+          : (data.image_urls?.[0] || null);
+        setBaseImageUrl(initialBaseUrl);
         setCategories(data.categories || []);
         
         // `person_id`と`shared_with_ids`をすべて結合して選択状態にする
@@ -171,9 +177,9 @@ export default function EditMemoryPage() {
 
   useEffect(() => {
     if (!isDataInitialized || isLoading) return;
-    const state = { title, happenedAt, location, description, imageUrls, thumbnailUrl, categories, selectedPersonIds };
+    const state = { title, happenedAt, location, description, imageUrls, thumbnailUrl, baseImageUrl, categories, selectedPersonIds };
     sessionStorage.setItem(DRAFT_KEY, JSON.stringify(state));
-  }, [isDataInitialized, isLoading, title, happenedAt, location, description, imageUrls, thumbnailUrl, categories, selectedPersonIds, memoryId]);
+  }, [isDataInitialized, isLoading, title, happenedAt, location, description, imageUrls, thumbnailUrl, baseImageUrl, categories, selectedPersonIds, memoryId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -232,18 +238,36 @@ export default function EditMemoryPage() {
     });
     
     // 全体の思い出一覧のキャッシュも更新
-    mutate('all-memories');
+    mutate('all-memories', (currentMemories: any) => {
+      if (!Array.isArray(currentMemories)) return undefined;
+      
+      const exists = currentMemories.some((m: any) => m.id === memoryId);
+      if (exists) {
+        const newMemories = currentMemories.map((m: any) => m.id === memoryId ? updatedMemory : m);
+        return newMemories.sort((a: any, b: any) => {
+          const dateA = getSortValueFromDateString(a.happened_at);
+          const dateB = getSortValueFromDateString(b.happened_at);
+          return dateB - dateA;
+        });
+      }
+      return currentMemories;
+    }, { revalidate: false });
     
     toast.success(t('思い出を更新しました'));
     
     // 保存後は該当する思い出の詳細ページへ遷移
     sessionStorage.removeItem(DRAFT_KEY);
-    router.push(`/person/${personId}?memoryId=${memoryId}`);
+    handleBack();
+  };
+
+  const handleBack = () => {
+    sessionStorage.setItem('timeless_reopenMemoryId', memoryId);
+    router.back();
   };
 
   if (isLoading) {
     return (
-      <PageContainer title={t('思い出を編集')} backHref={`/person/${personId}?memoryId=${memoryId}`}>
+      <PageContainer title={t('思い出を編集')} onBack={handleBack}>
         <div className="flex items-center justify-center h-[calc(100vh-120px)]">
           <div className="opacity-50 text-lg">{t('読み込み中...')}</div>
         </div>
@@ -254,7 +278,7 @@ export default function EditMemoryPage() {
   const selectedPeople = people.filter(p => selectedPersonIds.includes(p.id) || p.id === personId);
 
   return (
-    <PageContainer title={t('思い出を編集')} backHref={`/person/${personId}?memoryId=${memoryId}`}>
+    <PageContainer title={t('思い出を編集')} onBack={handleBack}>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <Card>
@@ -319,114 +343,6 @@ export default function EditMemoryPage() {
               onChange={(e) => setTitle(e.target.value)}
             />
 
-            <Input 
-              label={t('いつ')} 
-              type="text"
-              placeholder={t('例: 2024年夏')}
-              value={happenedAt}
-              onChange={(e) => setHappenedAt(e.target.value)}
-              onClear={() => setHappenedAt('')}
-              rightElement={
-                <div className="relative flex items-center justify-center w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
-                  <Icon name="calendar_today" size={20} className="text-gray-500 pointer-events-none" />
-                  <input 
-                    type="date"
-                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                    onChange={(e) => {
-                      if (e.target.value) {
-                        setHappenedAt(e.target.value.replace(/-/g, '/'));
-                      }
-                    }}
-                  />
-                </div>
-              }
-            />
-
-            <Input 
-              label={t('どこで')} 
-              placeholder={t('例: 渋谷のカフェ')} 
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-            />
-
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold">{t('カテゴリ (カンマ区切り)')}</label>
-              <div className="flex items-start gap-2">
-                <Input 
-                  placeholder={t('例: 旅行, 記念日, デート')} 
-                  value={categoryInput}
-                  onChange={(e) => setCategoryInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                      e.preventDefault();
-                      if (categoryInput.trim() && !categories.includes(categoryInput.trim())) {
-                        setCategories([...categories, categoryInput.trim()]);
-                        setCategoryInput('');
-                      }
-                    }
-                  }}
-                />
-                <Button 
-                  type="button" 
-                  onClick={() => {
-                    if (categoryInput.trim() && !categories.includes(categoryInput.trim())) {
-                      setCategories([...categories, categoryInput.trim()]);
-                      setCategoryInput('');
-                    }
-                  }} 
-                  variant="icon" 
-                  className="bg-primary text-foreground hover:bg-primary-hover shadow-sm shrink-0"
-                >
-                  <Icon name="add" />
-                </Button>
-              </div>
-              {recentCategories.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-1">
-                  <span className="text-xs text-gray-500 my-auto">{t('最近:')}</span>
-                  {recentCategories.map(cat => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => {
-                        if (!categories.includes(cat)) {
-                          setCategories([...categories, cat]);
-                        }
-                      }}
-                      className="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-800 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-                    >
-                      {cat}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {categories.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {categories.map(cat => (
-                    <span key={cat} className="tag-badge text-sm px-3 py-1 gap-1">
-                      {cat}
-                      <button 
-                        type="button" 
-                        onClick={() => setCategories(categories.filter(c => c !== cat))} 
-                        className="opacity-50 hover:opacity-100 flex items-center justify-center"
-                      >
-                        <Icon name="close" size={16} />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold">{t('どんな思い出だったか')}</label>
-              <textarea 
-                className="input-field min-h-[160px] resize-none"
-                placeholder={t('自由に記述...')}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-              />
-            </div>
-            
             <div className="flex flex-col gap-2">
               <div className="flex justify-between items-end mb-1">
                 <label className="text-sm font-bold">{t('思い出の画像 (最大5枚)')}</label>
@@ -440,7 +356,7 @@ export default function EditMemoryPage() {
                       <img 
                         src={thumbnailUrl || imageUrls[0]} 
                         alt="Thumbnail" 
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover select-none"
                       />
                     </div>
                     <div className="flex flex-col flex-1 py-1">
@@ -448,12 +364,15 @@ export default function EditMemoryPage() {
                       <span className="text-xs text-foreground/60 leading-tight mt-0.5 mb-2.5">{t('一覧画面で表示される画像です')}</span>
                       
                       {imageUrls.length > 1 && (
-                        <div className="flex gap-2 mb-3 overflow-x-auto p-1">
+                        <div className="flex flex-wrap gap-2 mb-3 p-1">
                           {imageUrls.map((url, idx) => (
                             <button
                               key={url}
                               type="button"
-                              onClick={() => setThumbnailUrl(url)}
+                              onClick={() => {
+                                setThumbnailUrl(url);
+                                setBaseImageUrl(url);
+                              }}
                               className={`relative shrink-0 transition-all ${
                                 (thumbnailUrl === url || (!thumbnailUrl && idx === 0))
                                   ? 'opacity-100' 
@@ -466,7 +385,7 @@ export default function EditMemoryPage() {
                                   ? 'outline outline-2 outline-primary outline-offset-2'
                                   : ''
                               }`}>
-                                <img src={url} alt="" className="w-full h-full object-cover" />
+                                <img src={url} alt="" className="w-full h-full object-cover select-none" />
                               </div>
                             </button>
                           ))}
@@ -476,7 +395,7 @@ export default function EditMemoryPage() {
                       <button 
                         type="button"
                         className="flex items-center justify-center w-fit px-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 text-foreground text-xs font-bold rounded-lg transition-all cursor-pointer active:scale-95"
-                        onClick={() => setCropImageSrc(thumbnailUrl || imageUrls[0])}
+                        onClick={() => setCropImageSrc(baseImageUrl || imageUrls[0])}
                       >
                         <Icon name="crop" size={14} className="mr-1.5 opacity-80" />
                         {t('位置を調整')}
@@ -513,6 +432,49 @@ export default function EditMemoryPage() {
                 </div>
               )}
             </div>
+
+            <Input 
+              label={t('いつ')} 
+              type="text"
+              placeholder={t('例: 2024年夏')}
+              value={happenedAt}
+              onChange={(e) => setHappenedAt(e.target.value)}
+              onClear={() => setHappenedAt('')}
+              rightElement={
+                <div className="relative flex items-center justify-center w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
+                  <Icon name="calendar_today" size={20} className="text-gray-500 pointer-events-none" />
+                  <input 
+                    type="date"
+                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        setHappenedAt(e.target.value.replace(/-/g, '/'));
+                      }
+                    }}
+                  />
+                </div>
+              }
+            />
+
+            <Input 
+              label={t('どこで')} 
+              placeholder={t('例: 渋谷のカフェ')} 
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+            />
+
+            <CategoryInput categories={categories} onChange={setCategories} />
+
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-bold">{t('どんな思い出だったか')}</label>
+              <textarea 
+                className="input-field min-h-[160px] resize-none"
+                placeholder={t('自由に記述...')}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </div>
+            
           </div>
         </Card>
 

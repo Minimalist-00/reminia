@@ -25,9 +25,21 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
   const { t } = useLanguage();
 
   useEffect(() => {
-    if (isOpen) {
-      setCrop({ x: 0, y: 0 });
-      setZoom(1);
+    if (isOpen && imageSrc) {
+      const saved = sessionStorage.getItem(`crop_config_${imageSrc}`);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed.crop) setCrop(parsed.crop);
+          if (parsed.zoom !== undefined) setZoom(parsed.zoom);
+        } catch (e) {
+          setCrop({ x: 0, y: 0 });
+          setZoom(1);
+        }
+      } else {
+        setCrop({ x: 0, y: 0 });
+        setZoom(1);
+      }
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = '';
@@ -49,6 +61,7 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
     try {
       const croppedImage = await getCroppedImg(imageSrc, croppedAreaPixels);
       if (croppedImage) {
+        sessionStorage.setItem(`crop_config_${imageSrc}`, JSON.stringify({ crop, zoom }));
         onCropCompleteAction(croppedImage);
       }
     } catch (e) {
@@ -73,7 +86,7 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
                 image={imageSrc}
                 crop={crop}
                 zoom={zoom}
-                maxZoom={10}
+                maxZoom={5}
                 aspect={1}
                 onCropChange={setCrop}
                 onCropComplete={onCropComplete}
@@ -88,7 +101,7 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
                 type="range"
                 value={zoom}
                 min={1}
-                max={10}
+                max={5}
                 step={0.1}
                 aria-labelledby="Zoom"
                 onChange={(e) => {

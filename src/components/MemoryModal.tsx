@@ -63,7 +63,9 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
                   alt={`${memory.title || ''} - ${idx + 1}`} 
                   className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
                     idx === currentImageIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'
-                  }`} 
+                  }`}
+                  loading="lazy"
+                  decoding="async"
                 />
               ))}
             {memory.image_urls.length > 1 && (

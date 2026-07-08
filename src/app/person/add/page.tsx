@@ -15,6 +15,7 @@ import { Database } from '@/types/database.types';
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { toast } from 'sonner';
 import { useRecentTags } from '@/hooks/useRecentTags';
+import { getSortValueFromDateString } from '@/utils/date';
 import { parsePersonInfo } from '@/app/actions/parsePersonInfo';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { SortableImageList } from '@/components/SortableImageList';
@@ -218,16 +219,34 @@ export default function AddPersonPage() {
           shared_with_ids: [],
         }));
         
-        const { error: memoryError } = await supabase
+        const { data: insertedMemories, error: memoryError } = await supabase
           .from('memories')
-          .insert(memoryRecords);
+          .insert(memoryRecords)
+          .select();
         
         if (memoryError) {
           console.error('Error saving memory:', memoryError);
           toast.error(t('エラー'), { description: t('思い出の保存に一部失敗しました') });
-        } else {
-          mutate('all-memories');
-          mutate(`memories-${newPerson.id}`);
+        } else if (insertedMemories && insertedMemories.length > 0) {
+          mutate('all-memories', (currentMemories: any) => {
+            if (!Array.isArray(currentMemories)) return undefined;
+            const newMemories = [...insertedMemories, ...currentMemories];
+            return newMemories.sort((a: any, b: any) => {
+              const dateA = getSortValueFromDateString(a.happened_at);
+              const dateB = getSortValueFromDateString(b.happened_at);
+              return dateB - dateA;
+            });
+          }, { revalidate: false });
+          
+          mutate(`memories-${newPerson.id}`, (currentMemories: any) => {
+            if (!Array.isArray(currentMemories)) return insertedMemories;
+            const newMemories = [...insertedMemories, ...currentMemories];
+            return newMemories.sort((a: any, b: any) => {
+              const dateA = getSortValueFromDateString(a.happened_at);
+              const dateB = getSortValueFromDateString(b.happened_at);
+              return dateB - dateA;
+            });
+          }, { revalidate: false });
         }
       }
     }
@@ -279,13 +298,13 @@ export default function AddPersonPage() {
           onClick: () => router.push(`/person/${newPerson.id}`)
         }
       });
-      // 保存後はトップへ戻る
-      router.push('/');
+      // 保存後は前の画面へ戻る
+      router.back();
     }
   };
 
   return (
-    <PageContainer title={t('新しく出会った人')} backHref="/">
+    <PageContainer title={t('新しく出会った人')} onBack={() => router.back()}>
       {submitMode !== null && (
         <div className="fixed inset-0 z-[9999] bg-white/30 dark:bg-black/30 cursor-wait backdrop-blur-[1px]" />
       )}

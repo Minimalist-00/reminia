@@ -16,6 +16,7 @@ import { PageContainer } from '@/components/PageContainer';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useRecentCategories } from '@/hooks/useRecentCategories';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
+import { CategoryInput } from '@/components/CategoryInput';
 import { getSortValueFromDateString } from '@/utils/date';
 
 export default function AddMemoryPage() {
@@ -30,12 +31,12 @@ export default function AddMemoryPage() {
   const [description, setDescription] = useState('');
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
-  const [categoryInput, setCategoryInput] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
+  const [baseImageUrl, setBaseImageUrl] = useState<string | null>(null);
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
   const [isCropping, setIsCropping] = useState(false);
 
@@ -52,7 +53,7 @@ export default function AddMemoryPage() {
     setCropImageSrc(null);
   };
   
-  const recentCategories = useRecentCategories(5);
+
 
   // --- Form Draft ---
   const DRAFT_KEY = `draft_memory_add_${personId}`;
@@ -69,6 +70,7 @@ export default function AddMemoryPage() {
         if (parsed.description !== undefined) setDescription(parsed.description);
         if (parsed.imageUrls !== undefined) setImageUrls(parsed.imageUrls);
         if (parsed.thumbnailUrl !== undefined) setThumbnailUrl(parsed.thumbnailUrl);
+        if (parsed.baseImageUrl !== undefined) setBaseImageUrl(parsed.baseImageUrl);
         if (parsed.categories !== undefined) setCategories(parsed.categories);
       } catch(e) {}
     }
@@ -77,9 +79,9 @@ export default function AddMemoryPage() {
 
   useEffect(() => {
     if (!isRestored) return;
-    const state = { title, happenedAt, location, description, imageUrls, thumbnailUrl, categories };
+    const state = { title, happenedAt, location, description, imageUrls, thumbnailUrl, baseImageUrl, categories };
     sessionStorage.setItem(DRAFT_KEY, JSON.stringify(state));
-  }, [isRestored, title, happenedAt, location, description, imageUrls, thumbnailUrl, categories, personId]);
+  }, [isRestored, title, happenedAt, location, description, imageUrls, thumbnailUrl, baseImageUrl, categories, personId]);
 
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -163,21 +165,25 @@ export default function AddMemoryPage() {
     });
     
     // 全体の思い出一覧のキャッシュも更新
-    mutate('all-memories');
+    mutate('all-memories', (currentMemories: any) => {
+      if (!Array.isArray(currentMemories)) return undefined; // キャッシュ未ロードなら再フェッチに任せる
+      const newMemories = [newMemory, ...currentMemories];
+      return newMemories.sort((a: any, b: any) => {
+        const dateA = getSortValueFromDateString(a.happened_at);
+        const dateB = getSortValueFromDateString(b.happened_at);
+        return dateB - dateA;
+      });
+    }, { revalidate: false });
     
-    // 保存後はつながり詳細ページへ戻る
+    // 保存後は前の画面へ戻る
     sessionStorage.removeItem(DRAFT_KEY);
-    toast.success(t('思い出の作成が完了しました'), {
-      action: {
-        label: t('見る'),
-        onClick: () => router.push(`/person/${personId}?memoryId=${newMemory.id}`)
-      }
-    });
-    router.push(`/person/${personId}`);
+    toast.success(t('思い出の作成が完了しました'));
+    sessionStorage.setItem('timeless_reopenMemoryId', newMemory.id);
+    router.back();
   };
 
   return (
-    <PageContainer title={t('思い出を追加')} backHref={`/person/${personId}`}>
+    <PageContainer title={t('思い出を追加')} onBack={() => router.back()}>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <Card>
@@ -188,6 +194,103 @@ export default function AddMemoryPage() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
+
+            <div className="flex flex-col gap-2 mt-4 mb-2">
+              <div className="flex justify-between items-end mb-1">
+                <label className="text-sm font-bold">{t('思い出の画像 (最大5枚)')}</label>
+                <span className="text-xs text-foreground/60 font-medium">{imageUrls.length} / 5 {t('枚')}</span>
+              </div>
+              
+              {imageUrls.length > 0 && (
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-start gap-3 bg-foreground/5 p-3 rounded-xl border border-foreground/10">
+                    <div className="w-20 h-20 rounded-lg overflow-hidden bg-foreground/10 relative shrink-0 shadow-sm">
+                      <img 
+                        src={thumbnailUrl || imageUrls[0]} 
+                        alt="Thumbnail" 
+                        className="w-full h-full object-cover select-none pointer-events-none"
+                        style={{ WebkitUserDrag: 'none', WebkitTouchCallout: 'none' } as React.CSSProperties}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </div>
+                    <div className="flex flex-col flex-1 py-1">
+                      <span className="text-sm font-bold text-foreground">{t('表紙画像')}</span>
+                      <span className="text-xs text-foreground/60 leading-tight mt-0.5 mb-2.5">{t('一覧画面で表示される画像です')}</span>
+                      
+                      {imageUrls.length > 1 && (
+                        <div className="flex flex-wrap gap-2 mb-3 p-1">
+                          {imageUrls.map((url, idx) => (
+                            <button
+                              key={url}
+                              type="button"
+                              onClick={() => setThumbnailUrl(url)}
+                              className={`relative shrink-0 transition-all ${
+                                (thumbnailUrl === url || (!thumbnailUrl && idx === 0))
+                                  ? 'opacity-100' 
+                                  : 'opacity-50 hover:opacity-80'
+                              }`}
+                              title={t('この画像を表紙にする')}
+                            >
+                              <div className={`w-10 h-10 rounded-md overflow-hidden ${
+                                (thumbnailUrl === url || (!thumbnailUrl && idx === 0))
+                                  ? 'outline outline-2 outline-primary outline-offset-2'
+                                  : ''
+                              }`}>
+                                <img 
+                                  src={url} 
+                                  alt="" 
+                                  className="w-full h-full object-cover select-none pointer-events-none" 
+                                  style={{ WebkitUserDrag: 'none', WebkitTouchCallout: 'none' } as React.CSSProperties}
+                                  loading="lazy"
+                                  decoding="async"
+                                />
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      <button 
+                        type="button"
+                        className="flex items-center justify-center w-fit px-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 text-foreground text-xs font-bold rounded-lg transition-all cursor-pointer active:scale-95"
+                        onClick={() => setCropImageSrc(thumbnailUrl || imageUrls[0])}
+                      >
+                        <Icon name="crop" size={14} className="mr-1.5 opacity-80" />
+                        {t('位置を調整')}
+                      </button>
+                    </div>
+                  </div>
+
+                  <SortableImageList 
+                    images={imageUrls} 
+                    onChange={setImageUrls} 
+                  />
+                </div>
+              )}
+
+              {imageUrls.length < 5 && (
+                <div className="flex justify-center mt-2">
+                  <input 
+                    type="file" 
+                    ref={fileInputRef} 
+                    onChange={handleFileChange} 
+                    accept="image/jpeg, image/png, image/webp, image/gif, image/heic"
+                    multiple
+                    className="hidden" 
+                  />
+                  <Button 
+                    type="button" 
+                    onClick={() => fileInputRef.current?.click()} 
+                    variant="icon" 
+                    className="bg-primary/20 text-primary hover:bg-primary/30 shadow-sm px-6 h-[42px] rounded-full w-full"
+                    disabled={isUploadingImage}
+                  >
+                    {isUploadingImage ? <Icon name="sync" className="animate-spin" /> : <><Icon name="upload" className="mr-2" />{t('画像をアップロード')}</>}
+                  </Button>
+                </div>
+              )}
+            </div>
 
             <Input 
               label={t('いつ')} 
@@ -219,73 +322,7 @@ export default function AddMemoryPage() {
               onChange={(e) => setLocation(e.target.value)}
             />
 
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold">{t('カテゴリ (カンマ区切り)')}</label>
-              <div className="flex items-start gap-2">
-                <Input 
-                  placeholder={t('例: 旅行, 記念日, デート')} 
-                  value={categoryInput}
-                  onChange={(e) => setCategoryInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                      e.preventDefault();
-                      if (categoryInput.trim() && !categories.includes(categoryInput.trim())) {
-                        setCategories([...categories, categoryInput.trim()]);
-                        setCategoryInput('');
-                      }
-                    }
-                  }}
-                />
-                <Button 
-                  type="button" 
-                  onClick={() => {
-                    if (categoryInput.trim() && !categories.includes(categoryInput.trim())) {
-                      setCategories([...categories, categoryInput.trim()]);
-                      setCategoryInput('');
-                    }
-                  }} 
-                  variant="icon" 
-                  className="bg-primary text-foreground hover:bg-primary-hover shadow-sm shrink-0"
-                >
-                  <Icon name="add" />
-                </Button>
-              </div>
-              {recentCategories.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-1">
-                  <span className="text-xs text-gray-500 my-auto">{t('最近:')}</span>
-                  {recentCategories.map(cat => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => {
-                        if (!categories.includes(cat)) {
-                          setCategories([...categories, cat]);
-                        }
-                      }}
-                      className="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-800 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-                    >
-                      {cat}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {categories.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {categories.map(cat => (
-                    <span key={cat} className="tag-badge text-sm px-3 py-1 gap-1">
-                      {cat}
-                      <button 
-                        type="button" 
-                        onClick={() => setCategories(categories.filter(c => c !== cat))} 
-                        className="opacity-50 hover:opacity-100 flex items-center justify-center"
-                      >
-                        <Icon name="close" size={16} />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
+            <CategoryInput categories={categories} onChange={setCategories} />
 
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold">{t('どんな思い出だったか')}</label>
@@ -323,7 +360,10 @@ export default function AddMemoryPage() {
                             <button
                               key={url}
                               type="button"
-                              onClick={() => setThumbnailUrl(url)}
+                              onClick={() => {
+                                setThumbnailUrl(url);
+                                setBaseImageUrl(url);
+                              }}
                               className={`relative shrink-0 transition-all ${
                                 (thumbnailUrl === url || (!thumbnailUrl && idx === 0))
                                   ? 'opacity-100' 
@@ -346,7 +386,7 @@ export default function AddMemoryPage() {
                       <button 
                         type="button"
                         className="flex items-center justify-center w-fit px-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 text-foreground text-xs font-bold rounded-lg transition-all cursor-pointer active:scale-95"
-                        onClick={() => setCropImageSrc(thumbnailUrl || imageUrls[0])}
+                        onClick={() => setCropImageSrc(baseImageUrl || imageUrls[0])}
                       >
                         <Icon name="crop" size={14} className="mr-1.5 opacity-80" />
                         {t('位置を調整')}

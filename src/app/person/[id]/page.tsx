@@ -58,6 +58,7 @@ function PersonDetailContent() {
   const [selectedMemory, setSelectedMemory] = useState<Memory | null>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [userBirthDateStr, setUserBirthDateStr] = useState<string | null>(null);
+  const lastOpenedMemoryId = useRef<string | null>(null);
 
   const [isEditingName, setIsEditingName] = useState(false);
   const [editNameValue, setEditNameValue] = useState("");
@@ -66,13 +67,30 @@ function PersonDetailContent() {
 
   useEffect(() => {
     if (memoryIdQuery && memories.length > 0 && !loadingMemories) {
-      const mem = memories.find(m => m.id === memoryIdQuery);
-      if (mem && (!selectedMemory || selectedMemory.id !== memoryIdQuery)) {
-        setSelectedMemory(mem);
-        setCurrentImageIndex(0);
+      if (lastOpenedMemoryId.current !== memoryIdQuery) {
+        const mem = memories.find(m => m.id === memoryIdQuery);
+        if (mem) {
+          setSelectedMemory(mem);
+          setCurrentImageIndex(0);
+          lastOpenedMemoryId.current = memoryIdQuery;
+        }
+      }
+    } else if (!memoryIdQuery) {
+      lastOpenedMemoryId.current = null;
+    }
+
+    // 編集画面から戻ってきた際の再表示処理
+    if (memories.length > 0 && !loadingMemories) {
+      const reopenId = sessionStorage.getItem('timeless_reopenMemoryId');
+      if (reopenId) {
+        const mem = memories.find(m => m.id === reopenId);
+        if (mem) {
+          setSelectedMemory(mem);
+          setCurrentImageIndex(0);
+          sessionStorage.removeItem('timeless_reopenMemoryId');
+        }
       }
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [memoryIdQuery, memories, loadingMemories]);
 
   const handleCloseMemoryModal = () => {

@@ -26,6 +26,12 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     const storedLang = localStorage.getItem('timeless_language') as Language;
     if (storedLang === 'ja' || storedLang === 'en') {
       setLanguageState(storedLang);
+    } else if (typeof navigator !== 'undefined') {
+      // ユーザーが明示的に設定していない場合はブラウザの言語を使用
+      const browserLang = navigator.language;
+      if (browserLang && !browserLang.toLowerCase().startsWith('ja')) {
+        setLanguageState('en');
+      }
     }
 
     // 2. ログイン状態を確認し、DBから最新の言語を取得して同期

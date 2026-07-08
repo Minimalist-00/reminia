@@ -9,13 +9,14 @@ import { Icon } from '@/components/Icon';
 interface PageHeaderProps {
   title: string;
   backHref?: string;
+  onBack?: () => void;
   leftElement?: React.ReactNode;
   rightElement?: React.ReactNode;
   onTitleClick?: () => void;
   className?: string;
 }
 
-export const PageHeader: React.FC<PageHeaderProps> = ({ title, backHref, leftElement, rightElement, onTitleClick, className = '' }) => {
+export const PageHeader: React.FC<PageHeaderProps> = ({ title, backHref, onBack, leftElement, rightElement, onTitleClick, className = '' }) => {
   const router = useRouter();
   
   return (
@@ -23,12 +24,16 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ title, backHref, leftEle
       <header className={`fixed top-0 left-0 right-0 z-50 w-full bg-white dark:bg-[#121212] min-h-[60px] flex justify-center shadow-sm ${className}`}>
         <div className="w-full max-w-5xl px-6 py-2 flex items-center justify-between min-w-0">
           <div className="flex items-center gap-3 min-w-0">
-            {backHref && (
+            {(backHref || onBack) && (
               <Button
                 variant="icon"
                 onClick={(e) => {
                   e.preventDefault();
-                  router.push(backHref);
+                  if (onBack) {
+                    onBack();
+                  } else if (backHref) {
+                    router.push(backHref);
+                  }
                 }}
                 className="flex items-center justify-center w-10 h-10 -ml-2 shrink-0 cursor-pointer !p-0"
                 tabIndex={-1}

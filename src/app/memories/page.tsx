@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, useRef } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Card } from '@/components/Card';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
@@ -18,7 +18,7 @@ import { Database } from '@/types/database.types';
 
 type Memory = Database['public']['Tables']['memories']['Row'];
 
-export default function MemoriesPage() {
+function MemoriesPageContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<string>('happened_at_desc');
   const [viewMode, setViewMode] = useState<'list' | 'card'>('list');
@@ -28,14 +28,55 @@ export default function MemoriesPage() {
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
   const [selectedMemory, setSelectedMemory] = useState<Memory | null>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const lastOpenedMemoryId = useRef<string | null>(null);
 
   const { t } = useLanguage();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const memoryIdQuery = searchParams.get('memoryId');
 
   const { memories, isLoading: loadingMemories } = useAllMemories();
   const { people } = usePeople();
 
   const [isRestored, setIsRestored] = useState(false);
+
+  useEffect(() => {
+    if (memoryIdQuery && memories.length > 0 && !loadingMemories) {
+      if (lastOpenedMemoryId.current !== memoryIdQuery) {
+        const mem = memories.find(m => m.id === memoryIdQuery);
+        if (mem) {
+          setSelectedMemory(mem);
+          setCurrentImageIndex(0);
+          lastOpenedMemoryId.current = memoryIdQuery;
+        }
+      }
+    } else if (!memoryIdQuery) {
+      lastOpenedMemoryId.current = null;
+    }
+    
+    // 編集画面から戻ってきた際の再表示処理
+    if (memories.length > 0 && !loadingMemories) {
+      const reopenId = sessionStorage.getItem('timeless_reopenMemoryId');
+      if (reopenId) {
+        const mem = memories.find(m => m.id === reopenId);
+        if (mem) {
+          setSelectedMemory(mem);
+          setCurrentImageIndex(0);
+          sessionStorage.removeItem('timeless_reopenMemoryId');
+        }
+      }
+    }
+  }, [memoryIdQuery, memories, loadingMemories]);
+
+  const handleCloseMemoryModal = () => {
+    setSelectedMemory(null);
+    if (memoryIdQuery) {
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete('memoryId');
+      const newUrl = params.toString() ? `/memories?${params.toString()}` : `/memories`;
+      router.replace(newUrl, { scroll: false });
+    }
+  };
 
   // マウント時にセッションストレージから復元
   useEffect(() => {
@@ -471,14 +512,21 @@ export default function MemoriesPage() {
         onClose={() => setIsFeedbackModalOpen(false)}
       />
 
-      {/* 思い出詳細ポップアップ */}
       {selectedMemory && (
         <MemoryModal
           memory={selectedMemory}
-          onClose={() => setSelectedMemory(null)}
+          onClose={handleCloseMemoryModal}
           people={people}
         />
       )}
     </PageContainer>
+  );
+}
+
+export default function MemoriesPage() {
+  return (
+    <Suspense fallback={null}>
+      <MemoriesPageContent />
+    </Suspense>
   );
 }
