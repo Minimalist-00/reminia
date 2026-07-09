@@ -19,6 +19,7 @@ import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { FeedbackModal } from '@/components/FeedbackModal';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
+import { BetaWelcomeModal } from '@/components/BetaWelcomeModal';
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -769,6 +770,7 @@ export default function Home() {
         isOpen={isFeedbackModalOpen}
         onClose={() => setIsFeedbackModalOpen(false)}
       />
+      <BetaWelcomeModal />
     </PageContainer>
   );
 }

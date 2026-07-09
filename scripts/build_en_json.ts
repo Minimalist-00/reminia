@@ -531,8 +531,20 @@ const translations: Record<string, string> = {
   "タグ名は空にできません": "Tag name cannot be empty",
   "タグ名を変更しました": "Tag name updated successfully",
   "このタグを使用しているすべての人物からタグが削除されます。この操作は取り消せません。": "The tag will be removed from all people using it. This action cannot be undone.",
-  "タグを削除しました": "Tag deleted successfully",
-  "開発中": "Beta"
+  "開発中": "Beta",
+  "このアプリはベータ版です": "This App is in Beta",
+  "Timeless Encounters へようこそ！🙌": "Welcome to Timeless Encounters! 🙌",
+  "このアプリは、君の人生の旅路の中で出会った人との繋がりや思い出を大切に刻んでいくためのアプリだよ。": "This app is designed to cherish and record the connections and memories with the people you meet along your life's journey.",
+  "このアプリでできること": "What you can do",
+  "人物登録": "Add People",
+  "出会った人の情報や仲の良さ、きっかけを記録。": "Record info, closeness, and how you met the people.",
+  "AI自動入力": "AI Auto-fill",
+  "人に関するメモを雑に貼り付けたり、複数人の情報を一気に入力して、AIが自動で情報を整理するよ。": "Just paste rough memos or info of multiple people at once, and AI will automatically organize it for you.",
+  "思い出": "Memories",
+  "人との思い出を写真やテキストで、人の情報と紐付けて保存ができるよ。": "Save memories with people using photos and text, linked to their info.",
+  "まだ開発中につき、バグが複数あったり、もしかするとデータがリセットされてしまう可能性があるかもしれないけど許してね。": "Since it's still in development, there might be several bugs, and there is a possibility that data might get reset, so please forgive us.",
+  "使ってみた感想や「こんな機能が欲しい！」というリクエストは、画面右上のメールアイコンからどんどん送ってね！": "If you have any feedback or feature requests, feel free to send them via the mail icon on the top right!",
+  "今後表示しない": "Do not show again"
 };
 
 // Check existing en.json
