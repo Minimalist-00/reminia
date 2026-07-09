@@ -1,0 +1,780 @@
+"use client";
+
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Card } from '@/components/Card';
+import { Input } from '@/components/Input';
+import { Button } from '@/components/Button';
+import { Icon } from '@/components/Icon';
+import { PageContainer } from '@/components/PageContainer';
+
+import { getFlagEmoji, getCountryNameEn } from '@/utils/country';
+import { usePeople } from '@/hooks/usePeople';
+import { useDisplaySettings } from '@/hooks/useDisplaySettings';
+import { mutate } from 'swr';
+import { supabase } from '@/utils/supabase/client';
+import { compressAndUploadImage } from '@/utils/imageUpload';
+import { toast } from 'sonner';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { FeedbackModal } from '@/components/FeedbackModal';
+import { ImageCropperModal } from '@/components/ImageCropperModal';
+import { BetaWelcomeModal } from '@/components/BetaWelcomeModal';
+
+import { Database } from '@/types/database.types';
+
+type Person = Database['public']['Tables']['people']['Row'];
+
+export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterCountry, setFilterCountry] = useState<string[]>([]);
+  const [filterCloseness, setFilterCloseness] = useState<string[]>([]);
+  const [filterTag, setFilterTag] = useState<string[]>([]);
+  const [sortBy, setSortBy] = useState<string>('created_at_desc');
+  const [showAllCountries, setShowAllCountries] = useState(false);
+  const [showAllTags, setShowAllTags] = useState(false);
+  const [backFromTag, setBackFromTag] = useState<string | null>(null);
+  const { t } = useLanguage();
+  const router = useRouter();
+  
+  const [isRestored, setIsRestored] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [isSpeedDialOpen, setIsSpeedDialOpen] = useState(false);
+  const [navigatingAction, setNavigatingAction] = useState<'memory' | 'person' | null>(null);
+  const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
+
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const targetPersonIdRef = React.useRef<string | null>(null);
+  const [uploadingPersonId, setUploadingPersonId] = useState<string | null>(null);
+  const [isCropperOpen, setIsCropperOpen] = useState(false);
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
+  const [navigatingPersonId, setNavigatingPersonId] = useState<string | null>(null);
+  
+  const { people, isLoading: loading } = usePeople(initialPeople);
+  const { hideIntimacy, setHideIntimacy } = useDisplaySettings();
+
+  // マウント時にセッションストレージから復元
+  useEffect(() => {
+    const savedSearchQuery = sessionStorage.getItem('timeless_searchQuery');
+    const savedFilterCountry = sessionStorage.getItem('timeless_filterCountry');
+    const savedFilterCloseness = sessionStorage.getItem('timeless_filterCloseness');
+    const savedFilterTag = sessionStorage.getItem('timeless_filterTag');
+    const savedSortBy = sessionStorage.getItem('timeless_sortBy');
+    const savedBackFromTag = sessionStorage.getItem('timeless_backFromTag');
+
+    if (savedSearchQuery) setSearchQuery(savedSearchQuery);
+    if (savedFilterCountry) {
+      try {
+        const parsed = JSON.parse(savedFilterCountry);
+        setFilterCountry(Array.isArray(parsed) ? parsed : (savedFilterCountry ? [savedFilterCountry] : []));
+      } catch (e) {
+        setFilterCountry(savedFilterCountry ? [savedFilterCountry] : []);
+      }
+    }
+    if (savedFilterCloseness) {
+      try {
+        const parsed = JSON.parse(savedFilterCloseness);
+        setFilterCloseness(Array.isArray(parsed) ? parsed : (savedFilterCloseness ? [savedFilterCloseness] : []));
+      } catch (e) {
+        setFilterCloseness(savedFilterCloseness ? [savedFilterCloseness] : []);
+      }
+    }
+    if (savedFilterTag) {
+      try {
+        const parsed = JSON.parse(savedFilterTag);
+        setFilterTag(Array.isArray(parsed) ? parsed : (savedFilterTag ? [savedFilterTag] : []));
+      } catch (e) {
+        setFilterTag(savedFilterTag ? [savedFilterTag] : []);
+      }
+    }
+    if (savedSortBy) setSortBy(savedSortBy);
+    if (savedBackFromTag) setBackFromTag(savedBackFromTag);
+    
+    setIsRestored(true);
+  }, []);
+
+  // 状態が変わるたびにセッションストレージに保存
+  useEffect(() => {
+    if (!isRestored) return; // 復元前は保存しない（初期値で上書きしてしまうため）
+    sessionStorage.setItem('timeless_searchQuery', searchQuery);
+    sessionStorage.setItem('timeless_filterCountry', JSON.stringify(filterCountry));
+    sessionStorage.setItem('timeless_filterCloseness', JSON.stringify(filterCloseness));
+    sessionStorage.setItem('timeless_filterTag', JSON.stringify(filterTag));
+    sessionStorage.setItem('timeless_sortBy', sortBy);
+  }, [searchQuery, filterCountry, filterCloseness, filterTag, sortBy, isRestored]);
+
+  // 人のリストがロードされたらスクロール位置を復元
+  useEffect(() => {
+    if (!loading && isRestored) {
+      const savedScrollPos = sessionStorage.getItem('timeless_scrollPos');
+      if (savedScrollPos) {
+        requestAnimationFrame(() => {
+          window.scrollTo(0, parseInt(savedScrollPos, 10));
+          sessionStorage.removeItem('timeless_scrollPos'); // 一度復元したら削除
+        });
+      }
+    }
+  }, [loading, isRestored]);
+
+  const checkMatchesName = (person: any) => {
+    const displayableName = person.name || 'Unknown';
+    return displayableName.toLowerCase().includes(searchQuery.toLowerCase());
+  };
+
+  const checkMatchesCountry = (person: any) => {
+    return filterCountry.length > 0 ? (person.country_code ? filterCountry.includes(person.country_code) : false) : true;
+  };
+
+  const checkMatchesCloseness = (person: any) => {
+    if (filterCloseness.length === 0) return true;
+    const pCloseness = person.closeness || 'none';
+    return filterCloseness.includes(pCloseness);
+  };
+
+  const checkMatchesTag = (person: any) => {
+    return filterTag.length > 0 ? (person.tags ? filterTag.some((t: string) => person.tags!.includes(t)) : false) : true;
+  };
+
+  // unique countries for the filter dropdown
+  const uniqueCountries = Array.from(new Set(people.map(p => p.country_code).filter(Boolean))) as string[];
+  
+  // unique tags for the filter dropdown
+  const uniqueTags = Array.from(new Set(people.flatMap(p => p.tags || []).filter(Boolean)));
+  
+  const closenessOptions = ['none', 'level_1', 'level_2', 'level_3', 'special'];
+
+  const totalPeopleCount = people.length;
+  
+  const sortLabels: Record<string, string> = {
+    'created_at_desc': t('追加順 (新)'),
+    'created_at_asc': t('追加順 (古)'),
+    'met_at_desc': t('出会った順 (新)'),
+    'met_at_asc': t('出会った順 (古)'),
+    'closeness_desc': t('親密度 (高)'),
+    'closeness_asc': t('親密度 (低)'),
+  };
+
+  const closenessLabels: Record<string, string> = {
+    'none': t('無'),
+    'level_1': '1',
+    'level_2': '2',
+    'level_3': '3',
+    'special': t('特別')
+  };
+
+  const activeFilters = [];
+  if (sortBy !== 'created_at_desc') {
+    activeFilters.push({
+      id: 'sort',
+      label: `${t('並び替え')}: ${sortLabels[sortBy]}`,
+      onClear: () => setSortBy('created_at_desc')
+    });
+  }
+  if (filterCountry.length > 0) {
+    activeFilters.push({
+      id: 'country',
+      label: `${t('国')}: ${filterCountry.map(c => getFlagEmoji(c)).join(' ')}`,
+      onClear: () => setFilterCountry([])
+    });
+  }
+  if (filterCloseness.length > 0) {
+    activeFilters.push({
+      id: 'closeness',
+      label: `${t('親密度')}: ${filterCloseness.map(c => closenessLabels[c]).join(' ')}`,
+      onClear: () => setFilterCloseness([])
+    });
+  }
+  if (filterTag.length > 0) {
+    activeFilters.push({
+      id: 'tag',
+      label: `${t('タグ')}: ${filterTag.map(t => '#' + t).join(' ')}`,
+      onClear: () => setFilterTag([])
+    });
+  }
+
+  const filteredPeople = people.filter(person => 
+    checkMatchesName(person) && 
+    checkMatchesCountry(person) && 
+    checkMatchesCloseness(person) && 
+    checkMatchesTag(person)
+  );
+
+  const sortedPeople = [...filteredPeople].sort((a, b) => {
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      const aName = (a.name || 'Unknown').toLowerCase();
+      const bName = (b.name || 'Unknown').toLowerCase();
+      const aExactMatch = aName === q;
+      const bExactMatch = bName === q;
+      
+      if (aExactMatch && !bExactMatch) return -1;
+      if (!aExactMatch && bExactMatch) return 1;
+    }
+
+    const fallback = (a.id || '').localeCompare(b.id || '');
+    switch (sortBy) {
+      case 'created_at_desc': {
+        const diff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+        return diff !== 0 ? diff : fallback;
+      }
+      case 'created_at_asc': {
+        const diff = new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
+        return diff !== 0 ? diff : fallback;
+      }
+      case 'met_at_desc': {
+        const timeB = new Date(b.met_at || 0).getTime();
+        const timeA = new Date(a.met_at || 0).getTime();
+        const diff = (isNaN(timeB) ? 0 : timeB) - (isNaN(timeA) ? 0 : timeA);
+        return diff !== 0 ? diff : fallback;
+      }
+      case 'met_at_asc': {
+        const timeA = new Date(a.met_at || 0).getTime();
+        const timeB = new Date(b.met_at || 0).getTime();
+        const diff = (isNaN(timeA) ? 0 : timeA) - (isNaN(timeB) ? 0 : timeB);
+        return diff !== 0 ? diff : fallback;
+      }
+      case 'closeness_desc': {
+        const closenessRank: Record<string, number> = { 'none': 0, 'level_1': 1, 'level_2': 2, 'level_3': 3, 'special': 4 };
+        const rankA = closenessRank[a.closeness || 'none'] || 0;
+        const rankB = closenessRank[b.closeness || 'none'] || 0;
+        if (rankA !== rankB) return rankB - rankA;
+        const timeDiff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+        return timeDiff !== 0 ? timeDiff : fallback;
+      }
+      case 'closeness_asc': {
+        const closenessRank: Record<string, number> = { 'none': 0, 'level_1': 1, 'level_2': 2, 'level_3': 3, 'special': 4 };
+        const rankA = closenessRank[a.closeness || 'none'] || 0;
+        const rankB = closenessRank[b.closeness || 'none'] || 0;
+        if (rankA !== rankB) return rankA - rankB;
+        const timeDiff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+        return timeDiff !== 0 ? timeDiff : fallback;
+      }
+      default:
+        return fallback;
+    }
+  });
+
+  const handleAvatarClick = (e: React.MouseEvent, personId: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (uploadingPersonId) return; // ignore if already uploading
+    targetPersonIdRef.current = personId;
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    const personId = targetPersonIdRef.current;
+
+    if (!file || !personId) {
+      targetPersonIdRef.current = null;
+      return;
+    }
+    
+    const imageUrl = URL.createObjectURL(file);
+    setCropImageSrc(imageUrl);
+    setIsCropperOpen(true);
+    
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleCropComplete = async (croppedFile: File) => {
+    setIsCropperOpen(false);
+    const personId = targetPersonIdRef.current;
+    if (!personId) return;
+    
+    setUploadingPersonId(personId);
+    
+    // アップロード＆圧縮
+    const publicUrl = await compressAndUploadImage(croppedFile);
+    if (!publicUrl) {
+      toast.error(t('エラー'), { description: t('画像のアップロードに失敗しました') });
+      setUploadingPersonId(null);
+      targetPersonIdRef.current = null;
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
+    const { error, data: updatedPerson } = await supabase
+      .from('people')
+      .update({ avatar_url: publicUrl })
+      .eq('id', personId)
+      .select()
+      .single();
+      
+    if (error) {
+      console.error('Error updating image:', error);
+      toast.error(t('エラー'), { description: t('画像の更新に失敗しました') });
+    } else {
+      mutate(`person-${personId}`, updatedPerson);
+      mutate('people', (currentPeople: any) => {
+        if (!Array.isArray(currentPeople)) return currentPeople;
+        return currentPeople.map((p: any) => p.id === personId ? updatedPerson : p);
+      });
+    }
+    
+    setUploadingPersonId(null);
+    targetPersonIdRef.current = null;
+    
+    if (cropImageSrc) {
+      URL.revokeObjectURL(cropImageSrc);
+      setCropImageSrc(null);
+    }
+  };
+
+  const handleCropClose = () => {
+    setIsCropperOpen(false);
+    setUploadingPersonId(null);
+    targetPersonIdRef.current = null;
+    if (cropImageSrc) {
+      URL.revokeObjectURL(cropImageSrc);
+      setCropImageSrc(null);
+    }
+  };
+
+  const clearBackFromTag = () => {
+    setBackFromTag(null);
+    sessionStorage.removeItem('timeless_backFromTag');
+  };
+
+  return (
+    <PageContainer
+      isWide={true}
+      title="Timeless Encounters"
+      onTitleClick={!backFromTag ? () => {
+        setSearchQuery('');
+        setSortBy('created_at_desc');
+        setFilterCountry([]);
+        setFilterCloseness([]);
+        setFilterTag([]);
+        clearBackFromTag();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } : undefined}
+      headerLeftElement={
+        backFromTag ? (
+          <button
+            className="btn-icon flex items-center justify-center w-10 h-10 -ml-2"
+            onClick={() => {
+              clearBackFromTag();
+              router.push(backFromTag);
+            }}
+            aria-label="戻る"
+          >
+            <Icon name="arrow_back" />
+          </button>
+        ) : (
+          <Link 
+            href="/" 
+            className="flex items-center justify-center w-10 h-10 -ml-2 hover:opacity-80 transition-opacity"
+            onClick={(e) => {
+              // onTitleClick handles the reset and scroll to top on the home page
+              e.preventDefault();
+            }}
+          >
+            <img src="/icon.png" alt="Timeless Encounters Logo" className="w-8 h-8 rounded-lg shadow-sm" />
+          </Link>
+        )
+      }
+      headerRightElement={
+        <div className="flex items-center gap-1">
+          <Link href="/" className="btn-icon btn-icon-active" aria-label="人一覧">
+            <Icon name="groups" size={24} />
+          </Link>
+          <Link href="/memories" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label="アルバム">
+            <Icon name="photo_album" size={24} />
+          </Link>
+          <button 
+            className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity"
+            onClick={() => setIsFeedbackModalOpen(true)}
+            aria-label="フィードバックを送信"
+          >
+            <Icon name="mail" size={24} />
+          </button>
+          <Link href="/settings" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2" aria-label="設定">
+            <Icon name="settings" size={24} />
+          </Link>
+        </div>
+      }
+    >
+      <input 
+        type="file" 
+        ref={fileInputRef} 
+        onChange={handleFileChange} 
+        accept="image/jpeg, image/png, image/webp, image/gif, image/heic"
+        multiple
+        className="hidden" 
+      />
+
+      {/* 検索バーとフィルター */}
+      <div className="relative md:sticky md:top-[84px] z-10 flex flex-col gap-3">
+        <div className="flex items-center h-11 pl-4 pr-3 bg-[var(--filter-bg)] border border-black/10 dark:border-white/10 rounded-full shadow-[0_2px_8px_rgba(74,107,101,0.08)] focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--focus-ring-color)] transition-all duration-200">
+          <Icon name="search" size={20} className="text-gray-400 mr-2 flex-shrink-0" />
+          <input 
+            type="text"
+            placeholder={t('名前で絞り込み...')} 
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="flex-1 min-w-0 bg-transparent border-none outline-none h-full text-sm text-[var(--foreground)] placeholder-gray-400/80"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="w-5 h-5 rounded-full bg-black/10 dark:bg-white/15 flex items-center justify-center text-[var(--foreground)]/60 hover:text-[var(--foreground)] hover:bg-black/20 dark:hover:bg-white/25 transition-all flex-shrink-0 cursor-pointer ml-1"
+              aria-label={t('検索をクリア')}
+            >
+              <Icon name="close" size={14} />
+            </button>
+          )}
+          <div className="w-[1px] h-5 bg-black/10 dark:bg-white/15 mx-2 flex-shrink-0" />
+          <button 
+            type="button"
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors flex-shrink-0 cursor-pointer ${
+              isFilterOpen
+                ? "bg-[var(--foreground)]/10 text-[var(--foreground)]"
+                : "text-[var(--foreground)]/60 hover:bg-[var(--btn-icon-hover-bg)] hover:text-[var(--foreground)]"
+            }`}
+            onClick={() => setIsFilterOpen(!isFilterOpen)}
+            aria-label="フィルターを開く"
+          >
+            <Icon name="tune" size={18} />
+          </button>
+        </div>
+        
+        {isFilterOpen && (
+          <div className="flex flex-col gap-3 p-4 bg-[var(--filter-bg)] rounded-2xl shadow-sm border border-black/5 dark:border-white/10 animate-in fade-in slide-in-from-top-2">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-bold opacity-80">{t('詳細フィルター')} ({filteredPeople.length} / {totalPeopleCount})</span>
+              {activeFilters.length > 0 && (
+                <button 
+                  onClick={() => {
+                    setSortBy('created_at_desc');
+                    setFilterCountry([]);
+                    setFilterCloseness([]);
+                    setFilterTag([]);
+                  }}
+                  className="text-xs font-bold text-primary hover:opacity-80 transition-opacity"
+                >
+                  {t('リセット')}
+                </button>
+              )}
+            </div>
+            
+            {/* 並び替えセクション */}
+            <div className="flex flex-col gap-2 pb-3 border-b border-black/5 dark:border-white/10">
+              <span className="text-xs font-bold opacity-60 flex items-center gap-1">
+                <Icon name="sort" size={14} /> {t('並び替え')}
+              </span>
+              <select 
+                className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+              >
+                <option value="created_at_desc">{t('追加順 (新)')}</option>
+                <option value="created_at_asc">{t('追加順 (古)')}</option>
+                <option value="met_at_desc">{t('出会った順 (新)')}</option>
+                <option value="met_at_asc">{t('出会った順 (古)')}</option>
+                <option value="closeness_desc">{t('親密度 (高)')}</option>
+                <option value="closeness_asc">{t('親密度 (低)')}</option>
+              </select>
+            </div>
+
+            {/* 絞り込みセクション */}
+            <div className="flex flex-col gap-2 pt-1">
+              <span className="text-xs font-bold opacity-60 flex items-center gap-1">
+                <Icon name="filter_list" size={14} /> {t('絞り込み')}
+              </span>
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs font-bold opacity-60">{t('国')}</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(showAllCountries ? uniqueCountries : uniqueCountries.slice(0, 6)).map(code => {
+                      const isSelected = filterCountry.includes(code);
+                      return (
+                        <button
+                          key={code}
+                          onClick={() => {
+                            if (isSelected) {
+                              setFilterCountry(filterCountry.filter(c => c !== code));
+                            } else {
+                              setFilterCountry([...filterCountry, code]);
+                            }
+                          }}
+                          className={`px-3 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1 transition-colors cursor-pointer ${
+                            isSelected 
+                              ? 'bg-[var(--primary)] border-[var(--primary)] text-white shadow-sm' 
+                              : 'bg-transparent border-black/20 dark:border-white/20 text-foreground/60 hover:border-black/40 dark:hover:border-white/40 hover:text-foreground'
+                          }`}
+                        >
+                          {getFlagEmoji(code)} {getCountryNameEn(code)}
+                        </button>
+                      );
+                    })}
+                    {uniqueCountries.length > 6 && (
+                      <button
+                        onClick={() => setShowAllCountries(!showAllCountries)}
+                        className="px-3 py-1.5 rounded-full text-xs font-bold border border-transparent text-primary hover:bg-primary/10 transition-colors"
+                      >
+                        {showAllCountries ? t('閉じる') : t('もっと見る')}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs font-bold opacity-60">{t('親密度')}</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {closenessOptions.map(opt => {
+                      const isSelected = filterCloseness.includes(opt);
+                      return (
+                        <button
+                          key={opt}
+                          onClick={() => {
+                            if (isSelected) {
+                              setFilterCloseness(filterCloseness.filter(c => c !== opt));
+                            } else {
+                              setFilterCloseness([...filterCloseness, opt]);
+                            }
+                          }}
+                          className={`px-3 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1 transition-colors cursor-pointer ${
+                            isSelected 
+                              ? 'bg-[var(--primary)] border-[var(--primary)] text-white shadow-sm' 
+                              : 'bg-transparent border-black/20 dark:border-white/20 text-foreground/60 hover:border-black/40 dark:hover:border-white/40 hover:text-foreground'
+                          }`}
+                        >
+                          {closenessLabels[opt]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs font-bold opacity-60">{t('タグ')}</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(showAllTags ? uniqueTags : uniqueTags.slice(0, 6)).map(tag => {
+                      const isSelected = filterTag.includes(tag);
+                      return (
+                        <button
+                          key={tag}
+                          onClick={() => {
+                            if (isSelected) {
+                              setFilterTag(filterTag.filter(t => t !== tag));
+                            } else {
+                              setFilterTag([...filterTag, tag]);
+                            }
+                          }}
+                          className={`px-3 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1 transition-colors cursor-pointer ${
+                            isSelected 
+                              ? 'bg-[var(--primary)] border-[var(--primary)] text-white shadow-sm' 
+                              : 'bg-transparent border-black/20 dark:border-white/20 text-foreground/60 hover:border-black/40 dark:hover:border-white/40 hover:text-foreground'
+                          }`}
+                        >
+                          #{tag}
+                        </button>
+                      );
+                    })}
+                    {uniqueTags.length > 6 && (
+                      <button
+                        onClick={() => setShowAllTags(!showAllTags)}
+                        className="px-3 py-1.5 rounded-full text-xs font-bold border border-transparent text-primary hover:bg-primary/10 transition-colors"
+                      >
+                        {showAllTags ? t('閉じる') : t('もっと見る')}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* 表示設定セクション */}
+              <div className="pt-3 mt-1 border-t border-black/5 dark:border-white/10 flex items-center justify-between">
+                <span className="text-xs font-bold opacity-80 flex items-center gap-1">
+                  <Icon name="visibility_off" size={14} /> {t('親密度の非表示')}
+                </span>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input 
+                    type="checkbox" 
+                    className="sr-only peer" 
+                    checked={hideIntimacy}
+                    onChange={(e) => setHideIntimacy(e.target.checked)}
+                  />
+                  <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-gray-600 peer-checked:bg-[#4A6B65] dark:peer-checked:bg-[#a0d4c8]"></div>
+                </label>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeFilters.length > 0 && !isFilterOpen && (
+          <div className="flex flex-wrap items-center gap-2 mt-1">
+            <span className="text-sm font-bold opacity-70">{t('適用中:')}</span>
+            {activeFilters.map(filter => (
+              <div key={filter.id} className="flex items-center gap-1 bg-primary/20 text-foreground px-3 py-1.5 rounded-full text-sm font-bold border border-primary/30 shadow-sm">
+                <span>{filter.label}</span>
+                <button 
+                  onClick={filter.onClear}
+                  className="ml-1 hover:bg-foreground/10 rounded-full p-0.5 flex items-center justify-center transition-colors cursor-pointer aspect-square"
+                  aria-label={t('条件解除')}
+                >
+                  <Icon name="close" size={16} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* つながり一覧 */}
+      {loading ? (
+        <div className="text-center py-10 opacity-50">{t('読み込み中...')}</div>
+      ) : sortedPeople.length === 0 ? (
+        <div className="text-center py-10 opacity-50">
+          {searchQuery ? t('見つかりませんでした') : t('まだ誰も登録されていません')}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+          {sortedPeople.map((person) => {
+            const displayableName = person.name || 'Unknown';
+            return (
+              <Link 
+                href={`/person/${person.id}`} 
+                key={person.id} 
+                className="block"
+                onMouseEnter={() => {
+                  // 詳細画面用のキャッシュを事前セットして遷移を高速化
+                  mutate(`person-${person.id}`, person, false);
+                }}
+                onClick={() => {
+                  sessionStorage.setItem('timeless_scrollPos', window.scrollY.toString());
+                  setNavigatingPersonId(person.id);
+                }}
+              >
+              <Card className={`flex items-center gap-3 cursor-pointer ${navigatingPersonId === person.id ? 'is-navigating' : ''}`}>
+                <div 
+                  className={`w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0 text-base overflow-hidden shadow-sm relative group ${uploadingPersonId === person.id ? 'opacity-50 pointer-events-none' : ''}`}
+                  onClick={(e) => handleAvatarClick(e, person.id)}
+                >
+                  {uploadingPersonId === person.id && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/20 z-20">
+                      <Icon name="progress_activity" size={20} className="animate-spin text-white" />
+                    </div>
+                  )}
+                  {person.avatar_url ? (
+                    <img src={person.avatar_url} alt={displayableName} className="w-full h-full object-cover group-hover:opacity-50 transition-opacity" />
+                  ) : (
+                    <Icon name="mood" size={24} className="opacity-70 group-hover:opacity-40 transition-opacity" />
+                  )}
+                  <div className="absolute inset-0 bg-black/40 hidden group-hover:flex items-center justify-center rounded-full transition-opacity z-10">
+                    <Icon name="edit" size={18} className="text-white opacity-90" />
+                  </div>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-baseline gap-1.5">
+                    {person.country_code && <span className="text-sm" title={person.country_code}>{getFlagEmoji(person.country_code)}</span>}
+                    <h2 className="text-base font-bold truncate">{displayableName}</h2>
+                  </div>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {person.tags?.map(tag => (
+                      <span 
+                        key={tag} 
+                        className="tag-badge text-[10px] px-1.5 py-0.5"
+                      >
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex flex-col items-end gap-1.5 justify-between h-full py-0.5">
+                  {!hideIntimacy && (
+                    <div className="flex gap-0.5 text-yellow-400">
+                      {person.closeness === 'special' && (
+                        <div className="flex items-center gap-0.5 bg-pink-100 text-pink-600 px-1.5 py-0.5 rounded-full text-[9px] font-bold border border-pink-200 shadow-sm">
+                          <Icon name="favorite" size={12} />
+                          {t('特別')}
+                        </div>
+                      )}
+                      {person.closeness === 'level_3' && <><Icon name="star" size={14} /><Icon name="star" size={14} /><Icon name="star" size={14} /></>}
+                      {person.closeness === 'level_2' && <><Icon name="star" size={14} /><Icon name="star" size={14} /></>}
+                      {person.closeness === 'level_1' && <Icon name="star" size={14} />}
+                    </div>
+                  )}
+                  
+
+
+                </div>
+              </Card>
+            </Link>
+          );
+        })}
+        </div>
+      )}
+
+      {/* スピードダイヤル用背景オーバーレイ */}
+      {isSpeedDialOpen && (
+        <div 
+          className="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-20 animate-in fade-in duration-300"
+          onClick={() => setIsSpeedDialOpen(false)}
+        />
+      )}
+
+      {/* 追加ボタン (スピードダイヤル) */}
+      <div className="fixed bottom-8 right-6 md:right-12 z-30 pointer-events-none flex justify-end">
+        <div className="relative pointer-events-auto flex flex-col items-center gap-3">
+          {/* 展開されるメニュー */}
+          {isSpeedDialOpen && (
+            <div className="flex flex-col gap-4 mb-2 items-center">
+              <Link href="/memory/add" className="relative flex items-center justify-center group animate-in slide-in-from-bottom-8 fade-in zoom-in-90 duration-300 fill-mode-both" onClick={() => setNavigatingAction('memory')}>
+                <span className="absolute right-full mr-4 top-1/2 -translate-y-1/2 whitespace-nowrap bg-foreground dark:bg-gray-800 text-white text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-white dark:border-gray-700 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">{t('思い出を追加')}</span>
+                <Button variant="icon" className="w-12 h-12 !p-0 !rounded-full shadow-md !bg-white dark:!bg-gray-800 hover:!bg-gray-100 dark:hover:!bg-gray-700 border border-foreground/5 transition-transform hover:scale-105">
+                  {navigatingAction === 'memory' ? (
+                    <Icon name="sync" size={24} className="text-primary animate-spin" />
+                  ) : (
+                    <Icon name="history_edu" size={24} className="text-primary" />
+                  )}
+                </Button>
+              </Link>
+              <Link href="/person/add" className="relative flex items-center justify-center group animate-in slide-in-from-bottom-4 fade-in zoom-in-90 duration-200 fill-mode-both" onClick={() => setNavigatingAction('person')}>
+                <span className="absolute right-full mr-4 top-1/2 -translate-y-1/2 whitespace-nowrap bg-foreground dark:bg-gray-800 text-white text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-white dark:border-gray-700 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:block">{t('人物を追加')}</span>
+                <Button variant="icon" className="w-12 h-12 !p-0 !rounded-full shadow-md !bg-white dark:!bg-gray-800 hover:!bg-gray-100 dark:hover:!bg-gray-700 border border-foreground/5 transition-transform hover:scale-105">
+                  {navigatingAction === 'person' ? (
+                    <Icon name="sync" size={24} className="text-primary animate-spin" />
+                  ) : (
+                    <Icon name="person_add" size={24} className="text-primary" />
+                  )}
+                </Button>
+              </Link>
+            </div>
+          )}
+          
+          {/* メインボタン */}
+          <Button 
+            variant="primary" 
+            className={`w-14 h-14 !p-0 !rounded-full shadow-lg transition-all duration-300 ease-out ${
+              isSpeedDialOpen 
+                ? 'rotate-[135deg] !bg-white hover:!bg-gray-100 dark:!bg-gray-800 dark:hover:!bg-gray-700 !text-foreground !border-transparent scale-110 shadow-xl' 
+                : 'hover:scale-105 hover:shadow-xl'
+            }`}
+            onClick={() => setIsSpeedDialOpen(!isSpeedDialOpen)}
+          >
+            <Icon name="add" size={28} />
+          </Button>
+        </div>
+      </div>
+
+      <ImageCropperModal
+        isOpen={isCropperOpen}
+        imageSrc={cropImageSrc}
+        onClose={handleCropClose}
+        onCropCompleteAction={handleCropComplete}
+      />
+
+      <FeedbackModal
+        isOpen={isFeedbackModalOpen}
+        onClose={() => setIsFeedbackModalOpen(false)}
+      />
+      <BetaWelcomeModal />
+    </PageContainer>
+  );
+}

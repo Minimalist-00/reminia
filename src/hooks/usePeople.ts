@@ -17,11 +17,12 @@ const fetcher = async () => {
   return data as Person[];
 };
 
-export function usePeople() {
+export function usePeople(initialData?: Person[]) {
   const { data, error, isLoading, mutate } = useSWR<Person[]>('people', fetcher, {
     revalidateIfStale: false,
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
+    fallbackData: initialData,
   });
 
   return {
