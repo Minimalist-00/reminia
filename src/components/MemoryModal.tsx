@@ -20,6 +20,7 @@ interface MemoryModalProps {
 export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, people, currentPersonId, onDelete }) => {
   const { t } = useLanguage();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [loadedImages, setLoadedImages] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     // Prevent scrolling on the body and html when modal is open
@@ -57,16 +58,23 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
           {memory.image_urls && memory.image_urls.length > 0 ? (
             <div className="relative w-full h-64 group overflow-hidden rounded-[16px] bg-foreground/5">
               {memory.image_urls.map((url, idx) => (
-                <img 
-                  key={url}
-                  src={url} 
-                  alt={`${memory.title || ''} - ${idx + 1}`} 
-                  className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
-                    idx === currentImageIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'
-                  }`}
-                  loading="lazy"
-                  decoding="async"
-                />
+                <React.Fragment key={url}>
+                  {!loadedImages[url] && idx === currentImageIndex && (
+                    <div className="absolute inset-0 flex items-center justify-center z-0">
+                      <div className="w-8 h-8 border-4 border-solid rounded-full animate-spin" style={{ borderColor: 'var(--focus-ring-color)', borderTopColor: 'var(--primary)' }}></div>
+                    </div>
+                  )}
+                  <img 
+                    src={url} 
+                    alt={`${memory.title || ''} - ${idx + 1}`} 
+                    className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
+                      idx === currentImageIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'
+                    }`}
+                    loading="lazy"
+                    decoding="async"
+                    onLoad={() => setLoadedImages(prev => ({ ...prev, [url]: true }))}
+                  />
+                </React.Fragment>
               ))}
             {memory.image_urls.length > 1 && (
               <>
