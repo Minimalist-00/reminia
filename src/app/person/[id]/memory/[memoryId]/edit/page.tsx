@@ -262,6 +262,9 @@ export default function EditMemoryPage() {
     
     toast.success(t('思い出を更新しました'));
     
+    // キャッシュを確実にするためルーターをリフレッシュ
+    router.refresh();
+    
     // 保存後は該当する思い出の詳細ページへ遷移
     sessionStorage.removeItem(DRAFT_KEY);
     handleBack();
@@ -284,10 +287,16 @@ export default function EditMemoryPage() {
 
   const selectedPeople = people.filter(p => selectedPersonIds.includes(p.id) || p.id === personId);
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
+    if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') {
+      e.preventDefault();
+    }
+  };
+
   return (
     <PageContainer title={t('思い出を編集')} onBack={handleBack}>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+      <form onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="flex flex-col gap-6">
         <Card>
           <div className="flex flex-col gap-6">
             

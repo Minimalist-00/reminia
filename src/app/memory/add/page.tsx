@@ -193,16 +193,23 @@ export default function GlobalAddMemoryPage() {
     if (insertedMemory) {
       sessionStorage.setItem('timeless_reopenMemoryId', insertedMemory.id);
     }
+    router.refresh();
     router.back();
   };
 
   // 選択された人物のデータを取得
   const selectedPeople = people.filter(p => selectedPersonIds.includes(p.id));
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
+    if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') {
+      e.preventDefault();
+    }
+  };
+
   return (
     <PageContainer title={t('思い出を追加')} onBack={() => router.back()}>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+      <form onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="flex flex-col gap-6">
         <Card>
           <div className="flex flex-col gap-6">
             
