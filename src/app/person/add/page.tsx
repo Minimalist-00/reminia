@@ -21,6 +21,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { SortableImageList } from '@/components/SortableImageList';
 import { PersonFormFields, PersonFormData } from '@/components/PersonFormFields';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
+import { ImageDropzone } from '@/components/ImageDropzone';
 
 type ClosenessLevel = Database['public']['Enums']['closeness_level'];
 
@@ -104,6 +105,15 @@ export default function AddPersonPage() {
     
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
+    }
+  };
+
+  const handleAvatarDrop = (files: File[]) => {
+    if (files.length > 0) {
+      const file = files[0];
+      const imageUrl = URL.createObjectURL(file);
+      setCropImageSrc(imageUrl);
+      setIsCropperOpen(true);
     }
   };
 
@@ -362,6 +372,7 @@ export default function AddPersonPage() {
               onChange={setFormData}
               onEnterPress={() => handleSave(true)}
               onAvatarClick={() => fileInputRef.current?.click()}
+              onAvatarDrop={handleAvatarDrop}
               isUploadingImage={isUploadingImage}
               tagInput={tagInput}
               onTagInputChange={setTagInput}
@@ -467,8 +478,9 @@ function MemoryInputBlock({
     setCropImageSrc(null);
   };
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
+
+
+  const processFiles = async (files: File[]) => {
     if (files.length === 0) return;
     
     const availableSlots = 5 - memory.imageUrls.length;
@@ -503,6 +515,11 @@ function MemoryInputBlock({
     }
     
     setIsUploading(false);
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    await processFiles(files);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -631,7 +648,7 @@ function MemoryInputBlock({
         )}
 
         {memory.imageUrls.length < 5 && (
-          <div className="flex justify-center mt-2">
+          <ImageDropzone onDrop={processFiles} className="flex justify-center mt-2">
             <input 
               type="file" 
               ref={fileInputRef} 
@@ -649,7 +666,7 @@ function MemoryInputBlock({
             >
               {isUploading ? <Icon name="sync" className="animate-spin" /> : <><Icon name="upload" className="mr-2" />{t('画像をアップロード')}</>}
             </Button>
-          </div>
+          </ImageDropzone>
         )}
       </div>
 

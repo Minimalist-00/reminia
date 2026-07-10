@@ -254,9 +254,9 @@ const keys = [
   "登録されているタグはありません。",
   "名前変更",
   "タグ名は空にできません",
-  "タグ名を変更しました",
-  "このタグを使用しているすべての人物からタグが削除されます。この操作は取り消せません。",
-  "タグを削除しました"
+  "タグを削除しました",
+  "クリア",
+  "時期を選択"
 ];
 
 const translations: Record<string, string> = {
@@ -544,7 +544,22 @@ const translations: Record<string, string> = {
   "人との思い出を写真やテキストで、人の情報と紐付けて保存ができるよ。": "Save memories with people using photos and text, linked to their info.",
   "まだ開発中につき、バグが複数あったり、もしかするとデータがリセットされてしまう可能性があるかもしれないけど許してね。": "Since it's still in development, there might be several bugs, and there is a possibility that data might get reset, so please forgive us.",
   "使ってみた感想や「こんな機能が欲しい！」というリクエストは、画面右上のメールアイコンからどんどん送ってね！": "If you have any feedback or feature requests, feel free to send them via the mail icon on the top right!",
-  "今後表示しない": "Do not show again"
+  "今後表示しない": "Do not show again",
+  "クリア": "Clear",
+  "時期を選択": "Select Period"
+,
+  "1月": "January",
+  "2月": "February",
+  "3月": "March",
+  "4月": "April",
+  "5月": "May",
+  "6月": "June",
+  "7月": "July",
+  "8月": "August",
+  "9月": "September",
+  "10月": "October",
+  "11月": "November",
+  "12月": "December"
 };
 
 // Check existing en.json

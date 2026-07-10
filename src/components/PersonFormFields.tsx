@@ -7,6 +7,7 @@ import { CountrySelect } from '@/components/CountrySelect';
 import { Database } from '@/types/database.types';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useRecentTags } from '@/hooks/useRecentTags';
+import { ImageDropzone } from '@/components/ImageDropzone';
 
 type ClosenessLevel = Database['public']['Enums']['closeness_level'];
 type GenderType = Database['public']['Enums']['gender_type'];
@@ -33,6 +34,7 @@ interface PersonFormFieldsProps {
   isUploadingImage?: boolean;
   tagInput: string;
   onTagInputChange: (val: string) => void;
+  onAvatarDrop?: (files: File[]) => void;
 }
 
 export function PersonFormFields({
@@ -43,7 +45,8 @@ export function PersonFormFields({
   onAvatarClick,
   isUploadingImage = false,
   tagInput,
-  onTagInputChange
+  onTagInputChange,
+  onAvatarDrop
 }: PersonFormFieldsProps) {
   const { t } = useLanguage();
   const recentTags = useRecentTags(5);
@@ -97,7 +100,7 @@ export function PersonFormFields({
                 <img src={data.avatarUrl} alt="Preview" className="w-full h-full object-cover" />
               </div>
             )}
-            <div className="flex justify-center">
+            <ImageDropzone onDrop={(files) => onAvatarDrop?.(files)} className="flex justify-center">
               <Button 
                 type="button" 
                 onClick={onAvatarClick} 
@@ -107,7 +110,7 @@ export function PersonFormFields({
               >
                 {isUploadingImage ? <Icon name="sync" className="animate-spin" /> : <><Icon name="upload" className="mr-2" />{t('画像をアップロード')}</>}
               </Button>
-            </div>
+            </ImageDropzone>
           </div>
         </div>
       )}

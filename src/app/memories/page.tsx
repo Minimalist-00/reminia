@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense, useRef } from 'react';
+import React, { useState, useEffect, Suspense, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Card } from '@/components/Card';
@@ -12,6 +12,7 @@ import { FeedbackModal } from '@/components/FeedbackModal';
 import { MultiPersonSelectModal } from '@/components/MultiPersonSelectModal';
 import { getSortValueFromDateString } from '@/utils/date';
 import { MemoryModal } from '@/components/MemoryModal';
+import { YearMonthPickerModal } from '@/components/YearMonthPickerModal';
 import { useAllMemories } from '@/hooks/useAllMemories';
 import { usePeople } from '@/hooks/usePeople';
 import { Database } from '@/types/database.types';
@@ -21,8 +22,11 @@ type Memory = Database['public']['Tables']['memories']['Row'];
 function MemoriesPageContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<string>('happened_at_desc');
+  const [selectedCategory, setSelectedCategory] = useState<string>('');
+  const [selectedYearMonth, setSelectedYearMonth] = useState<string>('');
   const [viewMode, setViewMode] = useState<'list' | 'card'>('list');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [isYearMonthPickerOpen, setIsYearMonthPickerOpen] = useState(false);
   const [isSpeedDialOpen, setIsSpeedDialOpen] = useState(false);
   const [navigatingAction, setNavigatingAction] = useState<'memory' | 'person' | null>(null);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
@@ -83,10 +87,14 @@ function MemoriesPageContent() {
     const savedSearchQuery = localStorage.getItem('timeless_memory_searchQuery');
     const savedSortBy = localStorage.getItem('timeless_memory_sortBy');
     const savedViewMode = localStorage.getItem('timeless_memory_viewMode');
+    const savedCategory = localStorage.getItem('timeless_memory_category');
+    const savedYearMonth = localStorage.getItem('timeless_memory_yearMonth');
 
     if (savedSearchQuery) setSearchQuery(savedSearchQuery);
     if (savedSortBy) setSortBy(savedSortBy);
     if (savedViewMode === 'card' || savedViewMode === 'list') setViewMode(savedViewMode);
+    if (savedCategory) setSelectedCategory(savedCategory);
+    if (savedYearMonth) setSelectedYearMonth(savedYearMonth);
 
     setIsRestored(true);
   }, []);
@@ -97,7 +105,9 @@ function MemoriesPageContent() {
     localStorage.setItem('timeless_memory_searchQuery', searchQuery);
     localStorage.setItem('timeless_memory_sortBy', sortBy);
     localStorage.setItem('timeless_memory_viewMode', viewMode);
-  }, [searchQuery, sortBy, viewMode, isRestored]);
+    localStorage.setItem('timeless_memory_category', selectedCategory);
+    localStorage.setItem('timeless_memory_yearMonth', selectedYearMonth);
+  }, [searchQuery, sortBy, viewMode, selectedCategory, selectedYearMonth, isRestored]);
 
   const totalMemoriesCount = memories.length;
 
@@ -108,6 +118,18 @@ function MemoriesPageContent() {
     'created_at_asc': t('追加順 (古)'),
   };
 
+  const availableCategories = useMemo(() => {
+    const cats = new Set<string>();
+    memories.forEach(m => {
+      if (m.categories) {
+        m.categories.forEach(c => cats.add(c));
+      }
+    });
+    return Array.from(cats).sort();
+  }, [memories]);
+
+
+
   const activeFilters = [];
   if (sortBy !== 'happened_at_desc') {
     activeFilters.push({
@@ -116,11 +138,38 @@ function MemoriesPageContent() {
       onClear: () => setSortBy('happened_at_desc')
     });
   }
+  if (selectedCategory) {
+    activeFilters.push({
+      id: 'category',
+      label: `${t('カテゴリ')}: ${selectedCategory}`,
+      onClear: () => setSelectedCategory('')
+    });
+  }
+  if (selectedYearMonth) {
+    const ymLabel = selectedYearMonth.length === 4 ? `${selectedYearMonth}${t('年')}` : `${selectedYearMonth.substring(0, 4)}${t('年')}${parseInt(selectedYearMonth.substring(5, 7), 10)}${t('月')}`;
+    activeFilters.push({
+      id: 'yearMonth',
+      label: `${t('時期')}: ${ymLabel}`,
+      onClear: () => setSelectedYearMonth('')
+    });
+  }
 
   const filteredMemories = memories.filter(memory => {
     const displayableTitle = memory.title || t('タイトルなし');
     const matchesTitle = displayableTitle.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesTitle;
+    
+    const matchesCategory = selectedCategory ? memory.categories?.includes(selectedCategory) : true;
+    
+    let matchesYearMonth = true;
+    if (selectedYearMonth) {
+      if (!memory.happened_at) {
+        matchesYearMonth = false;
+      } else {
+        matchesYearMonth = memory.happened_at.startsWith(selectedYearMonth);
+      }
+    }
+
+    return matchesTitle && matchesCategory && matchesYearMonth;
   });
 
   const sortedMemories = [...filteredMemories].sort((a, b) => {
@@ -273,6 +322,8 @@ function MemoriesPageContent() {
                 <button 
                   onClick={() => {
                     setSortBy('happened_at_desc');
+                    setSelectedCategory('');
+                    setSelectedYearMonth('');
                   }}
                   className="text-xs font-bold text-primary hover:opacity-80 transition-opacity"
                 >
@@ -296,6 +347,46 @@ function MemoriesPageContent() {
                 <option value="created_at_desc">{t('追加順 (新)')}</option>
                 <option value="created_at_asc">{t('追加順 (古)')}</option>
               </select>
+            </div>
+
+            {/* カテゴリセクション */}
+            {availableCategories.length > 0 && (
+              <div className="flex flex-col gap-2 mt-2">
+                <span className="text-xs font-bold opacity-60 flex items-center gap-1">
+                  <Icon name="label" size={14} /> {t('カテゴリ')}
+                </span>
+                <select 
+                  className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20"
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value)}
+                >
+                  <option value="">{t('すべて')}</option>
+                  {availableCategories.map(cat => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* 年月セクション */}
+            <div className="flex flex-col gap-2 mt-2">
+              <span className="text-xs font-bold opacity-60 flex items-center gap-1">
+                <Icon name="calendar_month" size={14} /> {t('時期')}
+              </span>
+              <button 
+                type="button"
+                className="filter-select text-sm px-3 py-2 w-full !bg-white/50 dark:!bg-black/20 text-left flex items-center justify-between"
+                onClick={() => setIsYearMonthPickerOpen(true)}
+              >
+                <span>
+                  {selectedYearMonth 
+                    ? (selectedYearMonth.length === 4 
+                        ? `${selectedYearMonth}${t('年')}` 
+                        : `${selectedYearMonth.substring(0, 4)}${t('年')}${parseInt(selectedYearMonth.substring(5, 7), 10)}${t('月')}`)
+                    : t('すべて')}
+                </span>
+                <Icon name="expand_more" size={18} className="opacity-50" />
+              </button>
             </div>
           </div>
         )}
@@ -328,25 +419,56 @@ function MemoriesPageContent() {
         </div>
       ) : viewMode === 'list' ? (
         // === リスト表示 ===
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 -mt-3">
           {(() => {
-            let currentYear = '';
-            return sortedMemories.map((memory, index) => {
-              const displayableTitle = memory.title || t('タイトルなし');
-              
+            const yearGroups: { yearStr: string; months: { monthStr: string; items: any[] }[] }[] = [];
+            sortedMemories.forEach(memory => {
               const dateToUse = sortBy.startsWith('created_at') ? memory.created_at : memory.happened_at;
-              const memoryYear = dateToUse ? dateToUse.substring(0, 4) : t('不明');
-              const showYearSeparator = memoryYear !== currentYear;
-              if (showYearSeparator) currentYear = memoryYear;
+              let yearStr = t('不明');
+              let monthStr = '';
+              if (dateToUse) {
+                const yearMatch = dateToUse.match(/(20\d{2})/);
+                if (yearMatch) {
+                  yearStr = yearMatch[1];
+                  const monthMatch = dateToUse.match(/^\d{4}[-/.年](\d{1,2})(?:月)?/);
+                  if (monthMatch) {
+                    monthStr = `${parseInt(monthMatch[1], 10)}月`;
+                  } else if (!/^\d{4}$/.test(dateToUse.trim())) {
+                    const d = new Date(dateToUse);
+                    if (!isNaN(d.getTime())) monthStr = `${d.getMonth() + 1}月`;
+                  }
+                }
+              }
+              let yGroup = yearGroups.find(g => g.yearStr === yearStr);
+              if (!yGroup) {
+                yGroup = { yearStr, months: [] };
+                yearGroups.push(yGroup);
+              }
+              let mGroup = yGroup.months.find(m => m.monthStr === monthStr);
+              if (!mGroup) {
+                mGroup = { monthStr, items: [] };
+                yGroup.months.push(mGroup);
+              }
+              mGroup.items.push(memory);
+            });
 
-              return (
-                <React.Fragment key={memory.id}>
-                  {showYearSeparator && (
-                    <div className={`col-span-full flex items-center gap-4 mb-2 ${index > 0 ? 'mt-4' : ''}`}>
-                      <div className="text-lg font-bold opacity-80">{memoryYear}{memoryYear !== t('不明') ? t('年') : ''}</div>
-                      <div className="flex-1 h-[1px] bg-foreground/10"></div>
-                    </div>
-                  )}
+            return yearGroups.map((yGroup, yIndex) => (
+              <React.Fragment key={yGroup.yearStr}>
+                <div className={`col-span-full flex items-center gap-4 mb-1 ${yIndex > 0 ? 'mt-6' : ''}`}>
+                  <div className="text-xl font-bold opacity-90">{yGroup.yearStr}{yGroup.yearStr !== t('不明') ? t('年') : ''}</div>
+                  <div className="flex-1 h-[2px] bg-foreground/10"></div>
+                </div>
+                {yGroup.months.map((mGroup, mIndex) => (
+                  <React.Fragment key={mGroup.monthStr}>
+                    {mGroup.monthStr && (
+                      <div className={`col-span-full flex items-center gap-4 mb-0 ${mIndex === 0 ? '-mt-2' : 'mt-4'}`}>
+                        <div className="text-sm font-bold opacity-75">{t(mGroup.monthStr)}</div>
+                      </div>
+                    )}
+                    {mGroup.items.map(memory => {
+                      const displayableTitle = memory.title || t('タイトルなし');
+                      return (
+                        <React.Fragment key={memory.id}>
                   <Card 
                     className="flex items-center gap-3 cursor-pointer p-3 transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] active:translate-y-0"
                     onClick={() => {
@@ -393,30 +515,66 @@ function MemoriesPageContent() {
                       )}
                     </div>
                   </Card>
-                </React.Fragment>
-              );
-            });
+                        </React.Fragment>
+                      );
+                    })}
+                  </React.Fragment>
+                ))}
+              </React.Fragment>
+            ));
           })()}
         </div>
       ) : (
         // === カード表示 (グリッド) ===
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4 -mt-3">
           {(() => {
-            let currentYear = '';
-            return sortedMemories.map((memory, index) => {
+            const yearGroups: { yearStr: string; months: { monthStr: string; items: any[] }[] }[] = [];
+            sortedMemories.forEach(memory => {
               const dateToUse = sortBy.startsWith('created_at') ? memory.created_at : memory.happened_at;
-              const memoryYear = dateToUse ? dateToUse.substring(0, 4) : t('不明');
-              const showYearSeparator = memoryYear !== currentYear;
-              if (showYearSeparator) currentYear = memoryYear;
+              let yearStr = t('不明');
+              let monthStr = '';
+              if (dateToUse) {
+                const yearMatch = dateToUse.match(/(20\d{2})/);
+                if (yearMatch) {
+                  yearStr = yearMatch[1];
+                  const monthMatch = dateToUse.match(/^\d{4}[-/.年](\d{1,2})(?:月)?/);
+                  if (monthMatch) {
+                    monthStr = `${parseInt(monthMatch[1], 10)}月`;
+                  } else if (!/^\d{4}$/.test(dateToUse.trim())) {
+                    const d = new Date(dateToUse);
+                    if (!isNaN(d.getTime())) monthStr = `${d.getMonth() + 1}月`;
+                  }
+                }
+              }
+              let yGroup = yearGroups.find(g => g.yearStr === yearStr);
+              if (!yGroup) {
+                yGroup = { yearStr, months: [] };
+                yearGroups.push(yGroup);
+              }
+              let mGroup = yGroup.months.find(m => m.monthStr === monthStr);
+              if (!mGroup) {
+                mGroup = { monthStr, items: [] };
+                yGroup.months.push(mGroup);
+              }
+              mGroup.items.push(memory);
+            });
 
-              return (
-                <React.Fragment key={memory.id}>
-                  {showYearSeparator && (
-                    <div className={`col-span-full flex items-center gap-4 mb-1 ${index > 0 ? 'mt-2' : ''}`}>
-                      <div className="text-sm font-bold opacity-80">{memoryYear}{memoryYear !== t('不明') ? t('年') : ''}</div>
-                      <div className="flex-1 h-[1px] bg-foreground/10"></div>
-                    </div>
-                  )}
+            return yearGroups.map((yGroup, yIndex) => (
+              <React.Fragment key={yGroup.yearStr}>
+                <div className={`col-span-full flex items-center gap-4 mb-1 ${yIndex > 0 ? 'mt-6' : ''}`}>
+                  <div className="text-xl font-bold opacity-90">{yGroup.yearStr}{yGroup.yearStr !== t('不明') ? t('年') : ''}</div>
+                  <div className="flex-1 h-[2px] bg-foreground/10"></div>
+                </div>
+                {yGroup.months.map((mGroup, mIndex) => (
+                  <React.Fragment key={mGroup.monthStr}>
+                    {mGroup.monthStr && (
+                      <div className={`col-span-full flex items-center gap-4 mb-0 ${mIndex === 0 ? '-mt-2' : 'mt-4'}`}>
+                        <div className="text-sm font-bold opacity-75">{t(mGroup.monthStr)}</div>
+                      </div>
+                    )}
+                    {mGroup.items.map(memory => {
+                      return (
+                        <React.Fragment key={memory.id}>
                   <div 
                     className="aspect-square rounded-2xl overflow-hidden cursor-pointer shadow-sm relative transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-xl hover:scale-[1.03] active:scale-[0.98] active:translate-y-0"
                     onClick={() => {
@@ -448,9 +606,13 @@ function MemoriesPageContent() {
                       </div>
                     )}
                   </div>
-                </React.Fragment>
-              );
-            });
+                        </React.Fragment>
+                      );
+                    })}
+                  </React.Fragment>
+                ))}
+              </React.Fragment>
+            ));
           })()}
         </div>
       )}
@@ -510,6 +672,13 @@ function MemoriesPageContent() {
       <FeedbackModal
         isOpen={isFeedbackModalOpen}
         onClose={() => setIsFeedbackModalOpen(false)}
+      />
+
+      <YearMonthPickerModal
+        isOpen={isYearMonthPickerOpen}
+        onClose={() => setIsYearMonthPickerOpen(false)}
+        initialYearMonth={selectedYearMonth}
+        onSelect={setSelectedYearMonth}
       />
 
       {selectedMemory && (

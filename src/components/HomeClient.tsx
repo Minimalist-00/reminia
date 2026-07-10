@@ -379,20 +379,20 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
       }
       headerRightElement={
         <div className="flex items-center gap-1">
-          <Link href="/" className="btn-icon btn-icon-active" aria-label="人一覧">
+          <Link href="/" className="btn-icon btn-icon-active w-10 h-10" aria-label="人一覧">
             <Icon name="groups" size={24} />
           </Link>
-          <Link href="/memories" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label="アルバム">
+          <Link href="/memories" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity w-10 h-10" aria-label="アルバム">
             <Icon name="photo_album" size={24} />
           </Link>
           <button 
-            className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity"
+            className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity w-10 h-10"
             onClick={() => setIsFeedbackModalOpen(true)}
             aria-label="フィードバックを送信"
           >
             <Icon name="mail" size={24} />
           </button>
-          <Link href="/settings" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2" aria-label="設定">
+          <Link href="/settings" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2 w-10 h-10" aria-label="設定">
             <Icon name="settings" size={24} />
           </Link>
         </div>

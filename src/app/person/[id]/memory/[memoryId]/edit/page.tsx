@@ -21,6 +21,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { CategoryInput } from '@/components/CategoryInput';
 import { getSortValueFromDateString } from '@/utils/date';
+import { ImageDropzone } from '@/components/ImageDropzone';
 
 export default function EditMemoryPage() {
   const params = useParams();
@@ -69,8 +70,7 @@ export default function EditMemoryPage() {
   const DRAFT_KEY = `draft_memory_edit_${memoryId}`;
   const [isDataInitialized, setIsDataInitialized] = useState(false);
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
+  const processFiles = async (files: File[]) => {
     if (files.length === 0) return;
     
     const availableSlots = 5 - imageUrls.length;
@@ -105,6 +105,11 @@ export default function EditMemoryPage() {
     }
     
     setIsUploadingImage(false);
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    await processFiles(files);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -413,7 +418,7 @@ export default function EditMemoryPage() {
               )}
 
               {imageUrls.length < 5 && (
-                <div className="flex justify-center mt-2">
+                <ImageDropzone onDrop={processFiles} className="flex justify-center mt-2">
                   <input 
                     type="file" 
                     ref={fileInputRef} 
@@ -431,7 +436,7 @@ export default function EditMemoryPage() {
                   >
                     {isUploadingImage ? <Icon name="sync" className="animate-spin" /> : <><Icon name="upload" className="mr-2" />{t('画像をアップロード')}</>}
                   </Button>
-                </div>
+                </ImageDropzone>
               )}
             </div>
 

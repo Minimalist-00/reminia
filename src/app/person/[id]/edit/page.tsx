@@ -20,6 +20,7 @@ import { CountrySelect } from '@/components/CountrySelect';
 import { getAgeDisplayString } from '@/utils/age';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { PageContainer } from '@/components/PageContainer';
+import { ImageDropzone } from '@/components/ImageDropzone';
 
 type ClosenessLevel = Database['public']['Enums']['closeness_level'];
 
@@ -65,6 +66,15 @@ export default function EditPersonPage() {
     
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
+    }
+  };
+
+  const handleAvatarDrop = (files: File[]) => {
+    if (files.length > 0) {
+      const file = files[0];
+      const imageUrl = URL.createObjectURL(file);
+      setCropImageSrc(imageUrl);
+      setIsCropperOpen(true);
     }
   };
 
@@ -312,7 +322,7 @@ export default function EditPersonPage() {
                     <img src={avatarUrl} alt="Preview" className="w-full h-full object-cover" />
                   </div>
                 )}
-                <div className="flex justify-center">
+                <ImageDropzone onDrop={handleAvatarDrop} className="flex justify-center">
                   <input 
                     type="file" 
                     ref={fileInputRef} 
@@ -330,7 +340,7 @@ export default function EditPersonPage() {
                   >
                     {isUploadingImage ? <Icon name="sync" className="animate-spin" /> : <><Icon name="upload" className="mr-2" />{t('画像をアップロード')}</>}
                   </Button>
-                </div>
+                </ImageDropzone>
               </div>
             </div>
 

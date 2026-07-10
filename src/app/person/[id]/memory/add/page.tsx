@@ -18,6 +18,7 @@ import { useRecentCategories } from '@/hooks/useRecentCategories';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { CategoryInput } from '@/components/CategoryInput';
 import { getSortValueFromDateString } from '@/utils/date';
+import { ImageDropzone } from '@/components/ImageDropzone';
 
 export default function AddMemoryPage() {
   const params = useParams();
@@ -84,8 +85,7 @@ export default function AddMemoryPage() {
   }, [isRestored, title, happenedAt, location, description, imageUrls, thumbnailUrl, baseImageUrl, categories, personId]);
 
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
+  const processFiles = async (files: File[]) => {
     if (files.length === 0) return;
     
     const availableSlots = 5 - imageUrls.length;
@@ -120,6 +120,11 @@ export default function AddMemoryPage() {
     }
     
     setIsUploadingImage(false);
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    await processFiles(files);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -270,7 +275,7 @@ export default function AddMemoryPage() {
               )}
 
               {imageUrls.length < 5 && (
-                <div className="flex justify-center mt-2">
+                <ImageDropzone onDrop={processFiles} className="flex justify-center mt-2">
                   <input 
                     type="file" 
                     ref={fileInputRef} 
@@ -288,7 +293,7 @@ export default function AddMemoryPage() {
                   >
                     {isUploadingImage ? <Icon name="sync" className="animate-spin" /> : <><Icon name="upload" className="mr-2" />{t('画像をアップロード')}</>}
                   </Button>
-                </div>
+                </ImageDropzone>
               )}
             </div>
 
@@ -332,96 +337,6 @@ export default function AddMemoryPage() {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
-            </div>
-            
-            <div className="flex flex-col gap-2">
-              <div className="flex justify-between items-end mb-1">
-                <label className="text-sm font-bold">{t('思い出の画像 (最大5枚)')}</label>
-                <span className="text-xs text-foreground/60 font-medium">{imageUrls.length} / 5 {t('枚')}</span>
-              </div>
-              
-              {imageUrls.length > 0 && (
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-start gap-3 bg-foreground/5 p-3 rounded-xl border border-foreground/10">
-                    <div className="w-20 h-20 rounded-lg overflow-hidden bg-foreground/10 relative shrink-0 shadow-sm">
-                      <img 
-                        src={thumbnailUrl || imageUrls[0]} 
-                        alt="Thumbnail" 
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <div className="flex flex-col flex-1 py-1">
-                      <span className="text-sm font-bold text-foreground">{t('表紙画像')}</span>
-                      <span className="text-xs text-foreground/60 leading-tight mt-0.5 mb-2.5">{t('一覧画面で表示される画像です')}</span>
-                      
-                      {imageUrls.length > 1 && (
-                        <div className="flex gap-2 mb-3 overflow-x-auto p-1">
-                          {imageUrls.map((url, idx) => (
-                            <button
-                              key={url}
-                              type="button"
-                              onClick={() => {
-                                setThumbnailUrl(url);
-                                setBaseImageUrl(url);
-                              }}
-                              className={`relative shrink-0 transition-all ${
-                                (thumbnailUrl === url || (!thumbnailUrl && idx === 0))
-                                  ? 'opacity-100' 
-                                  : 'opacity-50 hover:opacity-80'
-                              }`}
-                              title={t('この画像を表紙にする')}
-                            >
-                              <div className={`w-10 h-10 rounded-md overflow-hidden ${
-                                (thumbnailUrl === url || (!thumbnailUrl && idx === 0))
-                                  ? 'outline outline-2 outline-primary outline-offset-2'
-                                  : ''
-                              }`}>
-                                <img src={url} alt="" className="w-full h-full object-cover" />
-                              </div>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-
-                      <button 
-                        type="button"
-                        className="flex items-center justify-center w-fit px-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 text-foreground text-xs font-bold rounded-lg transition-all cursor-pointer active:scale-95"
-                        onClick={() => setCropImageSrc(baseImageUrl || imageUrls[0])}
-                      >
-                        <Icon name="crop" size={14} className="mr-1.5 opacity-80" />
-                        {t('位置を調整')}
-                      </button>
-                    </div>
-                  </div>
-
-                  <SortableImageList 
-                    images={imageUrls} 
-                    onChange={setImageUrls} 
-                  />
-                </div>
-              )}
-
-              {imageUrls.length < 5 && (
-                <div className="flex justify-center mt-2">
-                  <input 
-                    type="file" 
-                    ref={fileInputRef} 
-                    onChange={handleFileChange} 
-                    accept="image/jpeg, image/png, image/webp, image/gif, image/heic"
-                    multiple
-                    className="hidden" 
-                  />
-                  <Button 
-                    type="button" 
-                    onClick={() => fileInputRef.current?.click()} 
-                    variant="icon" 
-                    className="bg-primary/20 text-primary hover:bg-primary/30 shadow-sm px-6 h-[42px] rounded-full w-full"
-                    disabled={isUploadingImage}
-                  >
-                    {isUploadingImage ? <Icon name="sync" className="animate-spin" /> : <><Icon name="upload" className="mr-2" />{t('画像をアップロード')}</>}
-                  </Button>
-                </div>
-              )}
             </div>
           </div>
         </Card>

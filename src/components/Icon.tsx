@@ -8,8 +8,18 @@ type IconProps = React.HTMLAttributes<HTMLSpanElement> & {
 export const Icon: React.FC<IconProps> = ({ name, size = 24, className = '', style, ...props }) => {
   return (
     <span
-      className={`material-symbols-rounded ${className}`}
-      style={{ fontSize: `${size}px`, ...style }}
+      className={`material-symbols-rounded flex-shrink-0 ${className}`}
+      style={{ 
+        fontSize: `${size}px`, 
+        width: `${size}px`,
+        height: `${size}px`,
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        overflow: 'hidden',
+        whiteSpace: 'nowrap',
+        ...style 
+      }}
       {...props}
     >
       {name}

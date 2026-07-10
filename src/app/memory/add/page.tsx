@@ -19,6 +19,7 @@ import { PageContainer } from '@/components/PageContainer';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { CategoryInput } from '@/components/CategoryInput';
 import { getFlagEmoji } from '@/utils/country';
+import { ImageDropzone } from '@/components/ImageDropzone';
 
 export default function GlobalAddMemoryPage() {
   const router = useRouter();
@@ -86,8 +87,7 @@ export default function GlobalAddMemoryPage() {
   }, [isRestored, title, happenedAt, location, description, imageUrls, thumbnailUrl, baseImageUrl, selectedPersonIds, categories]);
 
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
+  const processFiles = async (files: File[]) => {
     if (files.length === 0) return;
     
     const availableSlots = 5 - imageUrls.length;
@@ -122,6 +122,11 @@ export default function GlobalAddMemoryPage() {
     }
     
     setIsUploadingImage(false);
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    await processFiles(files);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -270,48 +275,6 @@ export default function GlobalAddMemoryPage() {
               onChange={(e) => setTitle(e.target.value)}
             />
 
-            <Input 
-              label={t('いつ')} 
-              type="text"
-              placeholder={t('例: 2024年夏')}
-              value={happenedAt}
-              onChange={(e) => setHappenedAt(e.target.value)}
-              onClear={() => setHappenedAt('')}
-              rightElement={
-                <div className="relative flex items-center justify-center w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
-                  <Icon name="calendar_today" size={20} className="text-gray-500 pointer-events-none" />
-                  <input 
-                    type="date"
-                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                    onChange={(e) => {
-                      if (e.target.value) {
-                        setHappenedAt(e.target.value.replace(/-/g, '/'));
-                      }
-                    }}
-                  />
-                </div>
-              }
-            />
-
-            <Input 
-              label={t('どこで')} 
-              placeholder={t('例: 渋谷のカフェ')} 
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-            />
-
-            <CategoryInput categories={categories} onChange={setCategories} />
-
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold">{t('どんな思い出だったか')}</label>
-              <textarea 
-                className="input-field min-h-[160px] resize-none"
-                placeholder={t('自由に記述...')}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-              />
-            </div>
-            
             <div className="flex flex-col gap-2">
               <div className="flex justify-between items-end mb-1">
                 <label className="text-sm font-bold">{t('思い出の画像 (最大5枚)')}</label>
@@ -380,7 +343,7 @@ export default function GlobalAddMemoryPage() {
               )}
 
               {imageUrls.length < 5 && (
-                <div className="flex justify-center mt-2">
+                <ImageDropzone onDrop={processFiles} className="flex justify-center mt-2">
                   <input 
                     type="file" 
                     ref={fileInputRef} 
@@ -398,8 +361,50 @@ export default function GlobalAddMemoryPage() {
                   >
                     {isUploadingImage ? <Icon name="sync" className="animate-spin" /> : <><Icon name="upload" className="mr-2" />{t('画像をアップロード')}</>}
                   </Button>
-                </div>
+                </ImageDropzone>
               )}
+            </div>
+
+            <Input 
+              label={t('いつ')} 
+              type="text"
+              placeholder={t('例: 2024年夏')}
+              value={happenedAt}
+              onChange={(e) => setHappenedAt(e.target.value)}
+              onClear={() => setHappenedAt('')}
+              rightElement={
+                <div className="relative flex items-center justify-center w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
+                  <Icon name="calendar_today" size={20} className="text-gray-500 pointer-events-none" />
+                  <input 
+                    type="date"
+                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        setHappenedAt(e.target.value.replace(/-/g, '/'));
+                      }
+                    }}
+                  />
+                </div>
+              }
+            />
+
+            <Input 
+              label={t('どこで')} 
+              placeholder={t('例: 渋谷のカフェ')} 
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+            />
+
+            <CategoryInput categories={categories} onChange={setCategories} />
+
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-bold">{t('どんな思い出だったか')}</label>
+              <textarea 
+                className="input-field min-h-[160px] resize-none"
+                placeholder={t('自由に記述...')}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
             </div>
           </div>
         </Card>
