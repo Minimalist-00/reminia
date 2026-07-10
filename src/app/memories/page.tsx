@@ -16,6 +16,9 @@ import { YearMonthPickerModal } from '@/components/YearMonthPickerModal';
 import { useAllMemories } from '@/hooks/useAllMemories';
 import { usePeople } from '@/hooks/usePeople';
 import { Database } from '@/types/database.types';
+import { toast } from 'sonner';
+import { supabase } from '@/utils/supabase/client';
+import { mutate } from 'swr';
 
 type Memory = Database['public']['Tables']['memories']['Row'];
 
@@ -80,6 +83,38 @@ function MemoriesPageContent() {
       const newUrl = params.toString() ? `/memories?${params.toString()}` : `/memories`;
       router.replace(newUrl, { scroll: false });
     }
+  };
+
+  const handleDeleteMemory = (memoryId: string) => {
+    toast(t('この思い出を削除してもよろしいですか？'), {
+      description: t('この操作は取り消せません。'),
+      action: {
+        label: t('削除する'),
+        onClick: async () => {
+          const { error } = await supabase
+            .from('memories')
+            .delete()
+            .eq('id', memoryId);
+
+          if (error) {
+            console.error('Error deleting memory:', error);
+            toast.error(t('エラー'), { description: t('思い出の削除に失敗しました') });
+            return;
+          }
+
+          setSelectedMemory(null);
+          mutate('all-memories', (currentMemories: any) => {
+            if (!Array.isArray(currentMemories)) return currentMemories;
+            return currentMemories.filter((m: any) => m.id !== memoryId);
+          });
+          toast.success(t('思い出の削除が完了しました'));
+        }
+      },
+      cancel: {
+        label: t('キャンセル'),
+        onClick: () => {}
+      }
+    });
   };
 
   // マウント時にセッションストレージから復元
@@ -686,6 +721,7 @@ function MemoriesPageContent() {
           memory={selectedMemory}
           onClose={handleCloseMemoryModal}
           people={people}
+          onDelete={handleDeleteMemory}
         />
       )}
     </PageContainer>
