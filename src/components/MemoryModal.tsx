@@ -141,7 +141,7 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
           
           {currentPersonId ? (
             memory.shared_with_ids && memory.shared_with_ids.filter(pid => pid !== currentPersonId).length > 0 && (
-              <div className="mt-4 pt-4 border-t border-foreground/5">
+              <div className="mt-4">
                 <span className="text-xs font-bold opacity-60 mb-2 block">{t('ほかに思い出を共にしたひと')}</span>
                 <div className="flex flex-wrap gap-2">
                   {memory.shared_with_ids
@@ -172,7 +172,7 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
               </div>
             )
           ) : (
-            <div className="mt-4 pt-4 border-t border-foreground/5">
+            <div className="mt-4">
               <span className="text-xs font-bold opacity-60 mb-2 block">{t('この思い出を共にしたひと')}</span>
               <div className="flex flex-wrap gap-2">
                 {(() => {
@@ -228,7 +228,7 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
         </div>
         </div>
         
-        <div className="px-6 pb-4 pt-3 flex justify-between items-center border-t border-foreground/5 flex-shrink-0">
+        <div className="mx-6 pb-4 pt-3 flex justify-between items-center border-t border-foreground/5 flex-shrink-0">
           <div className="flex gap-2">
             <Link href={`/person/${memory.person_id}/memory/${memory.id}/edit`}>
               <Button 
