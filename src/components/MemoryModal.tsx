@@ -93,17 +93,17 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
                 >
                   <Icon name="chevron_right" />
                 </button>
+
+                <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5 z-20 pointer-events-none">
+                  {memory.image_urls.map((_, idx) => (
+                    <div 
+                      key={idx} 
+                      className={`w-2 h-2 rounded-full transition-colors shadow-sm ${idx === currentImageIndex ? 'bg-white' : 'bg-white/50'}`}
+                    />
+                  ))}
+                </div>
               </>
             )}
-            
-            <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5 z-20 pointer-events-none">
-              {memory.image_urls.map((_, idx) => (
-                <div 
-                  key={idx} 
-                  className={`w-2 h-2 rounded-full transition-colors shadow-sm ${idx === currentImageIndex ? 'bg-white' : 'bg-white/50'}`}
-                />
-              ))}
-            </div>
           </div>
         ) : (
           <div className="w-full h-64 flex items-center justify-center bg-foreground/5 rounded-[16px]">
