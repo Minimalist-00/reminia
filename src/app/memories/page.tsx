@@ -506,7 +506,7 @@ function MemoriesPageContent() {
                       </div>
                       {memory.categories && memory.categories.length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-1.5">
-                          {memory.categories.map((cat, idx) => (
+                          {memory.categories.map((cat: string, idx: number) => (
                             <span key={idx} className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-sm whitespace-nowrap">
                               {cat}
                             </span>

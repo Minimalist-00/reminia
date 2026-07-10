@@ -540,7 +540,6 @@ const translations: Record<string, string> = {
   "出会った人の情報や仲の良さ、きっかけを記録。": "Record info, closeness, and how you met the people.",
   "AI自動入力": "AI Auto-fill",
   "人に関するメモを雑に貼り付けたり、複数人の情報を一気に入力して、AIが自動で情報を整理するよ。": "Just paste rough memos or info of multiple people at once, and AI will automatically organize it for you.",
-  "思い出": "Memories",
   "人との思い出を写真やテキストで、人の情報と紐付けて保存ができるよ。": "Save memories with people using photos and text, linked to their info.",
   "まだ開発中につき、バグが複数あったり、もしかするとデータがリセットされてしまう可能性があるかもしれないけど許してね。": "Since it's still in development, there might be several bugs, and there is a possibility that data might get reset, so please forgive us.",
   "使ってみた感想や「こんな機能が欲しい！」というリクエストは、画面右上のメールアイコンからどんどん送ってね！": "If you have any feedback or feature requests, feel free to send them via the mail icon on the top right!",
