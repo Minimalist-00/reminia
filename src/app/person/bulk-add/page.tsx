@@ -93,17 +93,24 @@ export default function BulkAddPersonPage() {
     
     setIsSubmitting(true);
     try {
-      const recordsToInsert = parsedList.map(p => ({
-        name: p.name.trim(),
-        country_code: p.country || null,
-        closeness: p.closeness,
-        gender: p.gender || null,
-        met_at: p.metAt || null,
-        contact_modes: p.contactModes.length > 0 ? p.contactModes : null,
-        age_raw: p.ageInfo.trim() || null,
-        memo: p.memo.trim() || null,
-        tags: p.tags
-      }));
+      const now = new Date();
+      const recordsToInsert = parsedList.map((p, index) => {
+        // 上の方が古い、下の方が新しい (top is older, bottom is newer)
+        // Set created_at sequentially so the order is preserved when sorting by created_at DESC
+        const createdAt = new Date(now.getTime() - (parsedList.length - 1 - index) * 1000).toISOString();
+        return {
+          name: p.name.trim(),
+          country_code: p.country || null,
+          closeness: p.closeness,
+          gender: p.gender || null,
+          met_at: p.metAt || null,
+          contact_modes: p.contactModes.length > 0 ? p.contactModes : null,
+          age_raw: p.ageInfo.trim() || null,
+          memo: p.memo.trim() || null,
+          tags: p.tags,
+          created_at: createdAt
+        };
+      });
 
       const { data, error } = await supabase
         .from('people')

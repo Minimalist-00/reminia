@@ -151,6 +151,7 @@ export type Database = {
           theme: 'light' | 'dark' | null
           language: 'ja' | 'en' | null
           tag_order: string[] | null
+          category_order: string[] | null
           created_at: string | null
           updated_at: string | null
         }
@@ -162,6 +163,7 @@ export type Database = {
           theme?: 'light' | 'dark' | null
           language?: 'ja' | 'en' | null
           tag_order?: string[] | null
+          category_order?: string[] | null
           created_at?: string | null
           updated_at?: string | null
         }
@@ -173,6 +175,7 @@ export type Database = {
           theme?: 'light' | 'dark' | null
           language?: 'ja' | 'en' | null
           tag_order?: string[] | null
+          category_order?: string[] | null
           created_at?: string | null
           updated_at?: string | null
         }
@@ -239,6 +242,19 @@ export type Database = {
       delete_tag: {
         Args: {
           tag_to_delete: string
+        }
+        Returns: undefined
+      }
+      rename_category: {
+        Args: {
+          old_category: string
+          new_category: string
+        }
+        Returns: undefined
+      }
+      delete_category: {
+        Args: {
+          category_to_delete: string
         }
         Returns: undefined
       }

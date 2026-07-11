@@ -14,6 +14,7 @@ import { FeedbackModal } from '@/components/FeedbackModal';
 import { useSWRConfig } from 'swr';
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { usePeople } from '@/hooks/usePeople';
+import { useAllMemories } from '@/hooks/useAllMemories';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { BetaBadge } from '@/components/BetaBadge';
 
@@ -35,31 +36,33 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
-interface SortableTagItemProps {
-  tag: string;
+interface SortableItemProps {
+  id: string;
   count: number;
-  editingTag: string | null;
+  editingId: string | null;
   editValue: string;
   isRenaming: boolean;
   setEditValue: (val: string) => void;
-  handleRenameTag: (tag: string) => void;
-  setEditingTag: (tag: string | null) => void;
-  handleDeleteTag: (tag: string) => void;
+  handleRename: (id: string) => void;
+  setEditingId: (id: string | null) => void;
+  handleDelete: (id: string) => void;
   t: (key: string) => string;
+  prefix?: string;
 }
 
-function SortableTagItem({
-  tag,
+function SortableItem({
+  id,
   count,
-  editingTag,
+  editingId,
   editValue,
   isRenaming,
   setEditValue,
-  handleRenameTag,
-  setEditingTag,
-  handleDeleteTag,
-  t
-}: SortableTagItemProps) {
+  handleRename,
+  setEditingId,
+  handleDelete,
+  t,
+  prefix = ''
+}: SortableItemProps) {
   const {
     attributes,
     listeners,
@@ -67,7 +70,7 @@ function SortableTagItem({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: tag });
+  } = useSortable({ id: id });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -82,7 +85,7 @@ function SortableTagItem({
       style={style}
       className={`flex items-center justify-between py-2.5 border-b border-gray-100 dark:border-white/5 last:border-b-0 ${isDragging ? 'opacity-50' : ''}`}
     >
-      {editingTag === tag ? (
+      {editingId === id ? (
         <div className="flex items-center gap-2 flex-1 mr-4">
           <Input
             type="text"
@@ -91,13 +94,13 @@ function SortableTagItem({
             className="py-1 px-3 text-sm h-9"
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing) return;
-              if (e.key === 'Enter') handleRenameTag(tag);
-              if (e.key === 'Escape') setEditingTag(null);
+              if (e.key === 'Enter') handleRename(id);
+              if (e.key === 'Escape') setEditingId(null);
             }}
             autoFocus
           />
           <button
-            onClick={() => handleRenameTag(tag)}
+            onClick={() => handleRename(id)}
             disabled={isRenaming}
             className="btn-icon text-primary p-1"
             title={t('保存')}
@@ -105,7 +108,7 @@ function SortableTagItem({
             <Icon name="check" size={20} />
           </button>
           <button
-            onClick={() => setEditingTag(null)}
+            onClick={() => setEditingId(null)}
             className="btn-icon text-gray-400 p-1"
             title={t('キャンセル')}
           >
@@ -115,14 +118,14 @@ function SortableTagItem({
       ) : (
         <>
           <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold">#{tag}</span>
+            <span className="text-sm font-semibold">{prefix}{id}</span>
             <span className="text-xs text-gray-400">({count})</span>
           </div>
           <div className="flex items-center gap-1">
             <button
               onClick={() => {
-                setEditingTag(tag);
-                setEditValue(tag);
+                setEditingId(id);
+                setEditValue(id);
               }}
               className="btn-icon text-gray-500 hover:text-foreground p-1"
               title={t('名前変更')}
@@ -130,7 +133,7 @@ function SortableTagItem({
               <Icon name="edit" size={18} />
             </button>
             <button
-              onClick={() => handleDeleteTag(tag)}
+              onClick={() => handleDelete(id)}
               className="btn-icon text-red-500 hover:text-red-600 p-1"
               title={t('削除')}
             >
@@ -172,6 +175,7 @@ export default function SettingsPage() {
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
 
   const { people, isLoading: isPeopleLoading } = usePeople();
+  const { memories, isLoading: isMemoriesLoading } = useAllMemories();
   const { mutate: globalMutate } = useSWRConfig();
 
   const [editingTag, setEditingTag] = useState<string | null>(null);
@@ -179,6 +183,12 @@ export default function SettingsPage() {
   const [isRenaming, setIsRenaming] = useState(false);
   const [isTagsExpanded, setIsTagsExpanded] = useState(false);
   const [tagOrder, setTagOrder] = useState<string[]>([]);
+
+  const [editingCategory, setEditingCategory] = useState<string | null>(null);
+  const [editCategoryValue, setEditCategoryValue] = useState('');
+  const [isRenamingCategory, setIsRenamingCategory] = useState(false);
+  const [isCategoriesExpanded, setIsCategoriesExpanded] = useState(false);
+  const [categoryOrder, setCategoryOrder] = useState<string[]>([]);
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -216,6 +226,48 @@ export default function SettingsPage() {
     });
     return sorted;
   }, [uniqueTags, tagOrder, tagCounts]);
+
+  // カテゴリの使用回数の集計とユニークなカテゴリ一覧の作成
+  const categoryCounts = React.useMemo(() => {
+    const counts: Record<string, number> = {};
+    memories.forEach((m) => {
+      if (m.categories) {
+        m.categories.forEach((cat) => {
+          counts[cat] = (counts[cat] || 0) + 1;
+        });
+      }
+    });
+    return counts;
+  }, [memories]);
+
+  const uniqueCategories = React.useMemo(() => {
+    return Object.keys(categoryCounts).sort((a, b) => categoryCounts[b] - categoryCounts[a]);
+  }, [categoryCounts]);
+
+  const orderedCategories = React.useMemo(() => {
+    const sorted = [...uniqueCategories];
+    sorted.sort((a, b) => {
+      const idxA = categoryOrder.indexOf(a);
+      const idxB = categoryOrder.indexOf(b);
+      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+      if (idxA !== -1) return -1;
+      if (idxB !== -1) return 1;
+      return categoryCounts[b] - categoryCounts[a];
+    });
+    return sorted;
+  }, [uniqueCategories, categoryOrder, categoryCounts]);
+
+  const handleCategoryDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      const oldIndex = orderedCategories.indexOf(active.id as string);
+      const newIndex = orderedCategories.indexOf(over.id as string);
+      const newOrder = arrayMove(orderedCategories, oldIndex, newIndex);
+      setCategoryOrder(newOrder);
+      // Immediately save to profile
+      saveProfileField('category_order', newOrder, { title: t('並び替えを保存しました'), description: '' });
+    }
+  };
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -278,6 +330,51 @@ export default function SettingsPage() {
     });
   };
 
+  const handleRenameCategory = async (oldCategory: string) => {
+    const newCategory = editCategoryValue.trim();
+    if (!newCategory) {
+      toast.error(t('エラー'), { description: t('カテゴリ名は空にできません') });
+      return;
+    }
+    if (newCategory === oldCategory) {
+      setEditingCategory(null);
+      return;
+    }
+    
+    setIsRenamingCategory(true);
+    const { error } = await supabase.rpc('rename_category', { old_category: oldCategory, new_category: newCategory });
+    if (error) {
+      toast.error(t('エラー'), { description: error.message });
+    } else {
+      toast.success(t('成功'), { description: t('カテゴリ名を変更しました') });
+      setEditingCategory(null);
+      await globalMutate('all-memories');
+    }
+    setIsRenamingCategory(false);
+  };
+
+  const handleDeleteCategory = async (categoryToDelete: string) => {
+    toast(t('本当に削除しますか？'), {
+      description: t('このカテゴリを使用しているすべての思い出からカテゴリが削除されます。この操作は取り消せません。'),
+      action: {
+        label: t('削除する'),
+        onClick: async () => {
+          const { error } = await supabase.rpc('delete_category', { category_to_delete: categoryToDelete });
+          if (error) {
+            toast.error(t('エラー'), { description: error.message });
+          } else {
+            toast.success(t('成功'), { description: t('カテゴリを削除しました') });
+            await globalMutate('all-memories');
+          }
+        }
+      },
+      cancel: {
+        label: t('キャンセル'),
+        onClick: () => {}
+      }
+    });
+  };
+
   useEffect(() => {
     const fetchProfile = async () => {
       const { data: { session } } = await supabase.auth.getSession();
@@ -301,6 +398,7 @@ export default function SettingsPage() {
         setBirthDate(data.birth_date || '');
         if (data.language) setLanguage(data.language as 'ja' | 'en');
         if (data.tag_order) setTagOrder(data.tag_order);
+        if (data.category_order) setCategoryOrder(data.category_order);
       }
       
       const currentTheme = (data && data.theme) 
@@ -733,18 +831,19 @@ export default function SettingsPage() {
                   >
                     <div className="flex flex-col gap-2">
                       {orderedTags.map((tag) => (
-                        <SortableTagItem
+                        <SortableItem
                           key={tag}
-                          tag={tag}
+                          id={tag}
                           count={tagCounts[tag]}
-                          editingTag={editingTag}
+                          editingId={editingTag}
                           editValue={editValue}
                           isRenaming={isRenaming}
                           setEditValue={setEditValue}
-                          handleRenameTag={handleRenameTag}
-                          setEditingTag={setEditingTag}
-                          handleDeleteTag={handleDeleteTag}
+                          handleRename={handleRenameTag}
+                          setEditingId={setEditingTag}
+                          handleDelete={handleDeleteTag}
                           t={t}
+                          prefix="#"
                         />
                       ))}
                     </div>
@@ -755,7 +854,56 @@ export default function SettingsPage() {
           )}
         </div>
 
-
+        {/* カテゴリ管理カード */}
+        <div className="settings-card">
+          <div 
+            className="flex justify-between items-center cursor-pointer select-none"
+            onClick={() => setIsCategoriesExpanded(!isCategoriesExpanded)}
+          >
+            <h2 className="settings-card-title !mb-0">{t('カテゴリを管理')}</h2>
+            <Icon name={isCategoriesExpanded ? "expand_less" : "expand_more"} size={24} className="text-gray-500 transition-transform" />
+          </div>
+          
+          {isCategoriesExpanded && (
+            <div className="mt-4 animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="settings-card-divider" />
+              
+              {orderedCategories.length === 0 ? (
+                <p className="text-sm text-gray-500 py-2">{t('登録されているカテゴリはありません。')}</p>
+              ) : (
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={handleCategoryDragEnd}
+                >
+                  <SortableContext
+                    items={orderedCategories}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    <div className="flex flex-col gap-2">
+                      {orderedCategories.map((category) => (
+                        <SortableItem
+                          key={category}
+                          id={category}
+                          count={categoryCounts[category]}
+                          editingId={editingCategory}
+                          editValue={editCategoryValue}
+                          isRenaming={isRenamingCategory}
+                          setEditValue={setEditCategoryValue}
+                          handleRename={handleRenameCategory}
+                          setEditingId={setEditingCategory}
+                          handleDelete={handleDeleteCategory}
+                          t={t}
+                          prefix=""
+                        />
+                      ))}
+                    </div>
+                  </SortableContext>
+                </DndContext>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* アカウント設定カード */}
         <div className="settings-card">

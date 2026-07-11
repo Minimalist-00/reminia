@@ -30,6 +30,8 @@ export async function parsePeopleBulk(
 You are an assistant that extracts multiple people's information from a natural language text list.
 The user is writing down a list of people they met, using various shorthands, symbols, and descriptions.
 
+CRITICAL INSTRUCTION: You MUST return the array of people in the EXACT same order as they appear in the provided text, from top to bottom.
+
 For each person identified in the text, extract:
 1. name: The name of the person.
 2. country_code: A 2-letter ISO country code (e.g., "JP", "TW", "PH", "SA", "KR", "VN", "OM"). Try to infer from flag emojis (🇯🇵->JP, 🇹🇼->TW, 🇵🇭->PH, 🇸🇦->SA, 🇴🇲->OM, 🇰🇷->KR, 🇻🇳->VN) or name/context. Default to "JP" if unclear.
