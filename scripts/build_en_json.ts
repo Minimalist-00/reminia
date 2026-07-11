@@ -577,7 +577,12 @@ const translations: Record<string, string> = {
   "9月": "September",
   "10月": "October",
   "11月": "November",
-  "12月": "December"
+  "12月": "December",
+  "画像を保存しました": "Image saved successfully",
+  "画像のエクスポートに失敗しました": "Failed to export image",
+  "画像を保存": "Save Image",
+  "共有": "Share",
+  "キャプションを入力 (任意)": "Enter caption (optional)"
 };
 
 // Check existing en.json
