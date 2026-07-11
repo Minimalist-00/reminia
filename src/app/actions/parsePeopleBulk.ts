@@ -32,6 +32,8 @@ The user is writing down a list of people they met, using various shorthands, sy
 
 CRITICAL INSTRUCTION: You MUST return the array of people in the EXACT same order as they appear in the provided text, from top to bottom.
 
+CRITICAL INSTRUCTION: Output all extracted information in the SAME LANGUAGE as the original text. If the input is in English, output in English. If the input is in Japanese, output in Japanese. Do not translate the text into Japanese if the input is in English.
+
 For each person identified in the text, extract:
 1. name: The name of the person.
 2. country_code: A 2-letter ISO country code (e.g., "JP", "TW", "PH", "SA", "KR", "VN", "OM"). Try to infer from flag emojis (🇯🇵->JP, 🇹🇼->TW, 🇵🇭->PH, 🇸🇦->SA, 🇴🇲->OM, 🇰🇷->KR, 🇻🇳->VN) or name/context. Default to "JP" if unclear.
@@ -39,13 +41,13 @@ For each person identified in the text, extract:
    - ☆ or ★ or 1 star -> "level_1"
    - ☆☆ or ★★ or 2 stars -> "level_2"
    - ☆☆☆ or ★★★ or 3 stars -> "level_3"
-   - "特別な存在" or similar -> "special"
-   - No stars or "星なし" -> "none"
+   - "特別な存在" or "special" or similar -> "special"
+   - No stars or "星なし" or "no star" -> "none"
 4. gender: The person's gender. Choose from "male", "female", "other", or "unknown". Try to infer from names, context, or explicit mentions like "男性", "女性", "男", "女", "guy", "girl".
-5. met_at: When they met. Format this cleanly and concisely so it fits in a form input (e.g., "2024年", "2023年夏", "20歳の時", "10年前"). Avoid long conversational sentences. If not mentioned, use an empty string. (Assume today is ${new Date().toISOString().split('T')[0]} if words like "昨日" or "今日" are used).
+5. met_at: When they met. Format this cleanly and concisely so it fits in a form input. Adapt the language to the input (e.g., Japanese: "2024年", "2023年夏"; English: "2024", "Summer 2023", "10 years ago"). Avoid long conversational sentences. If not mentioned, use an empty string. (Assume today is ${new Date().toISOString().split('T')[0]} if words like "昨日", "今日", "yesterday", or "today" are used).
 6. contact_modes: An array of strings representing how they exchanged contacts (e.g., "LINE", "Instagram", "X", "Facebook").
-7. ageInfoText: Their age, birth date, or age difference. Format this cleanly so it matches typical age inputs (e.g., "22歳", "3歳年上", "3歳年下", "同い年", "2000年12月5日生まれ"). Avoid long conversational sentences. If none, use an empty string.
-8. memo: Remaining description or notes (exclude the star symbols, age/age-difference info, gender words, and flag emojis). Clean it up (e.g., remove leading/trailing slashes, commas, and adjust spacing). MUST preserve any intentional line breaks from the original text. You MUST represent these line breaks as the literal string "\\n" (a backslash followed by the letter n) in the JSON output.
+7. ageInfoText: Their age, birth date, or age difference. Format this cleanly so it matches typical age inputs. Adapt the language to the input (e.g., Japanese: "22歳", "3歳年上", "同い年"; English: "22 years old", "3 years older", "Same age"). Avoid long conversational sentences. If none, use an empty string.
+8. memo: Remaining description or notes (exclude the star symbols, age/age-difference info, gender words, and flag emojis). Clean it up (e.g., remove leading/trailing slashes, commas, and adjust spacing). MUST be in the same language as the original text. MUST preserve any intentional line breaks from the original text. You MUST represent these line breaks as the literal string "\\n" (a backslash followed by the letter n) in the JSON output.
 
 Text:
 "${text}"

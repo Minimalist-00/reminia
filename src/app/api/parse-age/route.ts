@@ -58,6 +58,8 @@ The user is currently adding a person they met.
 The current year is ${currentYear}. 
 ${userBirthDateStr ? `The user was born in ${userBirthDateStr} and is currently exactly ${userAge} years old.` : `The user's own birth date is unknown, so you CANNOT calculate ageDifference.`}
 
+CRITICAL INSTRUCTION: Output all extracted information (especially ageMemo) in the SAME LANGUAGE as the original text. If the input is in English, output in English. If the input is in Japanese, output in Japanese. Do not translate the text into Japanese if the input is in English.
+
 Given the following text describing the other person's age or age difference, extract their exact birth date, birth month and day, age difference compared to the user, the age at the time (ageAtEncounter), and any remaining context as ageMemo.
 Text: "${ageRawText}"
 

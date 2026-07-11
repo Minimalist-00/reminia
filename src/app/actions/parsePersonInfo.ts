@@ -29,14 +29,16 @@ export async function parsePersonInfo(
 You are an assistant that extracts person information from a natural language text.
 The user is writing down notes about a person they met, likely from a voice transcription.
 
+CRITICAL INSTRUCTION: Output all extracted information in the SAME LANGUAGE as the original text. If the input is in English, output in English. If the input is in Japanese, output in Japanese. Do not translate the text into Japanese if the input is in English.
+
 Extract the following information from the text:
 1. name: The name of the person. If not found, use an empty string.
 2. country_code: A 2-letter ISO country code (e.g., "JP", "US") representing the person's nationality or where they are from. Default to "JP" if Japanese or unclear.
-3. met_at: When they met. Format this cleanly and concisely so it fits in a form input (e.g., "2024年", "2023年夏", "20歳の時", "10年前", "2024-05-10"). Avoid long conversational sentences. If not mentioned, use an empty string. (Assume today is ${new Date().toISOString().split('T')[0]} if words like "昨日" or "今日" are used).
+3. met_at: When they met. Format this cleanly and concisely so it fits in a form input. Adapt the language to the input (e.g., Japanese: "2024年", "2023年夏"; English: "2024", "Summer 2023", "10 years ago"). Avoid long conversational sentences. If not mentioned, use an empty string. (Assume today is ${new Date().toISOString().split('T')[0]} if words like "昨日", "今日", "yesterday", or "today" are used).
 4. gender: The person's gender. Choose ONE from "male", "female", "other", or "unknown" if unknown.
 5. contact_modes: An array of strings representing how they exchanged contacts (e.g., "LINE", "Instagram", "X", "Facebook").
-6. ageInfoText: Their age, birth date, or age difference. Format this cleanly so it matches typical age inputs (e.g., "22歳", "3歳年上", "3歳年下", "同い年", "2000年12月5日生まれ", "12月5日生"). Avoid long conversational sentences. If none, use an empty string.
-7. memo: Any remaining details, context, or notes that don't fit into the other specific fields. MUST preserve any intentional line breaks from the original text. You MUST represent these line breaks as the literal string "\\n" (a backslash followed by the letter n) in the JSON output.
+6. ageInfoText: Their age, birth date, or age difference. Format this cleanly so it matches typical age inputs. Adapt the language to the input (e.g., Japanese: "22歳", "3歳年上", "同い年"; English: "22 years old", "3 years older", "Same age"). Avoid long conversational sentences. If none, use an empty string.
+7. memo: Any remaining details, context, or notes that don't fit into the other specific fields. MUST be in the same language as the original text. MUST preserve any intentional line breaks from the original text. You MUST represent these line breaks as the literal string "\\n" (a backslash followed by the letter n) in the JSON output.
 
 Text: "${text}"
 
