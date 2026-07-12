@@ -26,7 +26,7 @@ export const Textarea: React.FC<TextareaProps> = ({ label, className = '', id, a
       <textarea
         ref={textareaRef}
         id={textareaId}
-        className={`input-field resize-none overflow-hidden min-h-[3rem] py-3 ${className}`}
+        className={`input-field resize-none overflow-y-auto min-h-[3rem] py-3 ${className}`}
         rows={3}
         {...props}
       />

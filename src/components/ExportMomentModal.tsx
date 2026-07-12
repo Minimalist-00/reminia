@@ -3,7 +3,7 @@ import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Database } from '@/types/database.types';
-import domtoimage from 'dom-to-image-more';
+import * as htmlToImage from 'html-to-image';
 import React, { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -50,27 +50,40 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
     try {
       setIsExporting(true);
       // Wait a short moment to ensure any state updates or fonts are ready
-      await new Promise(resolve => setTimeout(resolve, 100));
+      // Extend wait time slightly to allow images to fully render on mobile
+      await new Promise(resolve => setTimeout(resolve, 300));
 
       const scale = 3; // High quality for Instagram
-      const dataUrl = await domtoimage.toPng(exportRef.current, {
-        quality: 1,
-        width: exportRef.current.clientWidth * scale,
-        height: exportRef.current.clientHeight * scale,
-        ignoreCSSRuleErrors: true, // Suppress the console.error for cross-origin cssRules
-        style: {
-          transform: `scale(${scale})`,
-          transformOrigin: 'top left',
-          width: exportRef.current.clientWidth + 'px',
-          height: exportRef.current.clientHeight + 'px'
-        }
+      const dataUrl = await htmlToImage.toPng(exportRef.current, {
+        pixelRatio: scale,
+        skipFonts: false,
       });
 
-      const link = document.createElement('a');
-      link.download = `moment_${memory.id}.png`;
-      link.href = dataUrl;
-      link.click();
-      toast.success(t('画像を保存しました'));
+      const blob = await (await fetch(dataUrl)).blob();
+      const file = new File([blob], `moment_${memory.id}.png`, { type: 'image/png' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: memory.title || t('思い出'),
+          });
+          toast.success(t('共有メニューを開きました'));
+        } catch (shareError) {
+          // AbortError is thrown when user cancels the share sheet
+          if ((shareError as Error).name !== 'AbortError') {
+             console.error('Share failed', shareError);
+             toast.error(t('共有メニューを開けませんでした'));
+          }
+        }
+      } else {
+        // Fallback for browsers that don't support file sharing
+        const link = document.createElement('a');
+        link.download = `moment_${memory.id}.png`;
+        link.href = dataUrl;
+        link.click();
+        toast.success(t('画像を保存しました'));
+      }
       onClose(); // Close after export
     } catch (error) {
       console.error('Export failed', error);
@@ -118,11 +131,11 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
               </>
             )}
 
-            {/* Top 10% Empty */}
-            <div className="h-[10%] w-full flex-shrink-0 relative z-10"></div>
+            {/* Top 5% Empty */}
+            <div className="h-[5%] w-full flex-shrink-0 relative z-10"></div>
 
-            {/* Main Content (80%) */}
-            <div className="h-[80%] w-full px-3.5 flex flex-col justify-center relative z-10">
+            {/* Main Content (90%) */}
+            <div className="h-[90%] w-full px-3.5 flex flex-col justify-center relative z-10">
               <Card className="w-full flex flex-col p-0 shadow-xl bg-white dark:bg-[#1e1e1e] overflow-hidden rounded-2xl" noHover={true}>
 
                 {imageUrl ? (
@@ -149,15 +162,15 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
                   <h3 className="text-lg font-bold leading-snug mb-0.5">{memory.title || t('タイトルなし')}</h3>
                   
                   {memory.happened_at && (
-                    <div className="flex items-center gap-1.5 text-xs opacity-90">
-                      <svg xmlns="http://www.w3.org/2000/svg" height="14px" viewBox="0 -960 960 960" width="14px" fill="currentColor"><path d="M200-80q-33 0-56.5-23.5T120-160v-560q0-33 23.5-56.5T200-800h40v-80h80v80h320v-80h80v80h40q33 0 56.5 23.5T760-720v560q0 33-23.5 56.5T680-80H200Zm0-80h480v-400H200v400Zm0-480h480v-80H200v80Zm0 0v-80 80Zm240 240q-17 0-28.5-11.5T400-440q0-17 11.5-28.5T440-480q17 0 28.5 11.5T480-440q0 17-11.5 28.5T440-400Zm-160 0q-17 0-28.5-11.5T240-440q0-17 11.5-28.5T280-480q17 0 28.5 11.5T320-440q0 17-11.5 28.5T280-400Zm320 0q-17 0-28.5-11.5T560-440q0-17 11.5-28.5T600-480q17 0 28.5 11.5T640-440q0 17-11.5 28.5T600-400ZM440-240q-17 0-28.5-11.5T400-280q0-17 11.5-28.5T440-320q17 0 28.5 11.5T480-280q0 17-11.5 28.5T440-240Zm-160 0q-17 0-28.5-11.5T240-280q0-17 11.5-28.5T280-320q17 0 28.5 11.5T320-280q0 17-11.5 28.5T280-240Zm320 0q-17 0-28.5-11.5T560-280q0-17 11.5-28.5T600-320q17 0 28.5 11.5T640-280q0 17-11.5 28.5T600-240Z" /></svg>
-                      <span>{memory.happened_at}</span>
+                    <div className="text-xs opacity-90 text-center">
+                      <svg className="inline-block mr-1" style={{ verticalAlign: '-0.125em' }} xmlns="http://www.w3.org/2000/svg" height="14px" viewBox="0 -960 960 960" width="14px" fill="currentColor"><path d="M200-80q-33 0-56.5-23.5T120-160v-560q0-33 23.5-56.5T200-800h40v-80h80v80h320v-80h80v80h40q33 0 56.5 23.5T760-720v560q0 33-23.5 56.5T680-80H200Zm0-80h480v-400H200v400Zm0-480h480v-80H200v80Zm0 0v-80 80Zm240 240q-17 0-28.5-11.5T400-440q0-17 11.5-28.5T440-480q17 0 28.5 11.5T480-440q0 17-11.5 28.5T440-400Zm-160 0q-17 0-28.5-11.5T240-440q0-17 11.5-28.5T280-480q17 0 28.5 11.5T320-440q0 17-11.5 28.5T280-400Zm320 0q-17 0-28.5-11.5T560-440q0-17 11.5-28.5T600-480q17 0 28.5 11.5T640-440q0 17-11.5 28.5T600-400ZM440-240q-17 0-28.5-11.5T400-280q0-17 11.5-28.5T440-320q17 0 28.5 11.5T480-280q0 17-11.5 28.5T440-240Zm-160 0q-17 0-28.5-11.5T240-280q0-17 11.5-28.5T280-320q17 0 28.5 11.5T320-280q0 17-11.5 28.5T280-240Zm320 0q-17 0-28.5-11.5T560-280q0-17 11.5-28.5T600-320q17 0 28.5 11.5T640-280q0 17-11.5 28.5T600-240Z" /></svg>
+                      {memory.happened_at}
                     </div>
                   )}
                   {memory.location && (
-                    <div className="flex items-center gap-1.5 text-xs opacity-90">
-                      <svg xmlns="http://www.w3.org/2000/svg" height="14px" viewBox="0 -960 960 960" width="14px" fill="currentColor"><path d="M480-480q33 0 56.5-23.5T560-560q0-33-23.5-56.5T480-640q-33 0-56.5 23.5T400-560q0 33 23.5 56.5T480-480Zm0 294q122-112 181-203.5T720-552q0-109-69.5-178.5T480-800q-101 0-170.5 69.5T240-552q0 71 59 162.5T480-186Zm0 106Q319-217 239.5-334.5T160-552q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 100-79.5 217.5T480-80Zm0-472Z" /></svg>
-                      <span>{memory.location}</span>
+                    <div className="text-xs opacity-90 leading-relaxed text-center">
+                      <svg className="inline-block mr-1" style={{ verticalAlign: '-0.125em' }} xmlns="http://www.w3.org/2000/svg" height="14px" viewBox="0 -960 960 960" width="14px" fill="currentColor"><path d="M480-480q33 0 56.5-23.5T560-560q0-33-23.5-56.5T480-640q-33 0-56.5 23.5T400-560q0 33 23.5 56.5T480-480Zm0 294q122-112 181-203.5T720-552q0-109-69.5-178.5T480-800q-101 0-170.5 69.5T240-552q0 71 59 162.5T480-186Zm0 106Q319-217 239.5-334.5T160-552q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 100-79.5 217.5T480-80Zm0-472Z" /></svg>
+                      {memory.location}
                     </div>
                   )}
                   {memory.categories && memory.categories.length > 0 && (
@@ -170,7 +183,7 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
                     </div>
                   )}
                   {caption && (
-                    <div className="mt-1 text-sm text-foreground/90 break-all font-medium">
+                    <div className="mt-1 text-sm text-foreground/90 break-all font-medium line-clamp-2 px-1">
                       {caption}
                     </div>
                   )}
@@ -178,8 +191,8 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
               </Card>
             </div>
 
-            {/* Bottom 10% Empty */}
-            <div className="h-[10%] w-full flex-shrink-0 relative z-10"></div>
+            {/* Bottom 5% Empty */}
+            <div className="h-[5%] w-full flex-shrink-0 relative z-10"></div>
           </div>
         </div>
 
@@ -191,7 +204,7 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
             className="w-full px-4 py-2 rounded-xl bg-foreground/5 border border-foreground/10 focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm text-center"
             value={caption}
             onChange={e => setCaption(e.target.value)}
-            maxLength={40}
+            maxLength={60}
           />
 
           <div className="flex gap-3 bg-foreground/5 p-2 rounded-full backdrop-blur-md border border-foreground/10">

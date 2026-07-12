@@ -22,6 +22,7 @@ import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { CategoryInput } from '@/components/CategoryInput';
 import { getSortValueFromDateString } from '@/utils/date';
 import { ImageDropzone } from '@/components/ImageDropzone';
+import { AutoResizeTextarea } from '@/components/AutoResizeTextarea';
 
 export default function EditMemoryPage() {
   const params = useParams();
@@ -483,8 +484,8 @@ export default function EditMemoryPage() {
 
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold">{t('どんな思い出だったか')}</label>
-              <textarea 
-                className="input-field min-h-[160px] resize-none"
+              <AutoResizeTextarea 
+                className="input-field min-h-[160px] max-h-[400px] resize-none"
                 placeholder={t('自由に記述...')}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}

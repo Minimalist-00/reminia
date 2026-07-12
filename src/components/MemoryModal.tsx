@@ -231,14 +231,6 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
 
         <div className="mx-6 pb-4 pt-3 flex justify-between items-center border-t border-foreground/5 flex-shrink-0">
           <div className="flex gap-2">
-            <Button
-              variant="icon"
-              className="text-foreground hover:bg-foreground/10 transition-colors"
-              onClick={() => setShowExportModal(true)}
-              title={t('共有')}
-            >
-              <Icon name="share" />
-            </Button>
             <Link href={`/person/${memory.person_id}/memory/${memory.id}/edit`}>
               <Button
                 variant="icon"
@@ -258,6 +250,14 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
                 <Icon name="delete" />
               </Button>
             )}
+            <Button
+              variant="icon"
+              className="text-foreground hover:bg-foreground/10 transition-colors"
+              onClick={() => setShowExportModal(true)}
+              title={t('共有')}
+            >
+              <Icon name="share" />
+            </Button>
           </div>
           <Button variant="primary" onClick={onClose}>{t('閉じる')}</Button>
         </div>

@@ -580,6 +580,7 @@ function MemoryInputBlock({
         label={t('どんな思い出だったか')} 
         placeholder={t('自由に記述...')} 
         value={memory.description}
+        className="min-h-[160px] max-h-[400px] overflow-y-auto"
         onChange={(e) => onChange({ ...memory, description: e.target.value })}
       />
       
