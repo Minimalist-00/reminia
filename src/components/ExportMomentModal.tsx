@@ -36,7 +36,20 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
   const [isEditingOpacity, setIsEditingOpacity] = useState(false);
   const [caption, setCaption] = useState('');
   const [isExporting, setIsExporting] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
   const exportRef = useRef<HTMLDivElement>(null);
+  const [previewScale, setPreviewScale] = useState(1);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const observer = new ResizeObserver((entries) => {
+      if (entries[0]) {
+        setPreviewScale(entries[0].contentRect.width / 360);
+      }
+    });
+    observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const originalBodyOverflow = document.body.style.overflow;
@@ -59,14 +72,26 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
       // Extend wait time slightly to allow images to fully render on mobile
       await new Promise(resolve => setTimeout(resolve, 300));
 
-      const scale = 3; // High quality for Instagram
+      const BASE_WIDTH = 360;
+      const BASE_HEIGHT = 640;
+      const SCALE = 3; // 360 * 3 = 1080, 640 * 3 = 1920
       const node = exportRef.current;
+
       const dataUrl = await domToPng(node, {
-        scale,
-        width: node.offsetWidth,
-        height: node.offsetHeight,
+        scale: SCALE,
+        width: BASE_WIDTH,
+        height: BASE_HEIGHT,
         style: {
-          overflow: 'hidden'
+          width: `${BASE_WIDTH}px`,
+          height: `${BASE_HEIGHT}px`,
+          maxWidth: `${BASE_WIDTH}px`,
+          maxHeight: `${BASE_HEIGHT}px`,
+          minWidth: `${BASE_WIDTH}px`,
+          minHeight: `${BASE_HEIGHT}px`,
+          overflow: 'hidden',
+          transform: 'none',
+          borderRadius: '0px',
+          boxShadow: 'none'
         },
         backgroundColor: bgOption !== 'blur' ? bgOption : 'transparent',
       });
@@ -119,21 +144,32 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6"
+      className="fixed inset-0 z-[60] flex flex-col overflow-y-auto"
       style={{ backgroundColor: 'var(--background)' }}
       onClick={e => e.stopPropagation()}
     >
-      <div className="w-full max-w-md max-h-[100dvh] flex flex-col items-center justify-center overflow-y-auto overflow-x-hidden">
+      <div className="w-full min-h-full flex flex-col items-center justify-center p-4 sm:p-6 mx-auto max-w-lg">
 
         {/* 16:9 Aspect Ratio Container for Preview */}
         <div 
-          className="relative w-full mx-auto aspect-[9/16] rounded-xl overflow-hidden shadow-2xl flex-shrink-0"
-          style={{ maxWidth: 'min(380px, calc((100dvh - 260px) * 9 / 16))' }}
+          ref={containerRef}
+          className="relative w-full mx-auto flex-shrink-0"
+          style={{ 
+            maxWidth: 'min(360px, calc((100dvh - 220px) * 9 / 16))', 
+            aspectRatio: '9/16' 
+          }}
         >
           <div
             ref={exportRef}
-            className="absolute inset-0 w-full h-full flex flex-col items-center justify-center transition-colors duration-300 overflow-hidden"
-            style={{ backgroundColor: bgOption !== 'blur' ? bgOption : 'transparent' }}
+            className="absolute top-0 left-0 flex flex-col items-center justify-center transition-colors duration-300 overflow-hidden shadow-2xl"
+            style={{ 
+              width: '360px',
+              height: '640px',
+              transform: `scale(${previewScale})`,
+              transformOrigin: 'top left',
+              backgroundColor: bgOption !== 'blur' ? bgOption : 'transparent',
+              borderRadius: `${16 / previewScale}px`
+            }}
           >
             {bgOption === 'blur' && imageUrl && (
               <>
@@ -230,10 +266,7 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
         </div>
 
         {/* Controls */}
-        <div 
-          className="mt-5 w-full flex flex-col items-center gap-4 flex-shrink-0"
-          style={{ width: 'min(380px, calc((100dvh - 260px) * 9 / 16))' }}
-        >
+        <div className="mt-6 w-full max-w-[360px] flex flex-col items-center gap-3 flex-shrink-0 pb-2 sm:pb-4">
           <input
             type="text"
             placeholder={t('キャプションを入力 (任意)')}
