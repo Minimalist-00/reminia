@@ -31,6 +31,9 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
   const [blurValue, setBlurValue] = useState(60);
   const [tempBlurValue, setTempBlurValue] = useState(60);
   const [isEditingBlur, setIsEditingBlur] = useState(false);
+  const [cardOpacity, setCardOpacity] = useState(100);
+  const [tempCardOpacity, setTempCardOpacity] = useState(100);
+  const [isEditingOpacity, setIsEditingOpacity] = useState(false);
   const [caption, setCaption] = useState('');
   const [isExporting, setIsExporting] = useState(false);
   const exportRef = useRef<HTMLDivElement>(null);
@@ -158,9 +161,12 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
             {/* Main Content (90%) */}
             <div className="h-[90%] w-full px-3.5 flex flex-col justify-center relative z-10">
               <Card 
-                className="w-full flex flex-col p-0 !bg-white dark:!bg-[#1e1e1e] !backdrop-blur-none overflow-hidden rounded-2xl" 
+                className="w-full flex flex-col p-0 !backdrop-blur-none overflow-hidden rounded-2xl !bg-[rgba(255,255,255,var(--card-opacity))] dark:!bg-[rgba(30,30,30,var(--card-opacity))]" 
                 noHover={true}
-                style={{ boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)' }}
+                style={{ 
+                  boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+                  '--card-opacity': (isEditingOpacity ? tempCardOpacity : cardOpacity) / 100
+                } as React.CSSProperties}
               >
 
                 {imageUrl ? (
@@ -269,6 +275,37 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
                   <Icon name="check" size={20} />
                 </button>
               </div>
+            ) : isEditingOpacity ? (
+              <div className="flex items-center gap-4 w-full px-2">
+                <button 
+                  onClick={() => setIsEditingOpacity(false)}
+                  className="w-8 h-8 flex items-center justify-center text-foreground/70 hover:text-foreground hover:bg-foreground/10 rounded-full transition-colors flex-shrink-0 cursor-pointer"
+                  aria-label="Cancel opacity edit"
+                >
+                  <Icon name="close" size={20} />
+                </button>
+                <div className="flex-1 flex items-center">
+                  <input
+                    type="range"
+                    min="40"
+                    max="100"
+                    value={tempCardOpacity}
+                    onChange={(e) => setTempCardOpacity(Number(e.target.value))}
+                    className="w-full cursor-pointer accent-[var(--foreground)] m-0 align-middle"
+                    aria-label="Adjust card opacity"
+                  />
+                </div>
+                <button 
+                  onClick={() => {
+                    setCardOpacity(tempCardOpacity);
+                    setIsEditingOpacity(false);
+                  }}
+                  className="w-8 h-8 flex items-center justify-center text-primary hover:opacity-80 hover:bg-primary/10 rounded-full transition-colors flex-shrink-0 cursor-pointer"
+                  aria-label="Save opacity edit"
+                >
+                  <Icon name="check" size={20} />
+                </button>
+              </div>
             ) : (
               <div className="flex items-center justify-between w-full px-1">
                 {BG_OPTIONS.map(option => {
@@ -314,6 +351,17 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
                     />
                   );
                 })}
+                <div className="w-[1px] h-6 bg-[rgba(0,0,0,0.1)] dark:bg-[rgba(255,255,255,0.1)] mx-1" />
+                <button
+                  className="w-8 h-8 rounded-full border-2 border-transparent hover:scale-105 transition-transform flex-shrink-0 flex items-center justify-center cursor-pointer text-foreground/70 hover:bg-foreground/10"
+                  onClick={() => {
+                    setTempCardOpacity(cardOpacity);
+                    setIsEditingOpacity(true);
+                  }}
+                  aria-label="Adjust card opacity"
+                >
+                  <Icon name="opacity" size={20} />
+                </button>
               </div>
             )}
           </div>
