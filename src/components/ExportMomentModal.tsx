@@ -158,7 +158,7 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
             {/* Main Content (90%) */}
             <div className="h-[90%] w-full px-3.5 flex flex-col justify-center relative z-10">
               <Card 
-                className="w-full flex flex-col p-0 bg-white dark:bg-[#1e1e1e] overflow-hidden rounded-2xl" 
+                className="w-full flex flex-col p-0 !bg-white dark:!bg-[#1e1e1e] !backdrop-blur-none overflow-hidden rounded-2xl" 
                 noHover={true}
                 style={{ boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)' }}
               >
