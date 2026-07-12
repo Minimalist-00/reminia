@@ -25,11 +25,12 @@ const BG_OPTIONS = [
   '#212121', // Dark
 ];
 
-// Canvas fallback removed in favor of CSS blur, which is hardware accelerated and supported by modern-screenshot.
-
 export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, onClose, currentImageIndex }) => {
   const { t } = useLanguage();
   const [bgOption, setBgOption] = useState(BG_OPTIONS[0]);
+  const [blurValue, setBlurValue] = useState(60);
+  const [tempBlurValue, setTempBlurValue] = useState(60);
+  const [isEditingBlur, setIsEditingBlur] = useState(false);
   const [caption, setCaption] = useState('');
   const [isExporting, setIsExporting] = useState(false);
   const exportRef = useRef<HTMLDivElement>(null);
@@ -56,8 +57,14 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
       await new Promise(resolve => setTimeout(resolve, 300));
 
       const scale = 3; // High quality for Instagram
-      const dataUrl = await domToPng(exportRef.current, {
+      const node = exportRef.current;
+      const dataUrl = await domToPng(node, {
         scale,
+        width: node.offsetWidth,
+        height: node.offsetHeight,
+        style: {
+          overflow: 'hidden'
+        },
         backgroundColor: bgOption !== 'blur' ? bgOption : 'transparent',
       });
 
@@ -111,12 +118,9 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6"
       style={{ backgroundColor: 'var(--background)' }}
-      onClick={(e) => {
-        e.stopPropagation();
-        onClose();
-      }}
+      onClick={e => e.stopPropagation()}
     >
-      <div className="w-full max-w-md max-h-[100dvh] flex flex-col items-center justify-center overflow-y-auto overflow-x-hidden" onClick={e => e.stopPropagation()}>
+      <div className="w-full max-w-md max-h-[100dvh] flex flex-col items-center justify-center overflow-y-auto overflow-x-hidden">
 
         {/* 16:9 Aspect Ratio Container for Preview */}
         <div 
@@ -125,19 +129,26 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
         >
           <div
             ref={exportRef}
-            className="absolute inset-0 w-full h-full flex flex-col items-center justify-center transition-colors duration-300"
+            className="absolute inset-0 w-full h-full flex flex-col items-center justify-center transition-colors duration-300 overflow-hidden"
             style={{ backgroundColor: bgOption !== 'blur' ? bgOption : 'transparent' }}
           >
             {bgOption === 'blur' && imageUrl && (
               <>
-                <img
-                  src={imageUrl}
-                  alt=""
-                  className="absolute inset-0 w-full h-full object-cover scale-110 blur-[60px]"
-                  crossOrigin="anonymous"
-                />
-                {/* ほんの少し暗く/明るくして白カードを引き立たせる */}
-                <div className="absolute inset-0 w-full h-full bg-[rgba(255,255,255,0.1)] dark:bg-[rgba(0,0,0,0.2)]"></div>
+                <div 
+                  className="absolute inset-0 w-full h-full"
+                  style={{ 
+                    filter: (isEditingBlur ? tempBlurValue : blurValue) > 0 ? `blur(${isEditingBlur ? tempBlurValue : blurValue}px)` : 'none',
+                    transform: 'scale(1.1) translateZ(0)',
+                    willChange: 'filter, transform'
+                  }}
+                >
+                  <img
+                    src={imageUrl}
+                    alt=""
+                    className="w-full h-full object-cover"
+                    crossOrigin="anonymous"
+                  />
+                </div>
               </>
             )}
 
@@ -213,57 +224,107 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
         </div>
 
         {/* Controls */}
-        <div className="mt-5 w-full max-w-[340px] flex flex-col items-center gap-4 flex-shrink-0">
+        <div 
+          className="mt-5 w-full flex flex-col items-center gap-4 flex-shrink-0"
+          style={{ width: 'min(380px, calc((100dvh - 260px) * 9 / 16))' }}
+        >
           <input
             type="text"
             placeholder={t('キャプションを入力 (任意)')}
-            className="w-full px-4 py-2 rounded-xl bg-foreground/5 border border-foreground/10 focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm text-center"
+            className="w-full px-4 py-3 rounded-xl bg-white/60 dark:bg-black/40 backdrop-blur-md border border-[rgba(0,0,0,0.05)] dark:border-white/10 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm text-center transition-all"
             value={caption}
             onChange={e => setCaption(e.target.value)}
             maxLength={60}
           />
 
-          <div className="flex gap-3 bg-foreground/5 p-2 rounded-full backdrop-blur-md border border-foreground/10">
-            {BG_OPTIONS.map(option => {
-              const isSelected = bgOption === option;
-              if (option === 'blur') {
-                return (
-                  <button
-                    key={option}
-                    className={`w-8 h-8 rounded-full border-2 transition-transform overflow-hidden relative ${isSelected ? 'border-foreground/50 scale-110' : 'border-transparent hover:scale-105'}`}
-                    onClick={() => setBgOption(option)}
-                    aria-label="Set blurred image background"
-                  >
-                    {imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={imageUrl} alt="" className="w-full h-full object-cover blur-[2px] opacity-100 rounded-full" />
-                    ) : (
-                      <div className="w-full h-full bg-gray-400 flex items-center justify-center">
-                        <Icon name="blur_on" size={16} className="text-white" />
-                      </div>
-                    )}
-                  </button>
-                );
-              }
-              return (
-                <button
-                  key={option}
-                  className={`w-8 h-8 rounded-full border-2 transition-transform ${isSelected ? 'border-foreground/50 scale-110' : 'border-transparent hover:scale-105'}`}
-                  style={{ backgroundColor: option }}
-                  onClick={() => setBgOption(option)}
-                  aria-label={`Set background color to ${option}`}
-                />
-              );
-            })}
+          <div className="flex bg-white/60 dark:bg-black/40 p-2 rounded-full backdrop-blur-md border border-[rgba(0,0,0,0.05)] dark:border-white/10 shadow-sm w-full h-[56px] items-center justify-center transition-all">
+            {isEditingBlur ? (
+              <div className="flex items-center gap-4 w-full px-2">
+                <button 
+                  onClick={() => setIsEditingBlur(false)}
+                  className="w-8 h-8 flex items-center justify-center text-foreground/70 hover:text-foreground hover:bg-foreground/10 rounded-full transition-colors flex-shrink-0 cursor-pointer"
+                  aria-label="Cancel blur edit"
+                >
+                  <Icon name="close" size={20} />
+                </button>
+                <div className="flex-1 flex items-center">
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={tempBlurValue}
+                    onChange={(e) => setTempBlurValue(Number(e.target.value))}
+                    className="w-full cursor-pointer accent-[var(--foreground)] m-0 align-middle"
+                    aria-label="Adjust blur intensity"
+                  />
+                </div>
+                <button 
+                  onClick={() => {
+                    setBlurValue(tempBlurValue);
+                    setIsEditingBlur(false);
+                  }}
+                  className="w-8 h-8 flex items-center justify-center text-primary hover:opacity-80 hover:bg-primary/10 rounded-full transition-colors flex-shrink-0 cursor-pointer"
+                  aria-label="Save blur edit"
+                >
+                  <Icon name="check" size={20} />
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between w-full px-1">
+                {BG_OPTIONS.map(option => {
+                  const isSelected = bgOption === option;
+                  if (option === 'blur') {
+                    return (
+                      <button
+                        key={option}
+                        className={`w-8 h-8 rounded-full border-2 transition-transform overflow-hidden relative flex-shrink-0 cursor-pointer ${isSelected ? 'border-foreground/50 scale-110' : 'border-transparent hover:scale-105'}`}
+                        onClick={() => {
+                          if (isSelected) {
+                            setTempBlurValue(blurValue);
+                            setIsEditingBlur(true);
+                          } else {
+                            setBgOption(option);
+                          }
+                        }}
+                        aria-label="Set blurred image background"
+                      >
+                        {imageUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={imageUrl} alt="" className="w-full h-full object-cover blur-[2px] opacity-100 rounded-full" />
+                        ) : (
+                          <div className="w-full h-full bg-gray-400 flex items-center justify-center">
+                            <Icon name="blur_on" size={16} className="text-white" />
+                          </div>
+                        )}
+                        {isSelected && (
+                          <div className="absolute inset-0 bg-black/30 flex items-center justify-center rounded-full pointer-events-none">
+                            <Icon name="tune" size={16} className="text-white drop-shadow-md" />
+                          </div>
+                        )}
+                      </button>
+                    );
+                  }
+                  return (
+                    <button
+                      key={option}
+                      className={`w-8 h-8 rounded-full border-2 transition-transform flex-shrink-0 cursor-pointer ${isSelected ? 'border-foreground/50 scale-110' : 'border-transparent hover:scale-105'}`}
+                      style={{ backgroundColor: option }}
+                      onClick={() => setBgOption(option)}
+                      aria-label={`Set background color to ${option}`}
+                    />
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div className="flex gap-3 w-full">
-            <button className="flex-1 py-3 px-4 rounded-full font-bold bg-foreground/10 hover:bg-foreground/20 transition-colors" onClick={onClose} disabled={isExporting}>
+            <button className="flex-1 py-3 px-4 rounded-full font-bold bg-white/50 dark:bg-white/5 border border-[rgba(0,0,0,0.1)] dark:border-white/10 shadow-sm hover:bg-foreground/10 transition-colors whitespace-nowrap cursor-pointer" onClick={onClose} disabled={isExporting}>
               {t('キャンセル')}
             </button>
-            <Button variant="primary" className="flex-1 flex gap-2 items-center justify-center py-3" onClick={handleExport} disabled={isExporting}>
+            <Button variant="primary" className="flex-1 flex gap-2 items-center justify-center py-3 whitespace-nowrap" onClick={handleExport} disabled={isExporting}>
               <Icon name="download" size={20} />
-              {isExporting ? t('保存中...') : t('画像を保存')}
+              <span>{isExporting ? t('保存中...') : t('画像を保存')}</span>
             </Button>
           </div>
         </div>
