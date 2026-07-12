@@ -58,7 +58,7 @@ export function BetaWelcomeModal() {
         </div>
 
         {/* Content */}
-        <div className="flex-1 p-4 flex flex-col gap-3 text-sm leading-relaxed text-foreground/80 overflow-y-auto max-h-[60vh]">
+        <div className="flex-1 p-4 flex flex-col gap-3 text-sm leading-relaxed text-foreground/80 overflow-y-auto max-h-[60dvh]">
           <p className="font-bold text-base">
             {t('Timeless Encounters へようこそ！🙌')}
           </p>

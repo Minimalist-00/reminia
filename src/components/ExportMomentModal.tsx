@@ -56,19 +56,21 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
       const scale = 3; // High quality for Instagram
       const dataUrl = await htmlToImage.toPng(exportRef.current, {
         pixelRatio: scale,
-        skipFonts: false,
+        skipFonts: true,
       });
 
       const blob = await (await fetch(dataUrl)).blob();
       const file = new File([blob], `moment_${memory.id}.png`, { type: 'image/png' });
 
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      const isMobile = /Mobi|Android|iPhone|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+      if (isMobile && navigator.canShare && navigator.canShare({ files: [file] })) {
         try {
           await navigator.share({
             files: [file],
             title: memory.title || t('思い出'),
           });
-          toast.success(t('共有メニューを開きました'));
+          // Do not show toast when share menu opens
         } catch (shareError) {
           // AbortError is thrown when user cancels the share sheet
           if ((shareError as Error).name !== 'AbortError') {
@@ -77,7 +79,7 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
           }
         }
       } else {
-        // Fallback for browsers that don't support file sharing
+        // Fallback for desktop browsers to download directly
         const link = document.createElement('a');
         link.download = `moment_${memory.id}.png`;
         link.href = dataUrl;
@@ -158,23 +160,23 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
                   </div>
                 )}
 
-                <div className={`px-4 pt-5 flex flex-col items-center text-center gap-2.5 ${caption ? 'pb-7' : 'pb-5'}`}>
-                  <h3 className="text-lg font-bold leading-snug mb-0.5">{memory.title || t('タイトルなし')}</h3>
+                <div className={`px-4 pt-5 text-center ${caption ? 'pb-7' : 'pb-5'}`}>
+                  <h3 className="text-base font-bold leading-snug mb-2.5">{memory.title || t('タイトルなし')}</h3>
                   
                   {memory.happened_at && (
-                    <div className="text-xs opacity-90 text-center">
-                      <svg className="inline-block mr-1" style={{ verticalAlign: '-0.125em' }} xmlns="http://www.w3.org/2000/svg" height="14px" viewBox="0 -960 960 960" width="14px" fill="currentColor"><path d="M200-80q-33 0-56.5-23.5T120-160v-560q0-33 23.5-56.5T200-800h40v-80h80v80h320v-80h80v80h40q33 0 56.5 23.5T760-720v560q0 33-23.5 56.5T680-80H200Zm0-80h480v-400H200v400Zm0-480h480v-80H200v80Zm0 0v-80 80Zm240 240q-17 0-28.5-11.5T400-440q0-17 11.5-28.5T440-480q17 0 28.5 11.5T480-440q0 17-11.5 28.5T440-400Zm-160 0q-17 0-28.5-11.5T240-440q0-17 11.5-28.5T280-480q17 0 28.5 11.5T320-440q0 17-11.5 28.5T280-400Zm320 0q-17 0-28.5-11.5T560-440q0-17 11.5-28.5T600-480q17 0 28.5 11.5T640-440q0 17-11.5 28.5T600-400ZM440-240q-17 0-28.5-11.5T400-280q0-17 11.5-28.5T440-320q17 0 28.5 11.5T480-280q0 17-11.5 28.5T440-240Zm-160 0q-17 0-28.5-11.5T240-280q0-17 11.5-28.5T280-320q17 0 28.5 11.5T320-280q0 17-11.5 28.5T280-240Zm320 0q-17 0-28.5-11.5T560-280q0-17 11.5-28.5T600-320q17 0 28.5 11.5T640-280q0 17-11.5 28.5T600-240Z" /></svg>
-                      {memory.happened_at}
+                    <div className="inline-flex items-center justify-center gap-1.5 text-xs opacity-90 mb-2.5 w-full">
+                      <svg xmlns="http://www.w3.org/2000/svg" height="14px" viewBox="0 -960 960 960" width="14px" fill="currentColor"><path d="M200-80q-33 0-56.5-23.5T120-160v-560q0-33 23.5-56.5T200-800h40v-80h80v80h320v-80h80v80h40q33 0 56.5 23.5T760-720v560q0 33-23.5 56.5T680-80H200Zm0-80h480v-400H200v400Zm0-480h480v-80H200v80Zm0 0v-80 80Zm240 240q-17 0-28.5-11.5T400-440q0-17 11.5-28.5T440-480q17 0 28.5 11.5T480-440q0 17-11.5 28.5T440-400Zm-160 0q-17 0-28.5-11.5T240-440q0-17 11.5-28.5T280-480q17 0 28.5 11.5T320-440q0 17-11.5 28.5T280-400Zm320 0q-17 0-28.5-11.5T560-440q0-17 11.5-28.5T600-480q17 0 28.5 11.5T640-440q0 17-11.5 28.5T600-400ZM440-240q-17 0-28.5-11.5T400-280q0-17 11.5-28.5T440-320q17 0 28.5 11.5T480-280q0 17-11.5 28.5T440-240Zm-160 0q-17 0-28.5-11.5T240-280q0-17 11.5-28.5T280-320q17 0 28.5 11.5T320-280q0 17-11.5 28.5T280-240Zm320 0q-17 0-28.5-11.5T560-280q0-17 11.5-28.5T600-320q17 0 28.5 11.5T640-280q0 17-11.5 28.5T600-240Z" /></svg>
+                      <span>{memory.happened_at}</span>
                     </div>
                   )}
                   {memory.location && (
-                    <div className="text-xs opacity-90 leading-relaxed text-center">
+                    <div className="text-xs opacity-90 leading-relaxed text-center mb-2.5">
                       <svg className="inline-block mr-1" style={{ verticalAlign: '-0.125em' }} xmlns="http://www.w3.org/2000/svg" height="14px" viewBox="0 -960 960 960" width="14px" fill="currentColor"><path d="M480-480q33 0 56.5-23.5T560-560q0-33-23.5-56.5T480-640q-33 0-56.5 23.5T400-560q0 33 23.5 56.5T480-480Zm0 294q122-112 181-203.5T720-552q0-109-69.5-178.5T480-800q-101 0-170.5 69.5T240-552q0 71 59 162.5T480-186Zm0 106Q319-217 239.5-334.5T160-552q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 100-79.5 217.5T480-80Zm0-472Z" /></svg>
                       {memory.location}
                     </div>
                   )}
                   {memory.categories && memory.categories.length > 0 && (
-                    <div className="flex flex-wrap justify-center gap-1.5">
+                    <div className="flex flex-wrap justify-center gap-1.5 mb-2.5">
                       {memory.categories.map((category, idx) => (
                         <span key={idx} className="tag-badge text-xs px-2 py-0.5 opacity-100 border border-foreground/10 rounded-full">
                           {category}
@@ -183,7 +185,7 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
                     </div>
                   )}
                   {caption && (
-                    <div className="mt-1 text-sm text-foreground/90 break-all font-medium line-clamp-2 px-1">
+                    <div className="text-sm text-foreground/90 break-all font-medium line-clamp-2 px-1">
                       {caption}
                     </div>
                   )}

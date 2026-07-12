@@ -23,6 +23,7 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [loadedImages, setLoadedImages] = useState<Record<string, boolean>>({});
   const [showExportModal, setShowExportModal] = useState(false);
+  const [isObjectFitContain, setIsObjectFitContain] = useState(false);
 
   useEffect(() => {
     // Prevent scrolling on the body and html when modal is open
@@ -54,7 +55,7 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-background/80 backdrop-blur-sm" onClick={onClose}>
-      <Card className="w-full max-w-sm max-h-[90vh] flex flex-col p-0 shadow-xl !bg-white dark:!bg-[#1e1e1e]" noHover={true} onClick={e => e.stopPropagation()}>
+      <Card className="w-full max-w-sm max-h-[90dvh] flex flex-col p-0 shadow-xl !bg-white dark:!bg-[#1e1e1e]" noHover={true} onClick={e => e.stopPropagation()}>
         <div className="overflow-y-auto flex-1 min-h-0">
           <div className="p-3 pb-0">
             {memory.image_urls && memory.image_urls.length > 0 ? (
@@ -69,7 +70,7 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
                     <img
                       src={url}
                       alt={`${memory.title || ''} - ${idx + 1}`}
-                      className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${idx === currentImageIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'
+                      className={`absolute inset-0 m-auto rounded-[16px] transition-all duration-300 ${isObjectFitContain ? 'w-auto h-auto max-w-full max-h-full object-contain' : 'w-full h-full object-cover'} ${idx === currentImageIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'
                         }`}
                       loading="lazy"
                       decoding="async"
@@ -105,6 +106,18 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
                     </div>
                   </>
                 )}
+
+                {/* 拡大/全体表示の切り替えボタン */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsObjectFitContain(!isObjectFitContain);
+                  }}
+                  className="absolute bottom-2 right-2 bg-black/50 hover:bg-black/70 text-white rounded-full w-7 h-7 flex items-center justify-center transition-all shadow-sm z-30"
+                  title={isObjectFitContain ? t('枠に合わせて拡大') : t('全体を表示')}
+                >
+                  <Icon name={isObjectFitContain ? "crop_free" : "aspect_ratio"} size={16} />
+                </button>
               </div>
             ) : (
               <div className="w-full h-64 flex items-center justify-center bg-foreground/5 rounded-[16px]">
