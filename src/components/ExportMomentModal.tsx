@@ -3,7 +3,7 @@ import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Database } from '@/types/database.types';
-import * as htmlToImage from 'html-to-image';
+import html2canvas from 'html2canvas';
 import React, { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -24,6 +24,33 @@ const BG_OPTIONS = [
   '#e1bee7', // Purple
   '#212121', // Dark
 ];
+
+const BlurredBackgroundCanvas = ({ imageUrl, className }: { imageUrl: string; className?: string }) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    if (!canvasRef.current || !imageUrl) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      canvas.width = 1080;
+      canvas.height = 1920;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.filter = 'blur(60px)'; 
+      const scale = Math.max(canvas.width / img.width, canvas.height / img.height);
+      const x = (canvas.width / 2) - (img.width / 2) * scale;
+      const y = (canvas.height / 2) - (img.height / 2) * scale;
+      ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
+    };
+    img.src = imageUrl;
+  }, [imageUrl]);
+
+  return <canvas ref={canvasRef} className={className} />;
+};
 
 export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, onClose, currentImageIndex }) => {
   const { t } = useLanguage();
@@ -54,13 +81,21 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
       await new Promise(resolve => setTimeout(resolve, 300));
 
       const scale = 3; // High quality for Instagram
-      const dataUrl = await htmlToImage.toPng(exportRef.current, {
-        pixelRatio: scale,
-        skipFonts: true,
+      const canvas = await html2canvas(exportRef.current, {
+        scale: scale,
+        useCORS: true,
+        backgroundColor: null,
       });
 
+      const dataUrl = canvas.toDataURL('image/png');
       const blob = await (await fetch(dataUrl)).blob();
-      const file = new File([blob], `moment_${memory.id}.png`, { type: 'image/png' });
+      
+      const safeTitle = (memory.title || t('思い出'))
+        .replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{1F700}-\u{1F77F}\u{1F780}-\u{1F7FF}\u{1F800}-\u{1F8FF}\u{1F900}-\u{1F9FF}\u{1FA00}-\u{1FA6F}\u{1FA70}-\u{1FAFF}\u{1F004}-\u{1F0CF}\u{2700}-\u{27BF}\u{2600}-\u{26FF}]/gu, '')
+        .replace(/[\\/:*?"<>|]/g, '')
+        .trim();
+      const fileName = `${safeTitle || 'moment'}.png`;
+      const file = new File([blob], fileName, { type: 'image/png' });
 
       const isMobile = /Mobi|Android|iPhone|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
@@ -81,7 +116,7 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
       } else {
         // Fallback for desktop browsers to download directly
         const link = document.createElement('a');
-        link.download = `moment_${memory.id}.png`;
+        link.download = fileName;
         link.href = dataUrl;
         link.click();
         toast.success(t('画像を保存しました'));
@@ -122,14 +157,12 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
           >
             {bgOption === 'blur' && imageUrl && (
               <>
-                <img
-                  src={imageUrl}
-                  alt=""
-                  className="absolute inset-0 w-full h-full object-cover scale-110 blur-lg"
-                  crossOrigin="anonymous"
+                <BlurredBackgroundCanvas
+                  imageUrl={imageUrl}
+                  className="absolute inset-0 w-full h-full object-cover scale-110"
                 />
                 {/* ほんの少し暗く/明るくして白カードを引き立たせる */}
-                <div className="absolute inset-0 w-full h-full bg-white/10 dark:bg-black/20"></div>
+                <div className="absolute inset-0 w-full h-full bg-[rgba(255,255,255,0.1)] dark:bg-[rgba(0,0,0,0.2)]"></div>
               </>
             )}
 
@@ -138,11 +171,15 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
 
             {/* Main Content (90%) */}
             <div className="h-[90%] w-full px-3.5 flex flex-col justify-center relative z-10">
-              <Card className="w-full flex flex-col p-0 shadow-xl bg-white dark:bg-[#1e1e1e] overflow-hidden rounded-2xl" noHover={true}>
+              <Card 
+                className="w-full flex flex-col p-0 bg-white dark:bg-[#1e1e1e] overflow-hidden rounded-2xl" 
+                noHover={true}
+                style={{ boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)' }}
+              >
 
                 {imageUrl ? (
                   <div className="p-2.5 pb-0">
-                    <div className="relative w-full aspect-square bg-foreground/5 rounded-2xl overflow-hidden">
+                    <div className="relative w-full aspect-square bg-[rgba(74,107,101,0.05)] dark:bg-[rgba(229,231,235,0.05)] rounded-2xl overflow-hidden">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={imageUrl}
@@ -154,7 +191,7 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
                   </div>
                 ) : (
                   <div className="p-2.5 pb-0">
-                    <div className="relative w-full aspect-square flex items-center justify-center bg-foreground/5 rounded-2xl">
+                    <div className="relative w-full aspect-square flex items-center justify-center bg-[rgba(74,107,101,0.05)] dark:bg-[rgba(229,231,235,0.05)] rounded-2xl">
                       <Icon name="photo" size={48} className="opacity-20" />
                     </div>
                   </div>
@@ -178,14 +215,14 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
                   {memory.categories && memory.categories.length > 0 && (
                     <div className="flex flex-wrap justify-center gap-1.5 mb-2.5">
                       {memory.categories.map((category, idx) => (
-                        <span key={idx} className="tag-badge text-xs px-2 py-0.5 opacity-100 border border-foreground/10 rounded-full">
+                        <span key={idx} className="tag-badge text-xs px-2 py-0.5 opacity-100 border border-[rgba(74,107,101,0.1)] dark:border-[rgba(229,231,235,0.1)] rounded-full">
                           {category}
                         </span>
                       ))}
                     </div>
                   )}
                   {caption && (
-                    <div className="text-sm text-foreground/90 break-all font-medium line-clamp-2 px-1">
+                    <div className="text-sm text-[rgba(74,107,101,0.9)] dark:text-[rgba(229,231,235,0.9)] break-all font-medium line-clamp-2 px-1">
                       {caption}
                     </div>
                   )}
