@@ -144,18 +144,18 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex flex-col overflow-y-auto"
+      className="fixed inset-0 z-[60] flex flex-col overflow-hidden overscroll-none"
       style={{ backgroundColor: 'var(--background)' }}
       onClick={e => e.stopPropagation()}
     >
-      <div className="w-full min-h-full flex flex-col items-center justify-center p-4 sm:p-6 mx-auto max-w-lg">
+      <div className="w-full h-full flex flex-col items-center justify-center p-4 sm:p-6 mx-auto max-w-lg">
 
         {/* 16:9 Aspect Ratio Container for Preview */}
         <div 
           ref={containerRef}
           className="relative w-full mx-auto flex-shrink-0"
           style={{ 
-            maxWidth: 'min(360px, calc((100dvh - 220px) * 9 / 16))', 
+            maxWidth: 'min(448px, calc((100dvh - 260px) * 9 / 16))', 
             aspectRatio: '9/16' 
           }}
         >
@@ -168,7 +168,8 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
               transform: `scale(${previewScale})`,
               transformOrigin: 'top left',
               backgroundColor: bgOption !== 'blur' ? bgOption : 'transparent',
-              borderRadius: `${16 / previewScale}px`
+              borderRadius: `${16 / previewScale}px`,
+              textRendering: 'geometricPrecision'
             }}
           >
             {bgOption === 'blur' && imageUrl && (
@@ -244,11 +245,21 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
                   )}
                   {memory.categories && memory.categories.length > 0 && (
                     <div className="flex flex-wrap justify-center gap-1.5">
-                      {memory.categories.map((category, idx) => (
-                        <span key={idx} className="tag-badge whitespace-nowrap text-xs px-2 py-0.5 opacity-100 border border-[rgba(74,107,101,0.1)] dark:border-[rgba(229,231,235,0.1)] rounded-full">
-                          {category}
-                        </span>
-                      ))}
+                      {memory.categories.map((category, idx) => {
+                        const emojiRegex = /([\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F1E6}-\u{1F1FF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{1F700}-\u{1F77F}\u{1F780}-\u{1F7FF}\u{1F800}-\u{1F8FF}\u{1F900}-\u{1F9FF}\u{1FA00}-\u{1FA6F}\u{1FA70}-\u{1FAFF}\u{1F004}-\u{1F0CF}]+)/gu;
+                        const parts = category.split(emojiRegex);
+                        return (
+                          <span key={idx} className="tag-badge whitespace-nowrap text-xs px-2 py-0.5 opacity-100 border border-[rgba(74,107,101,0.1)] dark:border-[rgba(229,231,235,0.1)] rounded-full">
+                            {parts.map((part, i) => 
+                              part.match(emojiRegex) ? (
+                                <span key={i} className="inline-block mx-[0.1em]">{part}</span>
+                              ) : (
+                                part
+                              )
+                            )}
+                          </span>
+                        );
+                      })}
                     </div>
                   )}
                   {caption && (
@@ -266,7 +277,7 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
         </div>
 
         {/* Controls */}
-        <div className="mt-6 w-full max-w-[360px] flex flex-col items-center gap-3 flex-shrink-0 pb-2 sm:pb-4">
+        <div className="mt-6 w-full max-w-[448px] flex flex-col items-center gap-3 flex-shrink-0 pb-2 sm:pb-4">
           <input
             type="text"
             placeholder={t('キャプションを入力 (任意)')}
