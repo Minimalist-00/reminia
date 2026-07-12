@@ -25,32 +25,7 @@ const BG_OPTIONS = [
   '#212121', // Dark
 ];
 
-const BlurredBackgroundCanvas = ({ imageUrl, className }: { imageUrl: string; className?: string }) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    if (!canvasRef.current || !imageUrl) return;
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      canvas.width = 1080;
-      canvas.height = 1920;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.filter = 'blur(60px)'; 
-      const scale = Math.max(canvas.width / img.width, canvas.height / img.height);
-      const x = (canvas.width / 2) - (img.width / 2) * scale;
-      const y = (canvas.height / 2) - (img.height / 2) * scale;
-      ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
-    };
-    img.src = imageUrl;
-  }, [imageUrl]);
-
-  return <canvas ref={canvasRef} className={className} />;
-};
+// Canvas fallback removed in favor of CSS blur, which is hardware accelerated and supported by modern-screenshot.
 
 export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, onClose, currentImageIndex }) => {
   const { t } = useLanguage();
@@ -155,9 +130,11 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
           >
             {bgOption === 'blur' && imageUrl && (
               <>
-                <BlurredBackgroundCanvas
-                  imageUrl={imageUrl}
-                  className="absolute inset-0 w-full h-full object-cover scale-110"
+                <img
+                  src={imageUrl}
+                  alt=""
+                  className="absolute inset-0 w-full h-full object-cover scale-110 blur-[60px]"
+                  crossOrigin="anonymous"
                 />
                 {/* ほんの少し暗く/明るくして白カードを引き立たせる */}
                 <div className="absolute inset-0 w-full h-full bg-[rgba(255,255,255,0.1)] dark:bg-[rgba(0,0,0,0.2)]"></div>
@@ -259,7 +236,7 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
                   >
                     {imageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={imageUrl} alt="" className="w-full h-full object-cover blur-[1px] opacity-100" />
+                      <img src={imageUrl} alt="" className="w-full h-full object-cover blur-[2px] opacity-100 rounded-full" />
                     ) : (
                       <div className="w-full h-full bg-gray-400 flex items-center justify-center">
                         <Icon name="blur_on" size={16} className="text-white" />
