@@ -20,6 +20,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { PageContainer } from '@/components/PageContainer';
 import { MemoryModal } from '@/components/MemoryModal';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
+import { LinkifiedText } from '@/components/LinkifiedText';
 
 type Person = Database['public']['Tables']['people']['Row'];
 type Memory = Database['public']['Tables']['memories']['Row'];
@@ -566,7 +567,9 @@ function PersonDetailContent() {
             }}
           >
             {person.memo ? (
-              <p className="opacity-90 text-center whitespace-pre-wrap leading-snug break-words w-full">{person.memo}</p>
+              <p className="opacity-90 text-center whitespace-pre-wrap leading-snug break-words w-full">
+                <LinkifiedText>{person.memo}</LinkifiedText>
+              </p>
             ) : (
               <p className="opacity-50 italic text-center w-full">{t('メモを追加...')}</p>
             )}

@@ -2,6 +2,7 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { LinkifiedText } from '@/components/LinkifiedText';
 import { Database } from '@/types/database.types';
 import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
@@ -151,7 +152,11 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
                 ))}
               </div>
             )}
-            {memory.description && <p className="text-sm whitespace-pre-wrap break-words">{memory.description}</p>}
+            {memory.description && (
+              <p className="text-sm whitespace-pre-wrap break-words">
+                <LinkifiedText>{memory.description}</LinkifiedText>
+              </p>
+            )}
 
             {currentPersonId ? (
               memory.shared_with_ids && memory.shared_with_ids.filter(pid => pid !== currentPersonId).length > 0 && (

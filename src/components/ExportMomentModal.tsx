@@ -11,21 +11,47 @@ import { SliderEditor } from './SliderEditor';
 function useImagePanZoom(previewScale: number, isEnabled: boolean, minZoom: number = 1, fitMode: 'cover' | 'contain' = 'cover') {
   const imgRef = useRef<HTMLImageElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  
   const [imagePos, setImagePos] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(minZoom);
   const [baseSize, setBaseSize] = useState<{w: number, h: number} | null>(null);
-  
   const [bounds, setBounds] = useState({ x: 0, y: 0 });
-  const [dragStart, setDragStart] = useState<{ x: number, y: number } | null>(null);
-  const [startPos, setStartPos] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
 
-  const calculateBounds = useCallback((z: number, size: {w: number, h: number} | null, clientW: number, clientH: number) => {
-    if (!size) return { x: 0, y: 0 };
+  // Synchronous state tracking for gestures
+  const posRef = useRef({ x: 0, y: 0 });
+  const zoomRef = useRef(minZoom);
+  const boundsRef = useRef({ x: 0, y: 0 });
+  const baseSizeRef = useRef<{w: number, h: number} | null>(null);
+
+  const updatePos = (newPos: { x: number, y: number }) => {
+    posRef.current = newPos;
+    setImagePos(newPos);
+  };
+  const updateZoom = (newZoom: number) => {
+    zoomRef.current = newZoom;
+    setZoom(newZoom);
+  };
+  const updateBounds = (newBounds: { x: number, y: number }) => {
+    boundsRef.current = newBounds;
+    setBounds(newBounds);
+  };
+
+  const activePointers = useRef<Map<number, { x: number, y: number }>>(new Map());
+  const initialPinchDist = useRef<number | null>(null);
+  const initialPinchZoom = useRef<number | null>(null);
+  const gestureStartPos = useRef({ x: 0, y: 0 });
+  const gestureStartMidpoint = useRef<{ x: number, y: number } | null>(null);
+
+  const getBounds = (z: number) => {
+    const size = baseSizeRef.current;
+    const clientW = wrapperRef.current?.clientWidth || 0;
+    const clientH = wrapperRef.current?.clientHeight || 0;
+    if (!size || !clientW || !clientH) return { x: 0, y: 0 };
     const bx = (size.w * z - clientW) / 2;
     const by = (size.h * z - clientH) / 2;
     return { x: Math.max(0, bx), y: Math.max(0, by) };
-  }, []);
+  };
 
   const handleImageLoad = () => {
     if (!imgRef.current || !wrapperRef.current) return;
@@ -60,52 +86,116 @@ function useImagePanZoom(previewScale: number, isEnabled: boolean, minZoom: numb
     }
     
     const newSize = { w: R_w, h: R_h };
+    baseSizeRef.current = newSize;
     setBaseSize(newSize);
-    setBounds(calculateBounds(zoom, newSize, clientWidth, clientHeight));
+    
+    const newBounds = getBounds(zoomRef.current);
+    updateBounds(newBounds);
+    
+    updatePos({
+      x: Math.max(-newBounds.x, Math.min(newBounds.x, posRef.current.x)),
+      y: Math.max(-newBounds.y, Math.min(newBounds.y, posRef.current.y))
+    });
   };
-
-  useEffect(() => {
-    if (!wrapperRef.current) return;
-    const { clientWidth, clientHeight } = wrapperRef.current;
-    const newBounds = calculateBounds(zoom, baseSize, clientWidth, clientHeight);
-    setBounds(newBounds);
-    setImagePos(prev => ({
-      x: Math.max(-newBounds.x, Math.min(newBounds.x, prev.x)),
-      y: Math.max(-newBounds.y, Math.min(newBounds.y, prev.y))
-    }));
-  }, [zoom, baseSize, calculateBounds]);
 
   const handlePointerDown = (e: React.PointerEvent) => {
     if (!isEnabled) return;
-    if (bounds.x === 0 && bounds.y === 0 && zoom === minZoom) return;
-    setDragStart({ x: e.clientX, y: e.clientY });
-    setStartPos(imagePos);
-    setIsDragging(true);
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    setIsDragging(true);
+    
+    if (activePointers.current.size === 1) {
+      gestureStartPos.current = posRef.current;
+      gestureStartMidpoint.current = { x: e.clientX, y: e.clientY };
+    } else if (activePointers.current.size === 2) {
+      const pts = Array.from(activePointers.current.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      initialPinchDist.current = dist;
+      initialPinchZoom.current = zoomRef.current;
+      
+      gestureStartMidpoint.current = {
+        x: (pts[0].x + pts[1].x) / 2,
+        y: (pts[0].y + pts[1].y) / 2
+      };
+      gestureStartPos.current = posRef.current;
+    }
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!isEnabled || !dragStart || !isDragging) return;
-    const dx = e.clientX - dragStart.x;
-    const dy = e.clientY - dragStart.y;
+    if (!isEnabled || !isDragging) return;
+    if (!activePointers.current.has(e.pointerId)) return;
     
-    const scaledDx = dx / previewScale;
-    const scaledDy = dy / previewScale;
-
-    let newX = startPos.x + scaledDx;
-    let newY = startPos.y + scaledDy;
+    activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     
-    newX = Math.max(-bounds.x, Math.min(bounds.x, newX));
-    newY = Math.max(-bounds.y, Math.min(bounds.y, newY));
-    
-    setImagePos({ x: newX, y: newY });
+    if (activePointers.current.size === 1) {
+      const pt = activePointers.current.get(e.pointerId)!;
+      if (!gestureStartMidpoint.current) return;
+      
+      const dx = pt.x - gestureStartMidpoint.current.x;
+      const dy = pt.y - gestureStartMidpoint.current.y;
+      
+      const scaledDx = dx / previewScale;
+      const scaledDy = dy / previewScale;
+      
+      const b = boundsRef.current;
+      let newX = gestureStartPos.current.x + scaledDx;
+      let newY = gestureStartPos.current.y + scaledDy;
+      
+      newX = Math.max(-b.x, Math.min(b.x, newX));
+      newY = Math.max(-b.y, Math.min(b.y, newY));
+      
+      updatePos({ x: newX, y: newY });
+      
+    } else if (activePointers.current.size === 2) {
+      const pts = Array.from(activePointers.current.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      const midX = (pts[0].x + pts[1].x) / 2;
+      const midY = (pts[0].y + pts[1].y) / 2;
+      
+      if (initialPinchDist.current && initialPinchZoom.current && gestureStartMidpoint.current) {
+        const scaleDelta = dist / initialPinchDist.current;
+        let newZoom = initialPinchZoom.current * scaleDelta;
+        newZoom = Math.max(minZoom, Math.min(minZoom + 4, newZoom));
+        updateZoom(newZoom);
+        
+        const b = getBounds(newZoom);
+        updateBounds(b);
+        
+        const dx = midX - gestureStartMidpoint.current.x;
+        const dy = midY - gestureStartMidpoint.current.y;
+        
+        const scaledDx = dx / previewScale;
+        const scaledDy = dy / previewScale;
+        
+        let newX = gestureStartPos.current.x + scaledDx;
+        let newY = gestureStartPos.current.y + scaledDy;
+        
+        newX = Math.max(-b.x, Math.min(b.x, newX));
+        newY = Math.max(-b.y, Math.min(b.y, newY));
+        
+        updatePos({ x: newX, y: newY });
+      }
+    }
   };
 
   const handlePointerUp = (e: React.PointerEvent) => {
     if (!isEnabled) return;
-    setDragStart(null);
-    setIsDragging(false);
+    
+    activePointers.current.delete(e.pointerId);
     (e.target as HTMLElement).releasePointerCapture(e.pointerId);
+    
+    if (activePointers.current.size === 1) {
+      const remainingPt = Array.from(activePointers.current.values())[0];
+      gestureStartMidpoint.current = { x: remainingPt.x, y: remainingPt.y };
+      gestureStartPos.current = posRef.current;
+      initialPinchDist.current = null;
+      initialPinchZoom.current = null;
+    } else if (activePointers.current.size === 0) {
+      gestureStartMidpoint.current = null;
+      initialPinchDist.current = null;
+      initialPinchZoom.current = null;
+      setIsDragging(false);
+    }
   };
 
   useEffect(() => {
@@ -116,18 +206,33 @@ function useImagePanZoom(previewScale: number, isEnabled: boolean, minZoom: numb
       if (!isEnabled) return;
       e.preventDefault();
       const zoomDelta = (e.deltaY > 0 ? -0.1 : 0.1) * (e.ctrlKey ? 1 : 0.5); 
-      setZoom(prev => Math.max(minZoom, Math.min(minZoom + 4, prev + zoomDelta)));
+      const newZoom = Math.max(minZoom, Math.min(minZoom + 4, zoomRef.current + zoomDelta));
+      updateZoom(newZoom);
+      
+      const newBounds = getBounds(newZoom);
+      updateBounds(newBounds);
+      
+      const currPos = posRef.current;
+      updatePos({
+        x: Math.max(-newBounds.x, Math.min(newBounds.x, currPos.x)),
+        y: Math.max(-newBounds.y, Math.min(newBounds.y, currPos.y))
+      });
     };
 
     el.addEventListener('wheel', handleWheelNative, { passive: false });
     return () => {
       el.removeEventListener('wheel', handleWheelNative);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEnabled, minZoom]);
 
   const reset = useCallback(() => {
-    setImagePos({ x: 0, y: 0 });
-    setZoom(minZoom);
+    updatePos({ x: 0, y: 0 });
+    updateZoom(minZoom);
+    if (baseSizeRef.current) {
+      updateBounds(getBounds(minZoom));
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [minZoom]);
 
   return {
@@ -240,6 +345,8 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
       const SCALE = 3; // 360 * 3 = 1080, 640 * 3 = 1920
       const node = exportRef.current;
 
+      const currentBlur = isEditingBlur ? tempBlurValue : blurValue;
+
       const dataUrl = await domToPng(node, {
         scale: SCALE,
         width: BASE_WIDTH,
@@ -257,6 +364,13 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
           boxShadow: 'none'
         },
         backgroundColor: bgOption !== 'blur' ? bgOption : 'transparent',
+        onCloneNode: (cloned) => {
+          if (cloned instanceof HTMLElement && cloned.dataset.exportId === 'bg-wrapper') {
+            if (currentBlur > 0) {
+              cloned.style.filter = `blur(${currentBlur * SCALE}px)`;
+            }
+          }
+        }
       });
 
       const blob = await (await fetch(dataUrl)).blob();
@@ -348,6 +462,7 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
               <>
                 <div 
                   ref={bgPanZoom.wrapperRef}
+                  data-export-id="bg-wrapper"
                   className="absolute inset-0 w-full h-full flex items-center justify-center overflow-hidden"
                   style={{ 
                     filter: (isEditingBlur ? tempBlurValue : blurValue) > 0 ? `blur(${isEditingBlur ? tempBlurValue : blurValue}px)` : 'none',
