@@ -86,13 +86,14 @@ export default function LoginPage() {
 
         <div className="text-center flex flex-col gap-2">
           <div className="w-16 h-16 mx-auto bg-green-100 dark:bg-green-900/30 text-[var(--primary)] rounded-full flex items-center justify-center mb-2 shadow-sm">
-            <Icon name="lock" size={32} />
+            <Icon name="login" size={32} />
           </div>
           <h1 className="text-2xl font-bold flex items-center justify-center">
             Timeless Encounters
             <BetaBadge className="translate-y-[2px]" />
           </h1>
-          <p className="text-sm text-gray-500">{t('繋がりをもう忘れないために、サインインして記録しよう')}</p>
+          <h2 className="text-xl font-bold mt-2">{t('ログイン')}</h2>
+          <p className="text-sm text-gray-500 mt-1">{t('繋がりをもう忘れないために、サインインして記録しよう')}</p>
         </div>
 
         <form onSubmit={handleLogin} className="flex flex-col gap-4">

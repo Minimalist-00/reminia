@@ -271,7 +271,8 @@ const keys = [
   "既にアカウントをお持ちの方はこちら",
   "既にアカウントをお持ちですか？",
   "認証が完了しました",
-  "ログインしています..."
+  "ログインしています...",
+  "新しくアカウントを作成して、繋がりを記録しよう"
 ];
 
 const translations: Record<string, string> = {
@@ -595,7 +596,8 @@ const translations: Record<string, string> = {
   "既にアカウントをお持ちの方はこちら": "Already have an account? Login here",
   "既にアカウントをお持ちですか？": "Already have an account?",
   "認証が完了しました": "Verification completed",
-  "ログインしています...": "Logging in..."
+  "ログインしています...": "Logging in...",
+  "新しくアカウントを作成して、繋がりを記録しよう": "Create a new account and start recording your connections"
 };
 
 // Check existing en.json

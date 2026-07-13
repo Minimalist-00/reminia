@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
+import { BetaBadge } from '@/components/BetaBadge';
 import { Input } from '@/components/Input';
 import { toast } from 'sonner';
 import { supabase } from '@/utils/supabase/client';
@@ -80,11 +81,15 @@ export default function SignUpPage() {
       <div className="w-full max-w-sm flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4">
 
         <div className="text-center flex flex-col gap-2">
-          <div className="w-16 h-16 mx-auto bg-green-100 dark:bg-green-900/30 text-[var(--primary)] rounded-full flex items-center justify-center mb-2 shadow-sm">
-            <Icon name="lock" size={32} />
+          <div className="w-16 h-16 mx-auto bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center mb-2 shadow-sm">
+            <Icon name="person_add" size={32} />
           </div>
-          <h1 className="text-2xl font-bold">Timeless Encounters</h1>
-          <p className="text-sm text-gray-500">{t('繋がりをもう忘れないために、サインインして記録しよう')}</p>
+          <h1 className="text-2xl font-bold flex items-center justify-center">
+            Timeless Encounters
+            <BetaBadge className="translate-y-[2px]" />
+          </h1>
+          <h2 className="text-xl font-bold mt-2">{t('会員登録')}</h2>
+          <p className="text-sm text-gray-500 mt-1">{t('新しくアカウントを作成して、繋がりを記録しよう')}</p>
         </div>
 
         <form onSubmit={handleSignUp} className="flex flex-col gap-4">
