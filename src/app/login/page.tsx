@@ -2,10 +2,12 @@
 
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
+import { BetaBadge } from '@/components/BetaBadge';
 import { Input } from '@/components/Input';
 import { toast } from 'sonner';
 import { supabase } from '@/utils/supabase/client';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import React, { useState, useEffect } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 
@@ -17,10 +19,18 @@ export default function LoginPage() {
   const { t, language, setLanguage } = useLanguage();
 
   useEffect(() => {
-    // ページロード時にURLのハッシュをチェック（メールリンクからの遷移判定）
     const hash = window.location.hash;
-    if (hash && hash.includes('type=signup')) {
-      toast.success(t('成功'), { description: t('メールアドレス認証に成功しました。自動でログインしています...') });
+    const search = window.location.search;
+    const urlParams = new URLSearchParams(search);
+    const code = urlParams.get('code');
+    const error = urlParams.get('error');
+    const errorDescription = urlParams.get('error_description');
+
+    if (error) {
+      toast.error(t('エラー'), { description: errorDescription || error });
+    } else if (code || (hash && hash.includes('type=signup'))) {
+      toast.success(t('認証が完了しました'), { description: t('ログインしています...') });
+      setLoading(true);
     }
 
     // 認証状態の変化を監視（自動ログインされた場合のハンドリング）
@@ -44,29 +54,6 @@ export default function LoginPage() {
       toast.error(t('エラー'), { description: error.message });
     } else {
       toast.success(t('成功'), { description: t('ログインしました。') });
-      router.push('/');
-      router.refresh();
-    }
-    setLoading(false);
-  };
-
-  const handleSignUp = async () => {
-    if (!email || !password) {
-      toast.error(t('エラー'), { description: t('メールアドレスとパスワードを入力してください') });
-      return;
-    }
-    setLoading(true);
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/login`,
-      },
-    });
-    if (error) {
-      toast.error(t('エラー'), { description: error.message });
-    } else {
-      toast.success(t('成功'), { description: t('確認メールを送信しました（設定によっては自動ログインされます）。') });
       router.push('/');
       router.refresh();
     }
@@ -101,7 +88,10 @@ export default function LoginPage() {
           <div className="w-16 h-16 mx-auto bg-green-100 dark:bg-green-900/30 text-[var(--primary)] rounded-full flex items-center justify-center mb-2 shadow-sm">
             <Icon name="lock" size={32} />
           </div>
-          <h1 className="text-2xl font-bold">Timeless Encounters</h1>
+          <h1 className="text-2xl font-bold flex items-center justify-center">
+            Timeless Encounters
+            <BetaBadge className="translate-y-[2px]" />
+          </h1>
           <p className="text-sm text-gray-500">{t('繋がりをもう忘れないために、サインインして記録しよう')}</p>
         </div>
 
@@ -128,18 +118,16 @@ export default function LoginPage() {
             <p className="text-xs text-gray-500">{t('※パスワードは6文字以上で入力してください')}</p>
           </div>
 
-          <div className="flex flex-col gap-3 mt-4">
+          <div className="flex flex-col gap-4 mt-4">
             <Button type="submit" variant="primary" disabled={loading} className="w-full justify-center py-3">
               {loading ? t('処理中...') : t('ログイン')}
             </Button>
-            <button
-              type="button"
-              onClick={handleSignUp}
-              disabled={loading}
-              className="w-full justify-center py-3 rounded-2xl font-bold transition-all bg-white dark:bg-neutral-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-white/10 hover:-translate-y-0.5 hover:shadow-md disabled:opacity-50 disabled:transform-none"
-            >
-              {t('新規登録')}
-            </button>
+            <div className="text-center mt-2 text-sm text-gray-500 dark:text-gray-400">
+              {t('まだアカウントを作っていない？')}{' '}
+              <Link href="/signup" className="text-[var(--foreground)] font-bold transition-opacity hover:underline hover:opacity-80">
+                {t('会員登録')}
+              </Link>
+            </div>
           </div>
         </form>
 

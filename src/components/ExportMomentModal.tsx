@@ -4,8 +4,150 @@ import { Icon } from '@/components/Icon';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Database } from '@/types/database.types';
 import { domToPng } from 'modern-screenshot';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { toast } from 'sonner';
+import { SliderEditor } from './SliderEditor';
+
+function useImagePanZoom(previewScale: number, isEnabled: boolean, minZoom: number = 1, fitMode: 'cover' | 'contain' = 'cover') {
+  const imgRef = useRef<HTMLImageElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [imagePos, setImagePos] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(minZoom);
+  const [baseSize, setBaseSize] = useState<{w: number, h: number} | null>(null);
+  
+  const [bounds, setBounds] = useState({ x: 0, y: 0 });
+  const [dragStart, setDragStart] = useState<{ x: number, y: number } | null>(null);
+  const [startPos, setStartPos] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+
+  const calculateBounds = useCallback((z: number, size: {w: number, h: number} | null, clientW: number, clientH: number) => {
+    if (!size) return { x: 0, y: 0 };
+    const bx = (size.w * z - clientW) / 2;
+    const by = (size.h * z - clientH) / 2;
+    return { x: Math.max(0, bx), y: Math.max(0, by) };
+  }, []);
+
+  const handleImageLoad = () => {
+    if (!imgRef.current || !wrapperRef.current) return;
+    const { naturalWidth, naturalHeight } = imgRef.current;
+    const { clientWidth, clientHeight } = wrapperRef.current;
+    if (!naturalWidth || !naturalHeight || !clientWidth || !clientHeight) return;
+    
+    const containerAspect = clientWidth / clientHeight;
+    const imgAspect = naturalWidth / naturalHeight;
+    
+    let R_w, R_h;
+    if (fitMode === 'contain') {
+      if (imgAspect > containerAspect) {
+        const scale = clientWidth / naturalWidth;
+        R_w = clientWidth;
+        R_h = naturalHeight * scale;
+      } else {
+        const scale = clientHeight / naturalHeight;
+        R_w = naturalWidth * scale;
+        R_h = clientHeight;
+      }
+    } else {
+      if (imgAspect > containerAspect) {
+        const scale = clientHeight / naturalHeight;
+        R_w = naturalWidth * scale;
+        R_h = clientHeight;
+      } else {
+        const scale = clientWidth / naturalWidth;
+        R_w = clientWidth;
+        R_h = naturalHeight * scale;
+      }
+    }
+    
+    const newSize = { w: R_w, h: R_h };
+    setBaseSize(newSize);
+    setBounds(calculateBounds(zoom, newSize, clientWidth, clientHeight));
+  };
+
+  useEffect(() => {
+    if (!wrapperRef.current) return;
+    const { clientWidth, clientHeight } = wrapperRef.current;
+    const newBounds = calculateBounds(zoom, baseSize, clientWidth, clientHeight);
+    setBounds(newBounds);
+    setImagePos(prev => ({
+      x: Math.max(-newBounds.x, Math.min(newBounds.x, prev.x)),
+      y: Math.max(-newBounds.y, Math.min(newBounds.y, prev.y))
+    }));
+  }, [zoom, baseSize, calculateBounds]);
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (!isEnabled) return;
+    if (bounds.x === 0 && bounds.y === 0 && zoom === minZoom) return;
+    setDragStart({ x: e.clientX, y: e.clientY });
+    setStartPos(imagePos);
+    setIsDragging(true);
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (!isEnabled || !dragStart || !isDragging) return;
+    const dx = e.clientX - dragStart.x;
+    const dy = e.clientY - dragStart.y;
+    
+    const scaledDx = dx / previewScale;
+    const scaledDy = dy / previewScale;
+
+    let newX = startPos.x + scaledDx;
+    let newY = startPos.y + scaledDy;
+    
+    newX = Math.max(-bounds.x, Math.min(bounds.x, newX));
+    newY = Math.max(-bounds.y, Math.min(bounds.y, newY));
+    
+    setImagePos({ x: newX, y: newY });
+  };
+
+  const handlePointerUp = (e: React.PointerEvent) => {
+    if (!isEnabled) return;
+    setDragStart(null);
+    setIsDragging(false);
+    (e.target as HTMLElement).releasePointerCapture(e.pointerId);
+  };
+
+  useEffect(() => {
+    const el = wrapperRef.current;
+    if (!el) return;
+
+    const handleWheelNative = (e: WheelEvent) => {
+      if (!isEnabled) return;
+      e.preventDefault();
+      const zoomDelta = (e.deltaY > 0 ? -0.1 : 0.1) * (e.ctrlKey ? 1 : 0.5); 
+      setZoom(prev => Math.max(minZoom, Math.min(minZoom + 4, prev + zoomDelta)));
+    };
+
+    el.addEventListener('wheel', handleWheelNative, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', handleWheelNative);
+    };
+  }, [isEnabled, minZoom]);
+
+  const reset = useCallback(() => {
+    setImagePos({ x: 0, y: 0 });
+    setZoom(minZoom);
+  }, [minZoom]);
+
+  return {
+    imgRef,
+    wrapperRef,
+    imagePos,
+    zoom,
+    baseSize,
+    bounds,
+    isDragging,
+    handlers: {
+      onLoad: handleImageLoad,
+      onPointerDown: handlePointerDown,
+      onPointerMove: handlePointerMove,
+      onPointerUp: handlePointerUp,
+      onPointerCancel: handlePointerUp,
+    },
+    reset
+  };
+}
 
 type Memory = Database['public']['Tables']['memories']['Row'];
 
@@ -21,8 +163,8 @@ const BG_OPTIONS = [
   '#bbdefb', // Blue
   '#c8e6c9', // Green
   '#fff9c4', // Yellow
-  '#e1bee7', // Purple
-  '#212121', // Dark
+  '#000000', // Black
+  'custom', // Custom Image
 ];
 
 export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, onClose, currentImageIndex }) => {
@@ -39,6 +181,27 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
   const containerRef = useRef<HTMLDivElement>(null);
   const exportRef = useRef<HTMLDivElement>(null);
   const [previewScale, setPreviewScale] = useState(1);
+
+  // Custom Image State
+  const [customBgUrl, setCustomBgUrl] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleCustomImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const url = URL.createObjectURL(file);
+      setCustomBgUrl(url);
+      setBgOption('custom');
+      setTempBlurValue(blurValue);
+      setIsEditingBlur(true);
+    }
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''; // Reset for re-uploading the same file
+    }
+  };
+
+  const fgPanZoom = useImagePanZoom(previewScale, true, 1, 'cover');
+  const bgPanZoom = useImagePanZoom(previewScale, true, 1, 'cover');
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -129,7 +292,7 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
         link.click();
         toast.success(t('画像を保存しました'));
       }
-      onClose(); // Close after export
+      // onClose(); Removed to prevent automatic closing
     } catch (error) {
       console.error('Export failed', error);
       toast.error(t('画像のエクスポートに失敗しました'));
@@ -141,6 +304,15 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
   const imageUrl = memory.image_urls && memory.image_urls.length > 0
     ? memory.image_urls[currentImageIndex]
     : null;
+
+  useEffect(() => {
+    fgPanZoom.reset();
+  }, [imageUrl, fgPanZoom.reset]);
+
+  const bgImageSource = bgOption === 'blur' ? imageUrl : customBgUrl;
+  useEffect(() => {
+    bgPanZoom.reset();
+  }, [bgImageSource, bgPanZoom.reset]);
 
   return (
     <div
@@ -167,38 +339,48 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
               height: '640px',
               transform: `scale(${previewScale})`,
               transformOrigin: 'top left',
-              backgroundColor: bgOption !== 'blur' ? bgOption : 'transparent',
+              backgroundColor: (bgOption !== 'blur' && bgOption !== 'custom') ? bgOption : 'transparent',
               borderRadius: `${16 / previewScale}px`,
               textRendering: 'geometricPrecision'
             }}
           >
-            {bgOption === 'blur' && imageUrl && (
+            {(bgOption === 'blur' || bgOption === 'custom') && bgImageSource && (
               <>
                 <div 
-                  className="absolute inset-0 w-full h-full"
+                  ref={bgPanZoom.wrapperRef}
+                  className="absolute inset-0 w-full h-full flex items-center justify-center overflow-hidden"
                   style={{ 
                     filter: (isEditingBlur ? tempBlurValue : blurValue) > 0 ? `blur(${isEditingBlur ? tempBlurValue : blurValue}px)` : 'none',
-                    transform: 'scale(1.1) translateZ(0)',
                     willChange: 'filter, transform'
                   }}
                 >
                   <img
-                    src={imageUrl}
+                    ref={bgPanZoom.imgRef}
+                    src={bgImageSource}
                     alt=""
-                    className="w-full h-full object-cover"
+                    className={`max-w-none ${bgPanZoom.bounds.x > 0 || bgPanZoom.bounds.y > 0 || bgPanZoom.zoom > 1.1 ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                    style={{
+                      width: bgPanZoom.baseSize ? `${bgPanZoom.baseSize.w}px` : '100%',
+                      height: bgPanZoom.baseSize ? `${bgPanZoom.baseSize.h}px` : '100%',
+                      objectFit: bgPanZoom.baseSize ? 'fill' : 'cover',
+                      transform: `translate(${bgPanZoom.imagePos.x}px, ${bgPanZoom.imagePos.y}px) scale(${bgPanZoom.zoom})`,
+                      touchAction: 'none'
+                    }}
+                    draggable={false}
                     crossOrigin="anonymous"
+                    {...bgPanZoom.handlers}
                   />
                 </div>
               </>
             )}
 
             {/* Top 5% Empty */}
-            <div className="h-[5%] w-full flex-shrink-0 relative z-10"></div>
+            <div className="h-[5%] w-full flex-shrink-0 relative z-10 pointer-events-none"></div>
 
             {/* Main Content (90%) */}
-            <div className="h-[90%] w-full px-3.5 flex flex-col justify-center relative z-10">
+            <div className="h-[90%] w-full px-3.5 flex flex-col justify-center relative z-10 pointer-events-none">
               <Card 
-                className="w-full flex flex-col p-0 !backdrop-blur-none overflow-hidden rounded-2xl !bg-[rgba(255,255,255,var(--card-opacity))] dark:!bg-[rgba(30,30,30,var(--card-opacity))]" 
+                className="w-full flex flex-col p-0 !backdrop-blur-none overflow-hidden rounded-2xl !bg-[rgba(255,255,255,var(--card-opacity))] dark:!bg-[rgba(30,30,30,var(--card-opacity))] pointer-events-auto" 
                 noHover={true}
                 style={{ 
                   boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
@@ -208,13 +390,26 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
 
                 {imageUrl ? (
                   <div className="p-2.5 pb-0">
-                    <div className="relative w-full aspect-[4/3] bg-[rgba(74,107,101,0.05)] dark:bg-[rgba(229,231,235,0.05)] rounded-2xl overflow-hidden">
+                    <div 
+                      ref={fgPanZoom.wrapperRef}
+                      className="relative w-full aspect-[4/3] bg-[rgba(74,107,101,0.05)] dark:bg-[rgba(229,231,235,0.05)] rounded-2xl overflow-hidden flex items-center justify-center"
+                    >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
+                        ref={fgPanZoom.imgRef}
                         src={imageUrl}
                         alt={memory.title || ''}
-                        className="absolute inset-0 w-full h-full object-cover"
+                        className={`max-w-none ${fgPanZoom.bounds.x > 0 || fgPanZoom.bounds.y > 0 || fgPanZoom.zoom > 1 ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                        style={{
+                          width: fgPanZoom.baseSize ? `${fgPanZoom.baseSize.w}px` : '100%',
+                          height: fgPanZoom.baseSize ? `${fgPanZoom.baseSize.h}px` : '100%',
+                          objectFit: fgPanZoom.baseSize ? 'fill' : 'cover',
+                          transform: `translate(${fgPanZoom.imagePos.x}px, ${fgPanZoom.imagePos.y}px) scale(${fgPanZoom.zoom})`,
+                          touchAction: 'none'
+                        }}
+                        draggable={false}
                         crossOrigin="anonymous"
+                        {...fgPanZoom.handlers}
                       />
                     </div>
                   </div>
@@ -272,12 +467,17 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
             </div>
 
             {/* Bottom 5% Empty */}
-            <div className="h-[5%] w-full flex-shrink-0 relative z-10"></div>
+            <div className="h-[5%] w-full flex-shrink-0 relative z-10 pointer-events-none"></div>
           </div>
         </div>
 
         {/* Controls */}
         <div className="mt-6 w-full max-w-[448px] flex flex-col items-center gap-3 flex-shrink-0 pb-2 sm:pb-4">
+          {(fgPanZoom.bounds.x > 0 || fgPanZoom.bounds.y > 0 || bgPanZoom.bounds.x > 0 || bgPanZoom.bounds.y > 0 || fgPanZoom.zoom > 1 || bgPanZoom.zoom > 1.1) && (
+            <div className="text-xs text-foreground/60 flex items-center justify-center gap-1.5 mb-[-4px] animate-fade-in px-4 text-center">
+              <span>{t('スワイプやスクロールで位置・サイズを調整できます')}</span>
+            </div>
+          )}
           <input
             type="text"
             placeholder={t('キャプションを入力 (任意)')}
@@ -287,74 +487,60 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
             maxLength={60}
           />
 
+          <input
+            type="file"
+            ref={fileInputRef}
+            className="hidden"
+            accept="image/*"
+            onChange={handleCustomImageUpload}
+          />
           <div className="flex bg-white/60 dark:bg-black/40 p-2 rounded-full backdrop-blur-md border border-[rgba(0,0,0,0.05)] dark:border-white/10 shadow-sm w-full h-[56px] items-center justify-center transition-all">
             {isEditingBlur ? (
-              <div className="flex items-center gap-4 w-full px-2">
-                <button 
-                  onClick={() => setIsEditingBlur(false)}
-                  className="w-8 h-8 flex items-center justify-center text-foreground/70 hover:text-foreground hover:bg-foreground/10 rounded-full transition-colors flex-shrink-0 cursor-pointer"
-                  aria-label="Cancel blur edit"
-                >
-                  <Icon name="close" size={20} />
-                </button>
-                <div className="flex-1 flex items-center">
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    value={tempBlurValue}
-                    onChange={(e) => setTempBlurValue(Number(e.target.value))}
-                    className="w-full cursor-pointer accent-[var(--foreground)] m-0 align-middle"
-                    aria-label="Adjust blur intensity"
-                  />
-                </div>
-                <button 
-                  onClick={() => {
-                    setBlurValue(tempBlurValue);
-                    setIsEditingBlur(false);
-                  }}
-                  className="w-8 h-8 flex items-center justify-center text-primary hover:opacity-80 hover:bg-primary/10 rounded-full transition-colors flex-shrink-0 cursor-pointer"
-                  aria-label="Save blur edit"
-                >
-                  <Icon name="check" size={20} />
-                </button>
-              </div>
+              <SliderEditor
+                value={tempBlurValue}
+                onChange={setTempBlurValue}
+                onSave={() => {
+                  setBlurValue(tempBlurValue);
+                  setIsEditingBlur(false);
+                }}
+                onCancel={() => {
+                  setTempBlurValue(blurValue);
+                  setIsEditingBlur(false);
+                }}
+                leftAction={
+                  bgOption === 'custom' && (
+                    <button
+                      onClick={() => fileInputRef.current?.click()}
+                      className="w-8 h-8 flex items-center justify-center text-foreground/70 hover:text-foreground hover:bg-foreground/10 rounded-full transition-colors flex-shrink-0 cursor-pointer"
+                      aria-label="Change image"
+                    >
+                      <Icon name="image" size={20} />
+                    </button>
+                  )
+                }
+              />
             ) : isEditingOpacity ? (
-              <div className="flex items-center gap-4 w-full px-2">
-                <button 
-                  onClick={() => setIsEditingOpacity(false)}
-                  className="w-8 h-8 flex items-center justify-center text-foreground/70 hover:text-foreground hover:bg-foreground/10 rounded-full transition-colors flex-shrink-0 cursor-pointer"
-                  aria-label="Cancel opacity edit"
-                >
-                  <Icon name="close" size={20} />
-                </button>
-                <div className="flex-1 flex items-center">
-                  <input
-                    type="range"
-                    min="40"
-                    max="100"
-                    value={tempCardOpacity}
-                    onChange={(e) => setTempCardOpacity(Number(e.target.value))}
-                    className="w-full cursor-pointer accent-[var(--foreground)] m-0 align-middle"
-                    aria-label="Adjust card opacity"
-                  />
-                </div>
-                <button 
-                  onClick={() => {
-                    setCardOpacity(tempCardOpacity);
-                    setIsEditingOpacity(false);
-                  }}
-                  className="w-8 h-8 flex items-center justify-center text-primary hover:opacity-80 hover:bg-primary/10 rounded-full transition-colors flex-shrink-0 cursor-pointer"
-                  aria-label="Save opacity edit"
-                >
-                  <Icon name="check" size={20} />
-                </button>
-              </div>
+              <SliderEditor
+                value={tempCardOpacity}
+                min={40}
+                max={100}
+                onChange={setTempCardOpacity}
+                onSave={() => {
+                  setCardOpacity(tempCardOpacity);
+                  setIsEditingOpacity(false);
+                }}
+                onCancel={() => {
+                  setTempCardOpacity(cardOpacity);
+                  setIsEditingOpacity(false);
+                }}
+              />
             ) : (
               <div className="flex items-center justify-between w-full px-1">
                 {BG_OPTIONS.map(option => {
                   const isSelected = bgOption === option;
-                  if (option === 'blur') {
+                  if (option === 'blur' || option === 'custom') {
+                    const isCustom = option === 'custom';
+                    const targetImage = isCustom ? customBgUrl : imageUrl;
                     return (
                       <button
                         key={option}
@@ -364,20 +550,28 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
                             setTempBlurValue(blurValue);
                             setIsEditingBlur(true);
                           } else {
-                            setBgOption(option);
+                            if (isCustom && !customBgUrl) {
+                              fileInputRef.current?.click();
+                            } else {
+                              setBgOption(option);
+                            }
                           }
                         }}
-                        aria-label="Set blurred image background"
+                        aria-label={isCustom ? "カスタム画像背景" : "画像ブラー背景"}
                       >
-                        {imageUrl ? (
+                        {targetImage ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={imageUrl} alt="" className="w-full h-full object-cover blur-[2px] opacity-100 rounded-full" />
+                          <img src={targetImage} alt="" className="w-full h-full object-cover blur-[2px] opacity-100 rounded-full" />
+                        ) : isCustom ? (
+                          <div className="w-full h-full bg-gray-400 dark:bg-gray-600 flex items-center justify-center">
+                            <Icon name="add_photo_alternate" size={16} className="text-white" />
+                          </div>
                         ) : (
                           <div className="w-full h-full bg-gray-400 flex items-center justify-center">
                             <Icon name="blur_on" size={16} className="text-white" />
                           </div>
                         )}
-                        {isSelected && (
+                        {isSelected && targetImage && (
                           <div className="absolute inset-0 bg-black/30 flex items-center justify-center rounded-full pointer-events-none">
                             <Icon name="tune" size={16} className="text-white drop-shadow-md" />
                           </div>
@@ -391,7 +585,7 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
                       className={`w-8 h-8 rounded-full border-2 transition-transform flex-shrink-0 cursor-pointer ${isSelected ? 'border-foreground/50 scale-110' : 'border-transparent hover:scale-105'}`}
                       style={{ backgroundColor: option }}
                       onClick={() => setBgOption(option)}
-                      aria-label={`Set background color to ${option}`}
+                      aria-label={`背景色 ${option}`}
                     />
                   );
                 })}

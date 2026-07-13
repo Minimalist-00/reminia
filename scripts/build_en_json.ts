@@ -265,8 +265,13 @@ const keys = [
   "登録されているカテゴリはありません。",
   "カテゴリ名は空にできません",
   "カテゴリ名を変更しました",
-  "このカテゴリを使用しているすべての思い出からカテゴリが削除されます。この操作は取り消せません。",
-  "カテゴリを削除しました"
+  "カテゴリを削除しました",
+  "まだアカウントを作っていない？",
+  "会員登録",
+  "既にアカウントをお持ちの方はこちら",
+  "既にアカウントをお持ちですか？",
+  "認証が完了しました",
+  "ログインしています..."
 ];
 
 const translations: Record<string, string> = {
@@ -287,6 +292,8 @@ const translations: Record<string, string> = {
   "一覧画面で表示される画像です": "This image will be displayed on the list screen",
   "この画像を表紙にする": "Set this image as cover",
   "位置を調整": "Adjust position",
+  "スワイプで画像位置を調整できます": "Swipe to adjust image position",
+  "スワイプやスクロールで位置・サイズを調整できます": "You can adjust position and size by swiping or scrolling",
   "並び替えを保存しました": "Sort order saved successfully",
   ",": ",",
   "AIで一括パースする": "Bulk parse with AI",
@@ -582,7 +589,13 @@ const translations: Record<string, string> = {
   "画像のエクスポートに失敗しました": "Failed to export image",
   "画像を保存": "Save Image",
   "共有": "Share",
-  "キャプションを入力 (任意)": "Enter caption (optional)"
+  "キャプションを入力 (任意)": "Enter caption (optional)",
+  "まだアカウントを作っていない？": "Don't have an account yet?",
+  "会員登録": "Sign Up",
+  "既にアカウントをお持ちの方はこちら": "Already have an account? Login here",
+  "既にアカウントをお持ちですか？": "Already have an account?",
+  "認証が完了しました": "Verification completed",
+  "ログインしています...": "Logging in..."
 };
 
 // Check existing en.json
