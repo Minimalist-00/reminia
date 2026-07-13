@@ -346,32 +346,39 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
       const node = exportRef.current;
 
       const currentBlur = isEditingBlur ? tempBlurValue : blurValue;
+      const bgWrapper = bgPanZoom.wrapperRef.current;
+      
+      // Temporarily scale up the blur on the real DOM before capturing
+      if (bgWrapper && currentBlur > 0) {
+        bgWrapper.style.filter = `blur(${currentBlur * SCALE}px)`;
+      }
 
-      const dataUrl = await domToPng(node, {
-        scale: SCALE,
-        width: BASE_WIDTH,
-        height: BASE_HEIGHT,
-        style: {
-          width: `${BASE_WIDTH}px`,
-          height: `${BASE_HEIGHT}px`,
-          maxWidth: `${BASE_WIDTH}px`,
-          maxHeight: `${BASE_HEIGHT}px`,
-          minWidth: `${BASE_WIDTH}px`,
-          minHeight: `${BASE_HEIGHT}px`,
-          overflow: 'hidden',
-          transform: 'none',
-          borderRadius: '0px',
-          boxShadow: 'none'
-        },
-        backgroundColor: bgOption !== 'blur' ? bgOption : 'transparent',
-        onCloneNode: (cloned) => {
-          if (cloned instanceof HTMLElement && cloned.dataset.exportId === 'bg-wrapper') {
-            if (currentBlur > 0) {
-              cloned.style.filter = `blur(${currentBlur * SCALE}px)`;
-            }
-          }
+      let dataUrl: string;
+      try {
+        dataUrl = await domToPng(node, {
+          scale: SCALE,
+          width: BASE_WIDTH,
+          height: BASE_HEIGHT,
+          style: {
+            width: `${BASE_WIDTH}px`,
+            height: `${BASE_HEIGHT}px`,
+            maxWidth: `${BASE_WIDTH}px`,
+            maxHeight: `${BASE_HEIGHT}px`,
+            minWidth: `${BASE_WIDTH}px`,
+            minHeight: `${BASE_HEIGHT}px`,
+            overflow: 'hidden',
+            transform: 'none',
+            borderRadius: '0px',
+            boxShadow: 'none'
+          },
+          backgroundColor: bgOption !== 'blur' ? bgOption : 'transparent',
+        });
+      } finally {
+        // Restore original blur immediately after capture is done (or fails)
+        if (bgWrapper && currentBlur > 0) {
+          bgWrapper.style.filter = `blur(${currentBlur}px)`;
         }
-      });
+      }
 
       const blob = await (await fetch(dataUrl)).blob();
       

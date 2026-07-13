@@ -12,7 +12,7 @@ interface YearMonthPickerModalProps {
 }
 
 export function YearMonthPickerModal({ isOpen, onClose, initialYearMonth, onSelect }: YearMonthPickerModalProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   
   // Parse initial values
   const currentYear = new Date().getFullYear();
@@ -149,7 +149,7 @@ export function YearMonthPickerModal({ isOpen, onClose, initialYearMonth, onSele
                   onClick={() => handleYearClick(year, index)}
                 >
                   <span className={`transition-all duration-200 ${year === selectedYear ? "font-bold text-xl text-primary" : "text-foreground/50 text-sm"}`}>
-                    {year}年
+                    {language === 'en' ? year : `${year}年`}
                   </span>
                 </div>
               ))}
@@ -169,7 +169,7 @@ export function YearMonthPickerModal({ isOpen, onClose, initialYearMonth, onSele
                   onClick={() => handleMonthClick(month, index)}
                 >
                   <span className={`transition-all duration-200 ${month === selectedMonth ? "font-bold text-xl text-primary" : "text-foreground/50 text-sm"}`}>
-                    {month}月
+                    {language === 'en' ? t(`${month}月`) : `${month}月`}
                   </span>
                 </div>
               ))}

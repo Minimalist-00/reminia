@@ -37,7 +37,7 @@ function MemoriesPageContent() {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const lastOpenedMemoryId = useRef<string | null>(null);
 
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const memoryIdQuery = searchParams.get('memoryId');
@@ -181,7 +181,11 @@ function MemoriesPageContent() {
     });
   }
   if (selectedYearMonth) {
-    const ymLabel = selectedYearMonth.length === 4 ? `${selectedYearMonth}${t('年')}` : `${selectedYearMonth.substring(0, 4)}${t('年')}${parseInt(selectedYearMonth.substring(5, 7), 10)}${t('月')}`;
+    const yearStr = selectedYearMonth.substring(0, 4);
+    const monthNum = selectedYearMonth.length > 4 ? parseInt(selectedYearMonth.substring(5, 7), 10) : null;
+    const ymLabel = monthNum 
+      ? (language === 'en' ? `${t(`${monthNum}月`)} ${yearStr}` : `${yearStr}年${monthNum}月`)
+      : (language === 'en' ? yearStr : `${yearStr}年`);
     activeFilters.push({
       id: 'yearMonth',
       label: `${t('時期')}: ${ymLabel}`,
@@ -200,7 +204,8 @@ function MemoriesPageContent() {
       if (!memory.happened_at) {
         matchesYearMonth = false;
       } else {
-        matchesYearMonth = memory.happened_at.startsWith(selectedYearMonth);
+        const normalizedDate = memory.happened_at.replace(/\//g, '-');
+        matchesYearMonth = normalizedDate.startsWith(selectedYearMonth);
       }
     }
 
@@ -416,8 +421,10 @@ function MemoriesPageContent() {
                 <span>
                   {selectedYearMonth 
                     ? (selectedYearMonth.length === 4 
-                        ? `${selectedYearMonth}${t('年')}` 
-                        : `${selectedYearMonth.substring(0, 4)}${t('年')}${parseInt(selectedYearMonth.substring(5, 7), 10)}${t('月')}`)
+                        ? (language === 'en' ? selectedYearMonth : `${selectedYearMonth}年`) 
+                        : (language === 'en' 
+                            ? `${t(`${parseInt(selectedYearMonth.substring(5, 7), 10)}月`)} ${selectedYearMonth.substring(0, 4)}` 
+                            : `${selectedYearMonth.substring(0, 4)}年${parseInt(selectedYearMonth.substring(5, 7), 10)}月`))
                     : t('すべて')}
                 </span>
                 <Icon name="expand_more" size={18} className="opacity-50" />
@@ -490,7 +497,7 @@ function MemoriesPageContent() {
             return yearGroups.map((yGroup, yIndex) => (
               <React.Fragment key={yGroup.yearStr}>
                 <div className={`col-span-full flex items-center gap-4 mb-1 ${yIndex > 0 ? 'mt-6' : ''}`}>
-                  <div className="text-xl font-bold opacity-90">{yGroup.yearStr}{yGroup.yearStr !== t('不明') ? t('年') : ''}</div>
+                  <div className="text-xl font-bold opacity-90">{yGroup.yearStr}{yGroup.yearStr !== t('不明') ? (language === 'en' ? '' : '年') : ''}</div>
                   <div className="flex-1 h-[2px] bg-foreground/10"></div>
                 </div>
                 {yGroup.months.map((mGroup, mIndex) => (
@@ -597,7 +604,7 @@ function MemoriesPageContent() {
             return yearGroups.map((yGroup, yIndex) => (
               <React.Fragment key={yGroup.yearStr}>
                 <div className={`col-span-full flex items-center gap-4 mb-1 ${yIndex > 0 ? 'mt-6' : ''}`}>
-                  <div className="text-xl font-bold opacity-90">{yGroup.yearStr}{yGroup.yearStr !== t('不明') ? t('年') : ''}</div>
+                  <div className="text-xl font-bold opacity-90">{yGroup.yearStr}{yGroup.yearStr !== t('不明') ? (language === 'en' ? '' : '年') : ''}</div>
                   <div className="flex-1 h-[2px] bg-foreground/10"></div>
                 </div>
                 {yGroup.months.map((mGroup, mIndex) => (
