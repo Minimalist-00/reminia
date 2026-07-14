@@ -63,13 +63,13 @@ function MemoriesPageContent() {
     
     // 編集画面から戻ってきた際の再表示処理
     if (memories.length > 0 && !loadingMemories) {
-      const reopenId = sessionStorage.getItem('timeless_reopenMemoryId');
+      const reopenId = sessionStorage.getItem('reminia_reopenMemoryId');
       if (reopenId) {
         const mem = memories.find(m => m.id === reopenId);
         if (mem) {
           setSelectedMemory(mem);
           setCurrentImageIndex(0);
-          sessionStorage.removeItem('timeless_reopenMemoryId');
+          sessionStorage.removeItem('reminia_reopenMemoryId');
         }
       }
     }
@@ -119,11 +119,11 @@ function MemoriesPageContent() {
 
   // マウント時にセッションストレージから復元
   useEffect(() => {
-    const savedSearchQuery = localStorage.getItem('timeless_memory_searchQuery');
-    const savedSortBy = localStorage.getItem('timeless_memory_sortBy');
-    const savedViewMode = localStorage.getItem('timeless_memory_viewMode');
-    const savedCategory = localStorage.getItem('timeless_memory_category');
-    const savedYearMonth = localStorage.getItem('timeless_memory_yearMonth');
+    const savedSearchQuery = localStorage.getItem('reminia_memory_searchQuery');
+    const savedSortBy = localStorage.getItem('reminia_memory_sortBy');
+    const savedViewMode = localStorage.getItem('reminia_memory_viewMode');
+    const savedCategory = localStorage.getItem('reminia_memory_category');
+    const savedYearMonth = localStorage.getItem('reminia_memory_yearMonth');
 
     if (savedSearchQuery) setSearchQuery(savedSearchQuery);
     if (savedSortBy) setSortBy(savedSortBy);
@@ -137,11 +137,11 @@ function MemoriesPageContent() {
   // 状態が変わるたびにセッションストレージに保存
   useEffect(() => {
     if (!isRestored) return;
-    localStorage.setItem('timeless_memory_searchQuery', searchQuery);
-    localStorage.setItem('timeless_memory_sortBy', sortBy);
-    localStorage.setItem('timeless_memory_viewMode', viewMode);
-    localStorage.setItem('timeless_memory_category', selectedCategory);
-    localStorage.setItem('timeless_memory_yearMonth', selectedYearMonth);
+    localStorage.setItem('reminia_memory_searchQuery', searchQuery);
+    localStorage.setItem('reminia_memory_sortBy', sortBy);
+    localStorage.setItem('reminia_memory_viewMode', viewMode);
+    localStorage.setItem('reminia_memory_category', selectedCategory);
+    localStorage.setItem('reminia_memory_yearMonth', selectedYearMonth);
   }, [searchQuery, sortBy, viewMode, selectedCategory, selectedYearMonth, isRestored]);
 
   const totalMemoriesCount = memories.length;
@@ -273,7 +273,7 @@ function MemoriesPageContent() {
   return (
     <PageContainer
       isWide={true}
-      title="Timeless Encounters"
+      title="Reminia"
       onTitleClick={() => {
         router.push('/');
       }}
@@ -283,7 +283,7 @@ function MemoriesPageContent() {
           className="flex items-center justify-center w-10 h-10 -ml-2 hover:opacity-80 transition-opacity"
           onClick={(e) => e.stopPropagation()}
         >
-          <img src="/icon.png" alt="Timeless Encounters Logo" className="w-8 h-8 rounded-lg shadow-sm" />
+          <img src="/icon.png" alt="Reminia Logo" className="w-8 h-8 rounded-lg shadow-sm" />
         </Link>
       }
       headerRightElement={

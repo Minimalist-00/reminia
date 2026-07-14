@@ -272,7 +272,7 @@ export default function EditMemoryPage() {
   };
 
   const handleBack = () => {
-    sessionStorage.setItem('timeless_reopenMemoryId', memoryId);
+    sessionStorage.setItem('reminia_reopenMemoryId', memoryId);
     router.back();
   };
 

@@ -192,7 +192,7 @@ export default function GlobalAddMemoryPage() {
     sessionStorage.removeItem(DRAFT_KEY);
     toast.success(t('思い出の作成が完了しました'));
     if (insertedMemory) {
-      sessionStorage.setItem('timeless_reopenMemoryId', insertedMemory.id);
+      sessionStorage.setItem('reminia_reopenMemoryId', insertedMemory.id);
     }
     router.refresh();
     router.back();

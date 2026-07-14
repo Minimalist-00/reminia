@@ -1,4 +1,4 @@
-# Timeless Encounters
+# Reminia
 
 ## Who is this for, and what problem does it solve?
 
@@ -11,7 +11,7 @@ It is a clean, organized web application to document the people you meet and the
 
 ### Why is it unique?
 
-Unlike complex business CRMs, Timeless Encounters is deeply personal. It strips away unnecessary features to focus purely on human connection:
+Unlike complex business CRMs, Reminia is deeply personal. It strips away unnecessary features to focus purely on human connection:
 - **Intimacy & Context-Driven**: Easily recall people based on where you met them (Tags) or how close you are (Intimacy level).
 - **Dedicated Memory Vault**: It separates quick notes from cherished, specific "memories" so that beautiful moments stand out.
 - **Visual Recall**: Built-in image cropping ensures everyone has a recognizable face attached to their profile.

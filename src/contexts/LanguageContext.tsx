@@ -23,7 +23,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     // 1. ローカルストレージから取得
-    const storedLang = localStorage.getItem('timeless_language') as Language;
+    const storedLang = localStorage.getItem('reminia_language') as Language;
     if (storedLang === 'ja' || storedLang === 'en') {
       setLanguageState(storedLang);
     } else if (typeof navigator !== 'undefined') {
@@ -47,7 +47,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
       if (data && data.language) {
         if (data.language !== storedLang) {
-          localStorage.setItem('timeless_language', data.language);
+          localStorage.setItem('reminia_language', data.language);
           setLanguageState(data.language as Language);
         }
       }
@@ -58,7 +58,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   const setLanguage = useCallback((lang: Language) => {
     setLanguageState(lang);
-    localStorage.setItem('timeless_language', lang);
+    localStorage.setItem('reminia_language', lang);
   }, []);
 
   const t = useCallback((text: string, count?: number): string => {

@@ -59,9 +59,19 @@ export const compressAndUploadImage = async (file: File, bucketName: string = 'a
       throw uploadError;
     }
     
-    // 公開URLを取得
-    const { data } = supabase.storage.from(bucketName).getPublicUrl(filePath);
-    return data.publicUrl;
+    // URLを取得
+    if (bucketName === 'feedback_images') {
+      // feedback_images はプライベートバケットのため、10年有効な署名付きURLを生成して返す
+      const { data, error: signedUrlError } = await supabase.storage.from(bucketName).createSignedUrl(filePath, 60 * 60 * 24 * 365 * 10);
+      if (signedUrlError) {
+        console.error('Error creating signed URL:', signedUrlError);
+        return null;
+      }
+      return data.signedUrl;
+    } else {
+      const { data } = supabase.storage.from(bucketName).getPublicUrl(filePath);
+      return data.publicUrl;
+    }
     
   } catch (error) {
     console.error('Failed to compress and upload image:', error);

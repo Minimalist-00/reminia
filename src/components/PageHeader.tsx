@@ -46,7 +46,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ title, backHref, onBack,
               onClick={onTitleClick}
             >
               {leftElement}
-              <h1 className={`text-xl font-bold truncate ${title === 'Timeless Encounters' ? 'hidden sm:block' : ''}`}>
+              <h1 className={`text-xl font-bold truncate ${title === 'Reminia' ? 'hidden sm:block' : ''}`}>
                 {title}
               </h1>
             </div>

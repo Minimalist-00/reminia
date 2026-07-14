@@ -70,6 +70,7 @@ interface SortableImageListProps {
 }
 
 export function SortableImageList({ images, onChange }: SortableImageListProps) {
+  const dndId = React.useId();
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
@@ -98,6 +99,7 @@ export function SortableImageList({ images, onChange }: SortableImageListProps) 
 
   return (
     <DndContext
+      id={dndId}
       sensors={sensors}
       collisionDetection={closestCenter}
       onDragEnd={handleDragEnd}

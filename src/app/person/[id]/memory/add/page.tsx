@@ -184,7 +184,7 @@ export default function AddMemoryPage() {
     // 保存後は前の画面へ戻る
     sessionStorage.removeItem(DRAFT_KEY);
     toast.success(t('思い出の作成が完了しました'));
-    sessionStorage.setItem('timeless_reopenMemoryId', newMemory.id);
+    sessionStorage.setItem('reminia_reopenMemoryId', newMemory.id);
     router.refresh();
     router.back();
   };

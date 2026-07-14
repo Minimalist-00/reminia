@@ -10,8 +10,8 @@ export function BetaWelcomeModal() {
 
   useEffect(() => {
     // コンポーネントマウント時に LocalStorage と SessionStorage を確認
-    const isHiddenForever = localStorage.getItem('timeless_beta_welcome_hidden');
-    const isShownInThisSession = sessionStorage.getItem('timeless_beta_welcome_shown');
+    const isHiddenForever = localStorage.getItem('reminia_beta_welcome_hidden');
+    const isShownInThisSession = sessionStorage.getItem('reminia_beta_welcome_shown');
     
     if (!isHiddenForever && !isShownInThisSession) {
       setIsOpen(true);
@@ -33,11 +33,11 @@ export function BetaWelcomeModal() {
 
   const handleClose = () => {
     // セッション中はもう表示しないようにする
-    sessionStorage.setItem('timeless_beta_welcome_shown', 'true');
+    sessionStorage.setItem('reminia_beta_welcome_shown', 'true');
     
     // 「今後表示しない」にチェックが入っていれば永続的に非表示にする
     if (doNotShowAgain) {
-      localStorage.setItem('timeless_beta_welcome_hidden', 'true');
+      localStorage.setItem('reminia_beta_welcome_hidden', 'true');
     }
     setIsOpen(false);
   };
@@ -60,7 +60,7 @@ export function BetaWelcomeModal() {
         {/* Content */}
         <div className="flex-1 p-4 flex flex-col gap-3 text-sm leading-relaxed text-foreground/80 overflow-y-auto max-h-[60dvh]">
           <p className="font-bold text-base">
-            {t('Timeless Encounters へようこそ！🙌')}
+            {t('Reminia へようこそ！🙌')}
           </p>
 
           <p>

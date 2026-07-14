@@ -12,7 +12,8 @@ const fetcher = async () => {
     .order('id', { ascending: true });
 
   if (error) {
-    throw error;
+    console.error('Error fetching people:', error);
+    return [];
   }
   return data as Person[];
 };

@@ -16,6 +16,7 @@ vi.mock('@/utils/supabase/client', () => ({
   supabase: {
     auth: {
       getSession: vi.fn(() => ({ data: { session: { user: { id: 'test-user-id', email: 'test@example.com' } } } })),
+      getUser: vi.fn(() => ({ data: { user: { id: 'test-user-id', email: 'test@example.com' } } })),
       signOut: vi.fn(),
       resetPasswordForEmail: vi.fn(),
     },
@@ -25,6 +26,7 @@ vi.mock('@/utils/supabase/client', () => ({
       maybeSingle: vi.fn().mockResolvedValue({ data: { birth_date: '2000-01-01', theme: 'light', language: 'ja' }, error: null }),
       update: vi.fn().mockReturnThis(),
     })),
+    rpc: vi.fn(),
   }
 }));
 
@@ -131,6 +133,52 @@ describe('SettingsPage Notifications', () => {
     
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith('エラー', expect.objectContaining({ description: 'Reset failed' }));
+    });
+  });
+
+  it('navigates through 3-step delete account flow and calls delete_current_user rpc', async () => {
+    const rpcMock = vi.fn().mockResolvedValue({ error: null });
+    supabase.rpc = rpcMock;
+    
+    render(<SettingsPage />);
+    
+    // Wait for loading to finish
+    await waitFor(() => {
+      expect(screen.queryByText('読み込み中...')).not.toBeInTheDocument();
+    });
+    
+    // Click "退会する" button at the bottom of settings page
+    fireEvent.click(screen.getByRole('button', { name: '退会する' }));
+    
+    // Step 1: "本当にアカウントを削除しますか？" should be visible
+    expect(screen.getByText('本当にアカウントを削除しますか？')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '削除する' }));
+    
+    // Step 2: "いいんですね？思い出はすべて消去され、復旧できません。" should be visible
+    expect(screen.getByText('いいんですね？思い出はすべて消去され、復旧できません。')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'はい、次へ進みます' }));
+    
+    // Step 3: "後悔しませんね？最終確認として「退会します」と入力してください。" should be visible
+    expect(screen.getByText('後悔しませんね？最終確認として「退会します」と入力してください。')).toBeInTheDocument();
+    
+    // Confirm delete button is disabled initially
+    const finalDeleteButton = screen.getByRole('button', { name: '本当に削除する' });
+    expect(finalDeleteButton).toBeDisabled();
+    
+    // Input confirmation text
+    const inputField = screen.getByPlaceholderText('退会します');
+    fireEvent.change(inputField, { target: { value: '退会します' } });
+    
+    // Now it should be enabled
+    expect(finalDeleteButton).not.toBeDisabled();
+    
+    // Click final delete button
+    fireEvent.click(finalDeleteButton);
+    
+    await waitFor(() => {
+      expect(rpcMock).toHaveBeenCalledWith('delete_current_user');
+      expect(toast.success).toHaveBeenCalledWith('成功', expect.objectContaining({ description: '退会手続きを完了しました' }));
+      expect(supabase.auth.signOut).toHaveBeenCalled();
     });
   });
 });

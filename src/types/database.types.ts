@@ -30,6 +30,7 @@ export type Database = {
           gender: 'male' | 'female' | 'other' | null
           memo: string | null
           closeness: 'none' | 'level_1' | 'level_2' | 'level_3' | 'special' | null
+          custom_order: number
           created_at: string | null
           updated_at: string | null
         }
@@ -53,6 +54,7 @@ export type Database = {
           gender?: 'male' | 'female' | 'other' | null
           memo?: string | null
           closeness?: 'none' | 'level_1' | 'level_2' | 'level_3' | 'special' | null
+          custom_order?: number
           created_at?: string | null
           updated_at?: string | null
         }
@@ -76,6 +78,7 @@ export type Database = {
           gender?: 'male' | 'female' | 'other' | null
           memo?: string | null
           closeness?: 'none' | 'level_1' | 'level_2' | 'level_3' | 'special' | null
+          custom_order?: number
           created_at?: string | null
           updated_at?: string | null
         }

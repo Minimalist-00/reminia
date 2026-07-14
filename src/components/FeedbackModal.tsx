@@ -4,6 +4,7 @@ import { Button } from '@/components/Button';
 import { Textarea } from '@/components/Textarea';
 import { SortableImageList } from '@/components/SortableImageList';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { ImageDropzone } from '@/components/ImageDropzone';
 import { supabase } from '@/utils/supabase/client';
 import { toast } from 'sonner';
 import { compressAndUploadImage } from '@/utils/imageUpload';
@@ -29,13 +30,24 @@ export function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
       setRating(5);
       setContent('');
       setImageUrls([]);
+
+      // Prevent background scrolling
+      document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+      document.documentElement.style.overflow = '';
     }
+
+    return () => {
+      document.body.style.overflow = '';
+      document.documentElement.style.overflow = '';
+    };
   }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
+  const processFiles = async (files: File[]) => {
     if (files.length === 0) return;
     
     const availableSlots = 10 - imageUrls.length;
@@ -70,6 +82,11 @@ export function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
     }
     
     setIsUploadingImage(false);
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    await processFiles(files);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -113,8 +130,8 @@ export function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/50 backdrop-blur-sm animate-in fade-in" onClick={onClose}>
-      <div className="bg-white dark:bg-[#121212] w-full max-w-lg max-h-[90dvh] rounded-3xl shadow-xl flex flex-col border border-black/5 dark:border-white/10 animate-in zoom-in-95" onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/50 backdrop-blur-sm animate-in fade-in">
+      <div className="bg-white dark:bg-[#121212] w-full max-w-lg max-h-[90dvh] rounded-3xl shadow-xl flex flex-col border border-black/5 dark:border-white/10 animate-in zoom-in-95">
         
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-black/5 dark:border-white/10 shrink-0">
@@ -198,7 +215,7 @@ export function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
             )}
 
             {imageUrls.length < 10 && (
-              <div className="flex justify-center mt-2">
+              <ImageDropzone onDrop={processFiles} className="flex justify-center mt-2">
                 <input 
                   type="file" 
                   ref={fileInputRef} 
@@ -216,7 +233,7 @@ export function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
                 >
                   {isUploadingImage ? <Icon name="sync" className="animate-spin" /> : <><Icon name="upload" className="mr-2" />{t('画像を添付')}</>}
                 </Button>
-              </div>
+              </ImageDropzone>
             )}
           </div>
 

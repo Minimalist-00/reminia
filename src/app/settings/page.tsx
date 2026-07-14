@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { PageContainer } from '@/components/PageContainer';
 import { FeedbackModal } from '@/components/FeedbackModal';
+import { DeleteAccountModal } from '@/components/DeleteAccountModal';
 
 import { useSWRConfig } from 'swr';
 import { compressAndUploadImage } from '@/utils/imageUpload';
@@ -173,6 +174,11 @@ export default function SettingsPage() {
   const [isExportingPeople, setIsExportingPeople] = useState(false);
   const [isExportingMemories, setIsExportingMemories] = useState(false);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+
+  const [identities, setIdentities] = useState<any[]>([]);
+  const [isLinking, setIsLinking] = useState<string | null>(null);
+  const [isUnlinking, setIsUnlinking] = useState<string | null>(null);
 
   const { people, isLoading: isPeopleLoading } = usePeople();
   const { memories, isLoading: isMemoriesLoading } = useAllMemories();
@@ -189,6 +195,9 @@ export default function SettingsPage() {
   const [isRenamingCategory, setIsRenamingCategory] = useState(false);
   const [isCategoriesExpanded, setIsCategoriesExpanded] = useState(false);
   const [categoryOrder, setCategoryOrder] = useState<string[]>([]);
+
+  const dndIdTags = React.useId();
+  const dndIdCategories = React.useId();
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -377,19 +386,22 @@ export default function SettingsPage() {
 
   useEffect(() => {
     const fetchProfile = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
         router.push('/login');
         return;
       }
       
-      setUserId(session.user.id);
-      setUserEmail(session.user.email || null);
+      setUserId(user.id);
+      setUserEmail(user.email || null);
+      if (user.identities) {
+        setIdentities(user.identities);
+      }
       
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
-        .eq('id', session.user.id)
+        .eq('id', user.id)
         .maybeSingle();
         
       if (data && !error) {
@@ -409,10 +421,10 @@ export default function SettingsPage() {
 
       if (currentTheme === 'dark') {
         document.documentElement.classList.add('dark');
-        localStorage.setItem('timeless_theme', 'dark');
+        localStorage.setItem('reminia_theme', 'dark');
       } else {
         document.documentElement.classList.remove('dark');
-        localStorage.setItem('timeless_theme', 'light');
+        localStorage.setItem('reminia_theme', 'light');
       }
       
       setLoading(false);
@@ -462,6 +474,68 @@ export default function SettingsPage() {
     await globalMutate(() => true, undefined, { revalidate: false });
     
     toast.success(t('成功'), { description: t('ログアウトしました') });
+    router.push('/login');
+    router.refresh();
+  };
+
+  const handleLinkIdentity = async (provider: 'google' | 'apple') => {
+    console.log('handleLinkIdentity triggered for:', provider);
+    toast.info(`Linking ${provider}...`);
+    setIsLinking(provider);
+    try {
+      const { error } = await supabase.auth.linkIdentity({
+        provider,
+        options: {
+          redirectTo: `${window.location.origin}/settings`,
+        },
+      });
+      console.log('linkIdentity result error:', error);
+      if (error) {
+        toast.error(t('エラー'), { description: error.message });
+      }
+    } catch (error: any) {
+      console.error('linkIdentity caught error:', error);
+      toast.error(t('エラー'), { description: error.message });
+    } finally {
+      setIsLinking(null);
+    }
+  };
+
+  const handleUnlinkIdentity = async (identity: any) => {
+    if (identities.length <= 1) {
+      toast.error(t('エラー'), { description: t('最後の認証方法は解除できません') });
+      return;
+    }
+    
+    toast(t('連携を解除しますか？'), {
+      description: t('このアカウントでのログインができなくなります。'),
+      action: {
+        label: t('解除する'),
+        onClick: async () => {
+          setIsUnlinking(identity.provider);
+          try {
+            const { error } = await supabase.auth.unlinkIdentity(identity);
+            if (error) {
+              toast.error(t('エラー'), { description: error.message });
+            } else {
+              toast.success(t('成功'), { description: t('アカウント連携を解除しました') });
+              setIdentities(identities.filter(id => id.identity_id !== identity.identity_id));
+            }
+          } catch (error: any) {
+             toast.error(t('エラー'), { description: error.message });
+          } finally {
+            setIsUnlinking(null);
+          }
+        }
+      },
+      cancel: { label: t('キャンセル'), onClick: () => {} }
+    });
+  };
+
+  const handleDeleteSuccess = async () => {
+    await supabase.auth.signOut();
+    // キャッシュをすべてクリアする
+    await globalMutate(() => true, undefined, { revalidate: false });
     router.push('/login');
     router.refresh();
   };
@@ -592,10 +666,10 @@ export default function SettingsPage() {
     setTheme(newTheme);
     if (newTheme === 'dark') {
       document.documentElement.classList.add('dark');
-      localStorage.setItem('timeless_theme', 'dark');
+      localStorage.setItem('reminia_theme', 'dark');
     } else {
       document.documentElement.classList.remove('dark');
-      localStorage.setItem('timeless_theme', 'light');
+      localStorage.setItem('reminia_theme', 'light');
     }
     saveProfileField('theme', newTheme);
   };
@@ -644,7 +718,7 @@ export default function SettingsPage() {
   };
 
   const headerProps = {
-    title: "Timeless Encounters",
+    title: "Reminia",
     onTitleClick: () => router.push('/'),
     headerLeftElement: (
       <Link 
@@ -652,7 +726,7 @@ export default function SettingsPage() {
         className="flex items-center justify-center w-10 h-10 -ml-2 hover:opacity-80 transition-opacity"
         onClick={(e) => e.stopPropagation()}
       >
-        <img src="/icon.png" alt="Timeless Encounters Logo" className="w-8 h-8 rounded-lg shadow-sm" />
+        <img src="/icon.png" alt="Reminia Logo" className="w-8 h-8 rounded-lg shadow-sm" />
       </Link>
     ),
     headerRightElement: (
@@ -821,6 +895,7 @@ export default function SettingsPage() {
                 <p className="text-sm text-gray-500 py-2">{t('登録されているタグはありません。')}</p>
               ) : (
                 <DndContext
+                  id={dndIdTags}
                   sensors={sensors}
                   collisionDetection={closestCenter}
                   onDragEnd={handleDragEnd}
@@ -872,6 +947,7 @@ export default function SettingsPage() {
                 <p className="text-sm text-gray-500 py-2">{t('登録されているカテゴリはありません。')}</p>
               ) : (
                 <DndContext
+                  id={dndIdCategories}
                   sensors={sensors}
                   collisionDetection={closestCenter}
                   onDragEnd={handleCategoryDragEnd}
@@ -921,6 +997,47 @@ export default function SettingsPage() {
               {isSendingReset ? t('送信中...') : t('パスワードを変更する')}
             </button>
           </div>
+
+          <div className="settings-field-group mt-6">
+            <label className="settings-field-label">{t('アカウント連携')}</label>
+            <p className="text-sm text-gray-500 mb-3">{t('他のアカウントを連携することで、複数の方法でログインできるようになります。')}</p>
+            
+            <div className="flex flex-col gap-3">
+              {/* Google */}
+              <div className="flex items-center justify-between p-3 rounded-xl border border-gray-100 dark:border-white/5 bg-gray-50/50 dark:bg-white/5">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-sm">
+                    <svg viewBox="0 0 24 24" width="20" height="20" xmlns="http://www.w3.org/2000/svg">
+                      <g transform="matrix(1, 0, 0, 1, 27.009001, -39.238998)">
+                        <path fill="#4285F4" d="M -3.264 51.509 C -3.264 50.719 -3.334 49.969 -3.454 49.239 L -14.754 49.239 L -14.754 53.749 L -8.284 53.749 C -8.574 55.229 -9.424 56.479 -10.684 57.329 L -10.684 60.329 L -6.824 60.329 C -4.564 58.239 -3.264 55.159 -3.264 51.509 Z"/>
+                        <path fill="#34A853" d="M -14.754 63.239 C -11.514 63.239 -8.804 62.159 -6.824 60.329 L -10.684 57.329 C -11.764 58.049 -13.134 58.489 -14.754 58.489 C -17.884 58.489 -20.534 56.379 -21.484 53.529 L -25.464 53.529 L -25.464 56.619 C -23.494 60.539 -19.444 63.239 -14.754 63.239 Z"/>
+                        <path fill="#FBBC05" d="M -21.484 53.529 C -21.734 52.809 -21.864 52.039 -21.864 51.239 C -21.864 50.439 -21.724 49.669 -21.484 48.949 L -21.484 45.859 L -25.464 45.859 C -26.284 47.479 -26.754 49.299 -26.754 51.239 C -26.754 53.179 -26.284 54.999 -25.464 56.619 L -21.484 53.529 Z"/>
+                        <path fill="#EA4335" d="M -14.754 43.989 C -12.984 43.989 -11.404 44.599 -10.154 45.789 L -6.734 42.369 C -8.804 40.429 -11.514 39.239 -14.754 39.239 C -19.444 39.239 -23.494 41.939 -25.464 45.859 L -21.484 48.949 C -20.534 46.099 -17.884 43.989 -14.754 43.989 Z"/>
+                      </g>
+                    </svg>
+                  </div>
+                  <span className="font-semibold text-sm">Google</span>
+                </div>
+                {identities.find(id => id.provider === 'google') ? (
+                  <button 
+                    onClick={() => handleUnlinkIdentity(identities.find(id => id.provider === 'google'))}
+                    disabled={isUnlinking === 'google'}
+                    className="text-xs font-bold text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-neutral-800/80 hover:bg-red-50 dark:hover:bg-red-950/20 hover:text-red-600 dark:hover:text-red-400 transition-all px-4 py-2 rounded-full border border-gray-200 dark:border-white/5 cursor-pointer disabled:opacity-50"
+                  >
+                    {isUnlinking === 'google' ? t('処理中...') : t('連携解除')}
+                  </button>
+                ) : (
+                  <button 
+                    onClick={() => handleLinkIdentity('google')}
+                    disabled={isLinking === 'google'}
+                    className="text-xs font-bold text-[var(--foreground)] bg-[var(--primary)] hover:opacity-90 active:scale-95 transition-all px-4 py-2 rounded-full shadow-sm cursor-pointer disabled:opacity-50"
+                  >
+                    {isLinking === 'google' ? t('処理中...') : t('連携する')}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* データのエクスポートカード */}
@@ -952,12 +1069,18 @@ export default function SettingsPage() {
           </div>
         </div>
         {/* ボタン群 */}
-        <div className="settings-actions mt-4">
+        <div className="settings-actions mt-4 flex flex-col gap-2">
           <button
             className="settings-btn-logout"
             onClick={handleLogout}
           >
             {t('ログアウト')}
+          </button>
+          <button
+            className="text-sm text-red-500 hover:text-red-600 dark:text-red-400 dark:hover:text-red-300 font-semibold py-2 transition-colors hover:underline active:scale-95 mt-2"
+            onClick={() => setIsDeleteModalOpen(true)}
+          >
+            {t('退会する')}
           </button>
         </div>
 
@@ -965,6 +1088,12 @@ export default function SettingsPage() {
       <FeedbackModal
         isOpen={isFeedbackModalOpen}
         onClose={() => setIsFeedbackModalOpen(false)}
+      />
+
+      <DeleteAccountModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        onSuccess={handleDeleteSuccess}
       />
 
       <ImageCropperModal

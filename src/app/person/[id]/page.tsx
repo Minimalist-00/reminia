@@ -82,13 +82,13 @@ function PersonDetailContent() {
 
     // 編集画面から戻ってきた際の再表示処理
     if (memories.length > 0 && !loadingMemories) {
-      const reopenId = sessionStorage.getItem('timeless_reopenMemoryId');
+      const reopenId = sessionStorage.getItem('reminia_reopenMemoryId');
       if (reopenId) {
         const mem = memories.find(m => m.id === reopenId);
         if (mem) {
           setSelectedMemory(mem);
           setCurrentImageIndex(0);
-          sessionStorage.removeItem('timeless_reopenMemoryId');
+          sessionStorage.removeItem('reminia_reopenMemoryId');
         }
       }
     }
@@ -490,9 +490,9 @@ function PersonDetailContent() {
                 key={tag}
                 className="tag-badge text-xs px-3 py-1 cursor-pointer hover:opacity-80 active:scale-95 transition-all"
                 onClick={() => {
-                  sessionStorage.setItem('timeless_filterTag', JSON.stringify([tag]));
-                  sessionStorage.setItem('timeless_backFromTag', `/person/${id}`);
-                  sessionStorage.removeItem('timeless_searchQuery');
+                  sessionStorage.setItem('reminia_filterTag', JSON.stringify([tag]));
+                  sessionStorage.setItem('reminia_backFromTag', `/person/${id}`);
+                  sessionStorage.removeItem('reminia_searchQuery');
                   router.push('/');
                 }}
               >

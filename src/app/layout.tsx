@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { M_PLUS_Rounded_1c } from "next/font/google";
-import Script from "next/script";
 import "./globals.css";
 
 const mPlusRounded = M_PLUS_Rounded_1c({
@@ -10,7 +9,7 @@ const mPlusRounded = M_PLUS_Rounded_1c({
 });
 
 export const metadata: Metadata = {
-  title: "Timeless Encounters",
+  title: "Reminia",
   description: "時間を超えた出会いを記録するアプリケーション",
   manifest: "/manifest.json", // PWAの準備
 };
@@ -41,13 +40,13 @@ export default function RootLayout({
           rel="stylesheet"
         />
         {/* 初期ロード時のちらつき防止用スクリプト */}
-        <Script
+        <script
           id="theme-initializer"
-          strategy="beforeInteractive"
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html: `
               try {
-                if (localStorage.getItem('timeless_theme') === 'dark' || (!('timeless_theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                if (localStorage.getItem('reminia_theme') === 'dark' || (!('reminia_theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
                   document.documentElement.classList.add('dark')
                 } else {
                   document.documentElement.classList.remove('dark')

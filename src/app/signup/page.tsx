@@ -4,6 +4,7 @@ import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { BetaBadge } from '@/components/BetaBadge';
 import { Input } from '@/components/Input';
+import { SocialAuth } from '@/components/SocialAuth';
 import { toast } from 'sonner';
 import { supabase } from '@/utils/supabase/client';
 import { useRouter } from 'next/navigation';
@@ -85,11 +86,19 @@ export default function SignUpPage() {
             <Icon name="person_add" size={32} />
           </div>
           <h1 className="text-2xl font-bold flex items-center justify-center">
-            Timeless Encounters
+            Reminia
             <BetaBadge className="translate-y-[2px]" />
           </h1>
           <h2 className="text-xl font-bold mt-2">{t('会員登録')}</h2>
           <p className="text-sm text-gray-500 mt-1">{t('新しくアカウントを作成して、繋がりを記録しよう')}</p>
+        </div>
+
+        <SocialAuth mode="signup" />
+
+        <div className="flex items-center gap-4">
+          <div className="h-px bg-gray-200 dark:bg-white/10 flex-1"></div>
+          <span className="text-xs text-gray-500 font-medium">{t('または')}</span>
+          <div className="h-px bg-gray-200 dark:bg-white/10 flex-1"></div>
         </div>
 
         <form onSubmit={handleSignUp} className="flex flex-col gap-4">

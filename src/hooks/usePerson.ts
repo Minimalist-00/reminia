@@ -12,7 +12,10 @@ const personFetcher = async (id: string) => {
     .eq('id', id)
     .single();
 
-  if (error) throw error;
+  if (error) {
+    console.error('Error fetching person:', error);
+    return null;
+  }
   return data as Person;
 };
 
@@ -24,7 +27,10 @@ const memoriesFetcher = async (personId: string) => {
     .order('happened_at', { ascending: false })
     .order('created_at', { ascending: false });
 
-  if (error) throw error;
+  if (error) {
+    console.error('Error fetching person memories:', error);
+    return [];
+  }
   return data as Memory[];
 };
 

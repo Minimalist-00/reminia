@@ -5,7 +5,7 @@ dotenv.config({ path: path.resolve(process.cwd(), '.env.local') });
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const TEST_EMAIL = 'testuser.login.timeless@gmail.com';
+const TEST_EMAIL = 'testuser.login.reminia@gmail.com';
 const TEST_PASSWORD = 'TestPass123!';
 async function main() {
     var _a, _b, _c, _d, _e;

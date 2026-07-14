@@ -11,7 +11,10 @@ const allMemoriesFetcher = async () => {
     .order('happened_at', { ascending: false })
     .order('created_at', { ascending: false });
 
-  if (error) throw error;
+  if (error) {
+    console.error('Error fetching all memories:', error);
+    return [];
+  }
   return data as Memory[];
 };
 

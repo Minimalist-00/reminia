@@ -22,15 +22,243 @@ import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { BetaWelcomeModal } from '@/components/BetaWelcomeModal';
 
 import { Database } from '@/types/database.types';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  rectSortingStrategy,
+  useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 type Person = Database['public']['Tables']['people']['Row'];
 
+function SortablePersonCard({ 
+  person, 
+  displayableName, 
+  navigatingPersonId, 
+  uploadingPersonId, 
+  hideIntimacy, 
+  t, 
+  onAvatarClick, 
+  onCardClick 
+}: any) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: person.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 50 : 1,
+    opacity: isDragging ? 0.8 : 1,
+  };
+
+  return (
+    <div ref={setNodeRef} style={style} className="relative group">
+      <div
+        className="block"
+        onClick={onCardClick}
+      >
+        <Card className={`flex items-center gap-3 cursor-pointer pr-10 ${navigatingPersonId === person.id ? 'is-navigating' : ''} ${isDragging ? 'shadow-lg border-primary/50' : ''}`}>
+          <div 
+            className={`w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0 text-base overflow-hidden shadow-sm relative group/avatar ${uploadingPersonId === person.id ? 'opacity-50 pointer-events-none' : ''}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onAvatarClick(e, person.id);
+            }}
+          >
+            {uploadingPersonId === person.id && (
+              <div className="absolute inset-0 flex items-center justify-center bg-black/20 z-20">
+                <Icon name="progress_activity" size={20} className="animate-spin text-white" />
+              </div>
+            )}
+            {person.avatar_url ? (
+              <img src={person.avatar_url} alt={displayableName} className="w-full h-full object-cover group-hover/avatar:opacity-50 transition-opacity" />
+            ) : (
+              <Icon name="mood" size={24} className="opacity-70 group-hover/avatar:opacity-40 transition-opacity" />
+            )}
+            <div className="absolute inset-0 bg-black/40 hidden group-hover/avatar:flex items-center justify-center rounded-full transition-opacity z-10">
+              <Icon name="edit" size={18} className="text-white opacity-90" />
+            </div>
+          </div>
+          <div className="flex-1 min-w-0 py-2">
+            <div className="flex items-baseline gap-1.5">
+              {person.country_code && <span className="text-sm" title={person.country_code}>{getFlagEmoji(person.country_code)}</span>}
+              <h2 className="text-base font-bold truncate">{displayableName}</h2>
+            </div>
+            <div className="flex flex-wrap gap-1 mt-1">
+              {person.tags?.map((tag: string) => (
+                <span 
+                  key={tag} 
+                  className="tag-badge text-[10px] px-1.5 py-0.5"
+                >
+                  #{tag}
+                </span>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-col items-end gap-1.5 justify-center h-full py-0.5 mr-8">
+            {!hideIntimacy && (
+              <div className="flex gap-0.5 text-yellow-400">
+                {person.closeness === 'special' && (
+                  <div className="flex items-center gap-0.5 bg-pink-100 text-pink-600 px-1.5 py-0.5 rounded-full text-[9px] font-bold border border-pink-200 shadow-sm">
+                    <Icon name="favorite" size={12} />
+                    {t('特別')}
+                  </div>
+                )}
+                {person.closeness === 'level_3' && <><Icon name="star" size={14} /><Icon name="star" size={14} /><Icon name="star" size={14} /></>}
+                {person.closeness === 'level_2' && <><Icon name="star" size={14} /><Icon name="star" size={14} /></>}
+                {person.closeness === 'level_1' && <Icon name="star" size={14} />}
+              </div>
+            )}
+          </div>
+        </Card>
+      </div>
+
+      <div 
+        {...attributes} 
+        {...listeners} 
+        className="absolute right-0 top-0 bottom-0 w-10 flex items-center justify-center cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 opacity-60 hover:opacity-100 transition-opacity touch-none z-10"
+        onClick={(e) => {
+          e.stopPropagation();
+          e.preventDefault();
+        }}
+      >
+        <Icon name="drag_indicator" size={20} />
+      </div>
+    </div>
+  );
+}
+
 export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 5,
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+  
+  const dndId = React.useId();
+
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+    
+    if (over && (active.id as string) !== over.id) {
+      // Find current indices in sortedPeople
+      const oldIndex = sortedPeople.findIndex((p) => p.id === (active.id as string));
+      const newIndex = sortedPeople.findIndex((p) => p.id === (over.id as string));
+      
+      if (oldIndex !== -1 && newIndex !== -1) {
+        // We only support custom ordering in 'custom' sort mode. 
+        // If they drag in another mode, we could just ignore or force switch to custom.
+        // Let's assume we allow it and force switch to custom later if needed, 
+        // but for now, we just update custom_order.
+        
+        const newArray = arrayMove(sortedPeople, oldIndex, newIndex);
+        const prevItem = newArray[newIndex - 1];
+        const nextItem = newArray[newIndex + 1];
+        
+        const getOrder = (item: any) => item?.custom_order ?? (new Date(item?.created_at || 0).getTime() / 1000);
+        
+        let newCustomOrder = 0;
+        let prevOrder = prevItem ? getOrder(prevItem) : null;
+        let nextOrder = nextItem ? getOrder(nextItem) : null;
+
+        if (prevOrder !== null && nextOrder !== null) {
+          if (prevOrder > nextOrder) {
+            newCustomOrder = (prevOrder + nextOrder) / 2;
+          } else {
+            newCustomOrder = prevOrder; // Force collision to be handled by cascade
+          }
+        } else if (prevOrder !== null) {
+          newCustomOrder = prevOrder - 1000;
+        } else if (nextOrder !== null) {
+          newCustomOrder = nextOrder + 1000;
+        } else {
+          newCustomOrder = Date.now() / 1000;
+        }
+
+        const tentativelyUpdatedArray = newArray.map(p => 
+          p.id === active.id ? { ...p, custom_order: newCustomOrder } : p
+        );
+
+        const finalArray = [...tentativelyUpdatedArray];
+        const updatesToBackend: { id: string, custom_order: number }[] = [];
+
+        // Enforce strict descending order to fix any identical custom_order collisions
+        for (let i = 1; i < finalArray.length; i++) {
+           let prevObjOrder = getOrder(finalArray[i - 1]);
+           let currentObjOrder = getOrder(finalArray[i]);
+           
+           if (currentObjOrder >= prevObjOrder) {
+               const fixedOrder = prevObjOrder - 0.001;
+               finalArray[i] = { ...finalArray[i], custom_order: fixedOrder };
+               if (finalArray[i].id !== active.id) {
+                 updatesToBackend.push({ id: finalArray[i].id as string, custom_order: fixedOrder });
+               }
+           }
+        }
+        
+        updatesToBackend.push({ 
+          id: active.id as string, 
+          custom_order: finalArray.find(p => p.id === active.id)!.custom_order 
+        });
+
+        // Optimistically update local SWR state
+        mutate('people', (current: any) => {
+          const baseArray = Array.isArray(current) ? current : initialPeople;
+          if (!Array.isArray(baseArray)) return baseArray;
+          return baseArray.map(p => {
+             const finalP = finalArray.find(f => f.id === p.id);
+             if (finalP) return { ...p, custom_order: finalP.custom_order };
+             return p;
+          });
+        }, { revalidate: false });
+        
+        // Ensure we are in custom sort mode
+        if (sortBy !== 'custom') {
+          setSortBy('custom');
+        }
+
+        // Send to backend
+        const results = await Promise.all(updatesToBackend.map(update => 
+          supabase.from('people').update({ custom_order: update.custom_order }).eq('id', update.id)
+        ));
+        
+        const hasError = results.some(r => r.error);
+        if (hasError) {
+          console.error("Sort update error:", results.find(r => r.error)?.error);
+          toast.error(t('エラー'), { description: t('並び替えの保存に失敗しました') });
+          mutate('people'); // Revert
+        }
+      }
+    }
+  };
+
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCountry, setFilterCountry] = useState<string[]>([]);
   const [filterCloseness, setFilterCloseness] = useState<string[]>([]);
   const [filterTag, setFilterTag] = useState<string[]>([]);
-  const [sortBy, setSortBy] = useState<string>('created_at_desc');
+  const [sortBy, setSortBy] = useState<string>('custom');
   const [showAllCountries, setShowAllCountries] = useState(false);
   const [showAllTags, setShowAllTags] = useState(false);
   const [backFromTag, setBackFromTag] = useState<string | null>(null);
@@ -55,12 +283,12 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
 
   // マウント時にセッションストレージから復元
   useEffect(() => {
-    const savedSearchQuery = sessionStorage.getItem('timeless_searchQuery');
-    const savedFilterCountry = sessionStorage.getItem('timeless_filterCountry');
-    const savedFilterCloseness = sessionStorage.getItem('timeless_filterCloseness');
-    const savedFilterTag = sessionStorage.getItem('timeless_filterTag');
-    const savedSortBy = sessionStorage.getItem('timeless_sortBy');
-    const savedBackFromTag = sessionStorage.getItem('timeless_backFromTag');
+    const savedSearchQuery = sessionStorage.getItem('reminia_searchQuery');
+    const savedFilterCountry = sessionStorage.getItem('reminia_filterCountry');
+    const savedFilterCloseness = sessionStorage.getItem('reminia_filterCloseness');
+    const savedFilterTag = sessionStorage.getItem('reminia_filterTag');
+    const savedSortBy = sessionStorage.getItem('reminia_sortBy');
+    const savedBackFromTag = sessionStorage.getItem('reminia_backFromTag');
 
     if (savedSearchQuery) setSearchQuery(savedSearchQuery);
     if (savedFilterCountry) {
@@ -96,21 +324,21 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
   // 状態が変わるたびにセッションストレージに保存
   useEffect(() => {
     if (!isRestored) return; // 復元前は保存しない（初期値で上書きしてしまうため）
-    sessionStorage.setItem('timeless_searchQuery', searchQuery);
-    sessionStorage.setItem('timeless_filterCountry', JSON.stringify(filterCountry));
-    sessionStorage.setItem('timeless_filterCloseness', JSON.stringify(filterCloseness));
-    sessionStorage.setItem('timeless_filterTag', JSON.stringify(filterTag));
-    sessionStorage.setItem('timeless_sortBy', sortBy);
+    sessionStorage.setItem('reminia_searchQuery', searchQuery);
+    sessionStorage.setItem('reminia_filterCountry', JSON.stringify(filterCountry));
+    sessionStorage.setItem('reminia_filterCloseness', JSON.stringify(filterCloseness));
+    sessionStorage.setItem('reminia_filterTag', JSON.stringify(filterTag));
+    sessionStorage.setItem('reminia_sortBy', sortBy);
   }, [searchQuery, filterCountry, filterCloseness, filterTag, sortBy, isRestored]);
 
   // 人のリストがロードされたらスクロール位置を復元
   useEffect(() => {
     if (!loading && isRestored) {
-      const savedScrollPos = sessionStorage.getItem('timeless_scrollPos');
+      const savedScrollPos = sessionStorage.getItem('reminia_scrollPos');
       if (savedScrollPos) {
         requestAnimationFrame(() => {
           window.scrollTo(0, parseInt(savedScrollPos, 10));
-          sessionStorage.removeItem('timeless_scrollPos'); // 一度復元したら削除
+          sessionStorage.removeItem('reminia_scrollPos'); // 一度復元したら削除
         });
       }
     }
@@ -146,6 +374,7 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
   const totalPeopleCount = people.length;
   
   const sortLabels: Record<string, string> = {
+    'custom': t('カスタム'),
     'created_at_desc': t('追加順 (新)'),
     'created_at_asc': t('追加順 (古)'),
     'met_at_desc': t('出会った順 (新)'),
@@ -163,11 +392,11 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
   };
 
   const activeFilters = [];
-  if (sortBy !== 'created_at_desc') {
+  if (sortBy !== 'custom') {
     activeFilters.push({
       id: 'sort',
       label: `${t('並び替え')}: ${sortLabels[sortBy]}`,
-      onClear: () => setSortBy('created_at_desc')
+      onClear: () => setSortBy('custom')
     });
   }
   if (filterCountry.length > 0) {
@@ -213,6 +442,12 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
 
     const fallback = (a.id || '').localeCompare(b.id || '');
     switch (sortBy) {
+      case 'custom': {
+        const orderA = a.custom_order ?? (new Date(a.created_at || 0).getTime() / 1000);
+        const orderB = b.custom_order ?? (new Date(b.created_at || 0).getTime() / 1000);
+        const diff = orderB - orderA; // Descending order (largest first)
+        return diff !== 0 ? diff : fallback;
+      }
       case 'created_at_desc': {
         const diff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
         return diff !== 0 ? diff : fallback;
@@ -336,16 +571,16 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
 
   const clearBackFromTag = () => {
     setBackFromTag(null);
-    sessionStorage.removeItem('timeless_backFromTag');
+    sessionStorage.removeItem('reminia_backFromTag');
   };
 
   return (
     <PageContainer
       isWide={true}
-      title="Timeless Encounters"
+      title="Reminia"
       onTitleClick={!backFromTag ? () => {
         setSearchQuery('');
-        setSortBy('created_at_desc');
+        setSortBy('custom');
         setFilterCountry([]);
         setFilterCloseness([]);
         setFilterTag([]);
@@ -373,7 +608,7 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
               e.preventDefault();
             }}
           >
-            <img src="/icon.png" alt="Timeless Encounters Logo" className="w-8 h-8 rounded-lg shadow-sm" />
+            <img src="/icon.png" alt="Reminia Logo" className="w-8 h-8 rounded-lg shadow-sm" />
           </Link>
         )
       }
@@ -450,7 +685,7 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
               {activeFilters.length > 0 && (
                 <button 
                   onClick={() => {
-                    setSortBy('created_at_desc');
+                    setSortBy('custom');
                     setFilterCountry([]);
                     setFilterCloseness([]);
                     setFilterTag([]);
@@ -472,6 +707,7 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
               >
+                <option value="custom">{t('カスタム')}</option>
                 <option value="created_at_desc">{t('追加順 (新)')}</option>
                 <option value="created_at_asc">{t('追加順 (古)')}</option>
                 <option value="met_at_desc">{t('出会った順 (新)')}</option>
@@ -634,81 +870,34 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
           {searchQuery ? t('見つかりませんでした') : t('まだ誰も登録されていません')}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-          {sortedPeople.map((person) => {
-            const displayableName = person.name || 'Unknown';
-            return (
-              <Link 
-                href={`/person/${person.id}`} 
-                key={person.id} 
-                className="block"
-                onMouseEnter={() => {
-                  // 詳細画面用のキャッシュを事前セットして遷移を高速化
-                  mutate(`person-${person.id}`, person, false);
-                }}
-                onClick={() => {
-                  sessionStorage.setItem('timeless_scrollPos', window.scrollY.toString());
-                  setNavigatingPersonId(person.id);
-                }}
-              >
-              <Card className={`flex items-center gap-3 cursor-pointer ${navigatingPersonId === person.id ? 'is-navigating' : ''}`}>
-                <div 
-                  className={`w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0 text-base overflow-hidden shadow-sm relative group ${uploadingPersonId === person.id ? 'opacity-50 pointer-events-none' : ''}`}
-                  onClick={(e) => handleAvatarClick(e, person.id)}
-                >
-                  {uploadingPersonId === person.id && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/20 z-20">
-                      <Icon name="progress_activity" size={20} className="animate-spin text-white" />
-                    </div>
-                  )}
-                  {person.avatar_url ? (
-                    <img src={person.avatar_url} alt={displayableName} className="w-full h-full object-cover group-hover:opacity-50 transition-opacity" />
-                  ) : (
-                    <Icon name="mood" size={24} className="opacity-70 group-hover:opacity-40 transition-opacity" />
-                  )}
-                  <div className="absolute inset-0 bg-black/40 hidden group-hover:flex items-center justify-center rounded-full transition-opacity z-10">
-                    <Icon name="edit" size={18} className="text-white opacity-90" />
-                  </div>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-baseline gap-1.5">
-                    {person.country_code && <span className="text-sm" title={person.country_code}>{getFlagEmoji(person.country_code)}</span>}
-                    <h2 className="text-base font-bold truncate">{displayableName}</h2>
-                  </div>
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {person.tags?.map(tag => (
-                      <span 
-                        key={tag} 
-                        className="tag-badge text-[10px] px-1.5 py-0.5"
-                      >
-                        #{tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <div className="flex flex-col items-end gap-1.5 justify-between h-full py-0.5">
-                  {!hideIntimacy && (
-                    <div className="flex gap-0.5 text-yellow-400">
-                      {person.closeness === 'special' && (
-                        <div className="flex items-center gap-0.5 bg-pink-100 text-pink-600 px-1.5 py-0.5 rounded-full text-[9px] font-bold border border-pink-200 shadow-sm">
-                          <Icon name="favorite" size={12} />
-                          {t('特別')}
-                        </div>
-                      )}
-                      {person.closeness === 'level_3' && <><Icon name="star" size={14} /><Icon name="star" size={14} /><Icon name="star" size={14} /></>}
-                      {person.closeness === 'level_2' && <><Icon name="star" size={14} /><Icon name="star" size={14} /></>}
-                      {person.closeness === 'level_1' && <Icon name="star" size={14} />}
-                    </div>
-                  )}
-                  
-
-
-                </div>
-              </Card>
-            </Link>
-          );
-        })}
-        </div>
+        <DndContext
+          id={dndId}
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleDragEnd}
+        >
+          <SortableContext items={sortedPeople.map(p => p.id)} strategy={rectSortingStrategy}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              {sortedPeople.map((person) => (
+                <SortablePersonCard
+                  key={person.id}
+                  person={person}
+                  displayableName={person.name || 'Unknown'}
+                  navigatingPersonId={navigatingPersonId}
+                  uploadingPersonId={uploadingPersonId}
+                  hideIntimacy={hideIntimacy}
+                  t={t}
+                  onAvatarClick={handleAvatarClick}
+                  onCardClick={() => {
+                    sessionStorage.setItem('reminia_scrollPos', window.scrollY.toString());
+                    setNavigatingPersonId(person.id);
+                    router.push(`/person/${person.id}`);
+                  }}
+                />
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
       )}
 
       {/* スピードダイヤル用背景オーバーレイ */}
