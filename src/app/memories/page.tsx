@@ -288,20 +288,20 @@ function MemoriesPageContent() {
       }
       headerRightElement={
         <div className="flex items-center gap-1">
-          <Link href="/" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label="人一覧">
+          <Link href="/" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label={t('人一覧')}>
             <Icon name="groups" size={24} />
           </Link>
-          <Link href="/memories" className="btn-icon btn-icon-active" aria-label="アルバム">
+          <Link href="/memories" className="btn-icon btn-icon-active" aria-label={t('アルバム')}>
             <Icon name="photo_album" size={24} />
           </Link>
           <button 
             className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity"
             onClick={() => setIsFeedbackModalOpen(true)}
-            aria-label="フィードバックを送信"
+            aria-label={t('フィードバックを送信')}
           >
             <Icon name="mail" size={24} />
           </button>
-          <Link href="/settings" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2" aria-label="設定">
+          <Link href="/settings" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2" aria-label={t('設定')}>
             <Icon name="settings" size={24} />
           </Link>
         </div>
@@ -348,7 +348,7 @@ function MemoriesPageContent() {
                 : "text-[var(--foreground)]/60 hover:bg-[var(--btn-icon-hover-bg)] hover:text-[var(--foreground)]"
             }`}
             onClick={() => setIsFilterOpen(!isFilterOpen)}
-            aria-label="フィルターを開く"
+            aria-label={t('フィルターを開く')}
           >
             <Icon name="tune" size={18} />
           </button>

@@ -10,46 +10,60 @@ interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
   t: (text: string, count?: number) => string;
+  isReady: boolean;
 }
 
 const LanguageContext = createContext<LanguageContextType>({
   language: 'ja',
   setLanguage: () => {},
   t: (text) => text,
+  isReady: false,
 });
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<Language>('ja');
+  const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
     // 1. ローカルストレージから取得
     const storedLang = localStorage.getItem('reminia_language') as Language;
+    let initialLang: Language = 'ja';
     if (storedLang === 'ja' || storedLang === 'en') {
-      setLanguageState(storedLang);
+      initialLang = storedLang;
     } else if (typeof navigator !== 'undefined') {
       // ユーザーが明示的に設定していない場合はブラウザの言語を使用
       const browserLang = navigator.language;
       if (browserLang && !browserLang.toLowerCase().startsWith('ja')) {
-        setLanguageState('en');
+        initialLang = 'en';
       }
     }
+    setLanguageState(initialLang);
 
     // 2. ログイン状態を確認し、DBから最新の言語を取得して同期
     const fetchLanguageFromDB = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-
-      const { data } = await supabase
-        .from('profiles')
-        .select('language')
-        .eq('id', session.user.id)
-        .maybeSingle();
-
-      if (data && data.language) {
-        if (data.language !== storedLang) {
-          localStorage.setItem('reminia_language', data.language);
-          setLanguageState(data.language as Language);
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) {
+          setIsReady(true);
+          return;
         }
+
+        const { data } = await supabase
+          .from('profiles')
+          .select('language')
+          .eq('id', session.user.id)
+          .maybeSingle();
+
+        if (data && data.language) {
+          if (data.language !== storedLang) {
+            localStorage.setItem('reminia_language', data.language);
+            setLanguageState(data.language as Language);
+          }
+        }
+      } catch (e) {
+        console.error('Error fetching language from DB:', e);
+      } finally {
+        setIsReady(true);
       }
     };
 
@@ -79,7 +93,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }, [language]);
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t }}>
+    <LanguageContext.Provider value={{ language, setLanguage, t, isReady }}>
       {children}
     </LanguageContext.Provider>
   );

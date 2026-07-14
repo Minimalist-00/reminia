@@ -679,7 +679,7 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
                             }
                           }
                         }}
-                        aria-label={isCustom ? "カスタム画像背景" : "画像ブラー背景"}
+                        aria-label={isCustom ? t("カスタム画像背景") : t("画像ブラー背景")}
                       >
                         {targetImage ? (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -707,7 +707,7 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
                       className={`w-8 h-8 rounded-full border-2 transition-transform flex-shrink-0 cursor-pointer ${isSelected ? 'border-foreground/50 scale-110' : 'border-transparent hover:scale-105'}`}
                       style={{ backgroundColor: option }}
                       onClick={() => setBgOption(option)}
-                      aria-label={`背景色 ${option}`}
+                      aria-label={`${t("背景色")} ${option}`}
                     />
                   );
                 })}

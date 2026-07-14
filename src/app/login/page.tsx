@@ -17,9 +17,25 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const { t, language, setLanguage } = useLanguage();
+  const { t, language, setLanguage, isReady } = useLanguage();
 
   useEffect(() => {
+    // 認証状態の変化を監視（自動ログインされた場合のハンドリング）
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' && session) {
+        router.push('/');
+        router.refresh();
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [router]);
+
+  useEffect(() => {
+    if (!isReady) return;
+
     const hash = window.location.hash;
     const search = window.location.search;
     const urlParams = new URLSearchParams(search);
@@ -33,19 +49,7 @@ export default function LoginPage() {
       toast.success(t('認証が完了しました'), { description: t('ログインしています...') });
       setLoading(true);
     }
-
-    // 認証状態の変化を監視（自動ログインされた場合のハンドリング）
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN' && session) {
-        router.push('/');
-        router.refresh();
-      }
-    });
-
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, [router]);
+  }, [isReady, t]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();

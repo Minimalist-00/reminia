@@ -302,7 +302,19 @@ const keys = [
   "解除する",
   "アカウント連携を解除しました",
   "最後の認証方法は解除できません",
-  "Googleアカウントを連携しました"
+  "Googleアカウントを連携しました",
+  "共有メニューを開けませんでした",
+  "枠に合わせて拡大",
+  "全体を表示",
+  "値を調整",
+  "人一覧",
+  "アルバム",
+  "フィードバックを送信",
+  "フィルターを開く",
+  "戻る",
+  "カスタム画像背景",
+  "画像ブラー背景",
+  "背景色"
 ];
 
 const translations: Record<string, string> = {
@@ -657,7 +669,19 @@ const translations: Record<string, string> = {
   "解除する": "Unlink",
   "アカウント連携を解除しました": "Account unlinked successfully",
   "最後の認証方法は解除できません": "Cannot unlink the last authentication method",
-  "Googleアカウントを連携しました": "Google account linked successfully"
+  "Googleアカウントを連携しました": "Google account linked successfully",
+  "共有メニューを開けませんでした": "Could not open share menu",
+  "枠に合わせて拡大": "Zoom to fit",
+  "全体を表示": "Show all",
+  "値を調整": "Adjust value",
+  "人一覧": "People list",
+  "アルバム": "Album",
+  "フィードバックを送信": "Send feedback",
+  "フィルターを開く": "Open filter",
+  "戻る": "Back",
+  "カスタム画像背景": "Custom image background",
+  "画像ブラー背景": "Blurred image background",
+  "背景色": "Background color"
 };
 
 // Check existing en.json

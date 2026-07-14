@@ -1,5 +1,6 @@
 import React from 'react';
 import { Icon } from '@/components/Icon';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface SliderEditorProps {
   value: number;
@@ -20,12 +21,14 @@ export const SliderEditor: React.FC<SliderEditorProps> = ({
   onCancel,
   leftAction
 }) => {
+  const { t } = useLanguage();
+
   return (
     <div className="flex items-center gap-4 w-full px-2 animate-in fade-in zoom-in duration-200">
       <button 
         onClick={onCancel}
         className="w-8 h-8 flex items-center justify-center text-foreground/70 hover:text-foreground hover:bg-foreground/10 rounded-full transition-colors flex-shrink-0 cursor-pointer"
-        aria-label="キャンセル"
+        aria-label={t('キャンセル')}
       >
         <Icon name="close" size={20} />
       </button>
@@ -40,13 +43,13 @@ export const SliderEditor: React.FC<SliderEditorProps> = ({
           value={value}
           onChange={(e) => onChange(Number(e.target.value))}
           className="w-full cursor-pointer accent-[var(--foreground)] m-0 align-middle"
-          aria-label="値を調整"
+          aria-label={t('値を調整')}
         />
       </div>
       <button 
         onClick={onSave}
         className="w-8 h-8 flex items-center justify-center text-primary hover:opacity-80 hover:bg-primary/10 rounded-full transition-colors flex-shrink-0 cursor-pointer"
-        aria-label="保存"
+        aria-label={t('保存')}
       >
         <Icon name="check" size={20} />
       </button>

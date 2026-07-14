@@ -312,13 +312,13 @@ function PersonDetailContent() {
         backHref={backHref}
         headerRightElement={
           <div className="flex items-center gap-1">
-            <Link href="/" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label="人一覧">
+            <Link href="/" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label={t('人一覧')}>
               <Icon name="groups" size={24} />
             </Link>
-            <Link href="/memories" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label="アルバム">
+            <Link href="/memories" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label={t('アルバム')}>
               <Icon name="photo_album" size={24} />
             </Link>
-            <Link href="/settings" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2" aria-label="設定">
+            <Link href="/settings" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2" aria-label={t('設定')}>
               <Icon name="settings" size={24} />
             </Link>
           </div>
@@ -348,13 +348,13 @@ function PersonDetailContent() {
       backHref={backHref}
       headerRightElement={
         <div className="flex items-center gap-1">
-          <Link href="/" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label="人一覧">
+          <Link href="/" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label={t('人一覧')}>
             <Icon name="groups" size={24} />
           </Link>
-          <Link href="/memories" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label="アルバム">
+          <Link href="/memories" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label={t('アルバム')}>
             <Icon name="photo_album" size={24} />
           </Link>
-          <Link href="/settings" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2" aria-label="設定">
+          <Link href="/settings" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2" aria-label={t('設定')}>
             <Icon name="settings" size={24} />
           </Link>
         </div>
@@ -445,8 +445,12 @@ function PersonDetailContent() {
             // 2. If we only have age at encounter
             if (person.age_at_encounter !== null) {
               const updatedDate = person.age_updated_at ? new Date(person.age_updated_at) : new Date(person.created_at || '');
-              const yearMonth = `${updatedDate.getFullYear()}年${updatedDate.getMonth() + 1}月`;
-              const encounterString = `${person.age_at_encounter}歳`;
+              const yearMonth = language === 'en'
+                ? `${updatedDate.toLocaleString('en-US', { month: 'long', year: 'numeric' })}`
+                : `${updatedDate.getFullYear()}年${updatedDate.getMonth() + 1}月`;
+              const encounterString = language === 'en'
+                ? `${person.age_at_encounter} years old`
+                : `${person.age_at_encounter}歳`;
               const memoSuffix = (person.age_memo && person.age_memo !== encounterString) ? `（${person.age_memo}）` : '';
               return (
                 <span className="text-sm text-foreground/70 flex items-center gap-1">
