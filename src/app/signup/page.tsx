@@ -125,8 +125,9 @@ export default function SignUpPage() {
           </div>
 
           <div className="flex flex-col gap-4 mt-4">
-            <Button type="submit" variant="primary" disabled={loading} className="w-full justify-center py-3">
-              {loading ? t('処理中...') : t('会員登録')}
+            <Button type="submit" variant="primary" disabled={loading} className="w-full justify-center py-3 flex items-center gap-2">
+              {loading && <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>}
+              {loading ? t('登録中...') : t('会員登録')}
             </Button>
             <div className="text-center mt-2 text-sm text-gray-500 dark:text-gray-400">
               {t('既にアカウントをお持ちですか？')}{' '}

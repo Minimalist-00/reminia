@@ -397,6 +397,18 @@ export default function SettingsPage() {
       if (user.identities) {
         setIdentities(user.identities);
       }
+
+      // sessionStorageから連携中のプロバイダを確認し、連携が成功しているか判定する
+      const linkingProvider = sessionStorage.getItem('linking_provider');
+      if (linkingProvider) {
+        const isLinked = user.identities?.some((id: any) => id.provider === linkingProvider);
+        if (isLinked) {
+          if (linkingProvider === 'google') {
+            toast.success(t('Googleアカウントを連携しました'));
+          }
+        }
+        sessionStorage.removeItem('linking_provider');
+      }
       
       const { data, error } = await supabase
         .from('profiles')
@@ -483,6 +495,9 @@ export default function SettingsPage() {
     toast.info(`Linking ${provider}...`);
     setIsLinking(provider);
     try {
+      // 連携処理の開始を記録
+      sessionStorage.setItem('linking_provider', provider);
+      
       const { error } = await supabase.auth.linkIdentity({
         provider,
         options: {
@@ -492,10 +507,12 @@ export default function SettingsPage() {
       console.log('linkIdentity result error:', error);
       if (error) {
         toast.error(t('エラー'), { description: error.message });
+        sessionStorage.removeItem('linking_provider');
       }
     } catch (error: any) {
       console.error('linkIdentity caught error:', error);
       toast.error(t('エラー'), { description: error.message });
+      sessionStorage.removeItem('linking_provider');
     } finally {
       setIsLinking(null);
     }

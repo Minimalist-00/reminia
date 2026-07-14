@@ -129,8 +129,9 @@ export default function LoginPage() {
           </div>
 
           <div className="flex flex-col gap-4 mt-4">
-            <Button type="submit" variant="primary" disabled={loading} className="w-full justify-center py-3">
-              {loading ? t('処理中...') : t('ログイン')}
+            <Button type="submit" variant="primary" disabled={loading} className="w-full justify-center py-3 flex items-center gap-2">
+              {loading && <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>}
+              {loading ? t('ログイン中...') : t('ログイン')}
             </Button>
             <div className="text-center mt-2 text-sm text-gray-500 dark:text-gray-400">
               {t('まだアカウントを作っていない？')}{' '}

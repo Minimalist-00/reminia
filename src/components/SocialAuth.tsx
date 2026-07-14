@@ -53,7 +53,7 @@ export function SocialAuth({ mode = 'login' }: SocialAuthProps) {
             </g>
           </svg>
         )}
-        <span>{t('Googleで続ける')}</span>
+        <span>{loadingProvider === 'google' ? t('接続中...') : t('Googleで続ける')}</span>
       </button>
     </div>
   );

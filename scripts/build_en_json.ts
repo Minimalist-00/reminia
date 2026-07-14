@@ -272,6 +272,9 @@ const keys = [
   "既にアカウントをお持ちですか？",
   "認証が完了しました",
   "ログインしています...",
+  "ログイン中...",
+  "接続中...",
+  "登録中...",
   "新しくアカウントを作成して、繋がりを記録しよう",
   "退会する",
   "本当にアカウントを削除しますか？",
@@ -298,7 +301,8 @@ const keys = [
   "このアカウントでのログインができなくなります。",
   "解除する",
   "アカウント連携を解除しました",
-  "最後の認証方法は解除できません"
+  "最後の認証方法は解除できません",
+  "Googleアカウントを連携しました"
 ];
 
 const translations: Record<string, string> = {
@@ -623,6 +627,9 @@ const translations: Record<string, string> = {
   "既にアカウントをお持ちですか？": "Already have an account?",
   "認証が完了しました": "Verification completed",
   "ログインしています...": "Logging in...",
+  "ログイン中...": "Logging in...",
+  "接続中...": "Connecting...",
+  "登録中...": "Registering...",
   "新しくアカウントを作成して、繋がりを記録しよう": "Create a new account and start recording your connections",
   "退会する": "Delete Account",
   "本当にアカウントを削除しますか？": "Are you sure you want to delete your account?",
@@ -649,7 +656,8 @@ const translations: Record<string, string> = {
   "このアカウントでのログインができなくなります。": "You will no longer be able to log in using this account.",
   "解除する": "Unlink",
   "アカウント連携を解除しました": "Account unlinked successfully",
-  "最後の認証方法は解除できません": "Cannot unlink the last authentication method"
+  "最後の認証方法は解除できません": "Cannot unlink the last authentication method",
+  "Googleアカウントを連携しました": "Google account linked successfully"
 };
 
 // Check existing en.json
