@@ -235,6 +235,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      delete_current_user: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       rename_tag: {
         Args: {
           old_tag: string

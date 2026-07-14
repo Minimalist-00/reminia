@@ -13,7 +13,7 @@ const fetcher = async () => {
 
   if (error) {
     console.error('Error fetching people:', error);
-    return [];
+    throw error;
   }
   return data as Person[];
 };

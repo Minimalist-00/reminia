@@ -35,7 +35,7 @@ const memoriesFetcher = async (personId: string) => {
 };
 
 export function usePerson(id: string) {
-  const { data, error, isLoading, mutate } = useSWR<Person>(
+  const { data, error, isLoading, mutate } = useSWR<Person | null>(
     id ? `person-${id}` : null,
     () => personFetcher(id),
     {
