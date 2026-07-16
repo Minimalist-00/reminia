@@ -31,10 +31,14 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
     const originalBodyOverflow = document.body.style.overflow;
     const originalHtmlOverflow = document.documentElement.style.overflow;
 
-    document.body.style.overflow = 'hidden';
-    document.documentElement.style.overflow = 'hidden';
+    // スクロール位置の復元を妨げないように、スクロールロックを少し遅延させる
+    const timerId = setTimeout(() => {
+      document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflow = 'hidden';
+    }, 150);
 
     return () => {
+      clearTimeout(timerId);
       document.body.style.overflow = originalBodyOverflow;
       document.documentElement.style.overflow = originalHtmlOverflow;
     };

@@ -62,6 +62,13 @@ function PersonDetailContent() {
   const [userBirthDateStr, setUserBirthDateStr] = useState<string | null>(null);
   const lastOpenedMemoryId = useRef<string | null>(null);
 
+  const [isRestoringModal, setIsRestoringModal] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return !!sessionStorage.getItem('reminia_reopenMemoryId');
+    }
+    return false;
+  });
+
   const [isEditingName, setIsEditingName] = useState(false);
   const [editNameValue, setEditNameValue] = useState("");
   const [isEditingMemo, setIsEditingMemo] = useState(false);
@@ -70,6 +77,30 @@ function PersonDetailContent() {
   const [isTagsExpanded, setIsTagsExpanded] = useState(false);
   const [isMemoriesExpanded, setIsMemoriesExpanded] = useState(false);
   const [isTutorialModalOpen, setIsTutorialModalOpen] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (!selectedMemory && document.body.style.overflow !== 'hidden') {
+        sessionStorage.setItem(`reminia_scroll_${window.location.pathname}`, window.scrollY.toString());
+      }
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [selectedMemory]);
+
+  useEffect(() => {
+    if (memories.length > 0 && !loadingMemories) {
+      const savedScroll = sessionStorage.getItem(`reminia_scroll_${window.location.pathname}`);
+      if (savedScroll) {
+        const y = parseInt(savedScroll, 10);
+        if (!isNaN(y)) {
+          setTimeout(() => window.scrollTo(0, y), 10);
+          setTimeout(() => window.scrollTo(0, y), 100);
+          setTimeout(() => window.scrollTo(0, y), 300);
+        }
+      }
+    }
+  }, [memories.length, loadingMemories]);
 
   useEffect(() => {
     if (memoryIdQuery && memories.length > 0 && !loadingMemories) {
@@ -94,7 +125,14 @@ function PersonDetailContent() {
           setSelectedMemory(mem);
           setCurrentImageIndex(0);
           sessionStorage.removeItem('reminia_reopenMemoryId');
+          // モーダルの描画とスクロール復元を少し待ってからオーバーレイを解除
+          setTimeout(() => setIsRestoringModal(false), 150);
+        } else {
+          setIsRestoringModal(false);
+          sessionStorage.removeItem('reminia_reopenMemoryId');
         }
+      } else {
+        setIsRestoringModal(false);
       }
     }
   }, [memoryIdQuery, memories, loadingMemories]);
@@ -356,11 +394,23 @@ function PersonDetailContent() {
   return (
     <PageContainer
       isWide={true}
-      title={t('プロフィール')}
-      backHref={backHref}
+      title={isEditingName ? t('名前を編集') : (person?.name || '')}
+      onTitleClick={() => setIsEditingName(true)}
+      headerLeftElement={
+        <Link 
+          href={backHref}
+          className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -ml-2"
+          aria-label={t('戻る')}
+        >
+          <Icon name="arrow_back" size={24} />
+        </Link>
+      }
       headerRightElement={
         <div className="flex items-center gap-1">
-          <Link href="/" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label={t('人一覧')}>
+          {/* 画面切り替わりのチラつき防止用オーバーレイ */}
+          {isRestoringModal && (
+            <div className="fixed inset-0 z-[100] bg-background"></div>
+          )}<Link href="/" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label={t('人一覧')}>
             <Icon name="groups" size={24} />
           </Link>
           <Link href="/memories" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label={t('アルバム')}>

@@ -77,18 +77,18 @@ export function TutorialModal({
               <div className="relative flex flex-col items-end gap-3 p-4 bg-foreground/5 rounded-2xl border border-foreground/10 shrink-0">
                 <div className="flex items-center gap-3">
                   <span className="text-xs font-bold bg-foreground text-background px-2.5 py-1.5 rounded-lg shadow-sm sm:hidden">{t('思い出を追加')}</span>
-                  <div className="w-10 h-10 rounded-full bg-[#2A3441] text-white flex items-center justify-center shadow-md mr-1">
-                    <Icon name="edit_note" size={20} />
+                  <div className="w-10 h-10 rounded-full bg-white dark:bg-gray-800 text-primary flex items-center justify-center shadow-md mr-1 border border-foreground/5">
+                    <Icon name="history_edu" size={20} />
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-xs font-bold bg-foreground text-background px-2.5 py-1.5 rounded-lg shadow-sm sm:hidden">{t('人物を追加')}</span>
-                  <div className="w-10 h-10 rounded-full bg-[#2A3441] text-white flex items-center justify-center shadow-md mr-1">
+                  <div className="w-10 h-10 rounded-full bg-white dark:bg-gray-800 text-primary flex items-center justify-center shadow-md mr-1 border border-foreground/5">
                     <Icon name="person_add" size={20} />
                   </div>
                 </div>
-                <div className="w-12 h-12 rounded-full bg-[#2A3441] text-white flex items-center justify-center shadow-lg mt-1 border-2 border-blue-500">
-                  <Icon name="close" size={24} />
+                <div className="w-12 h-12 rounded-full bg-white dark:bg-gray-800 text-foreground flex items-center justify-center shadow-lg mt-1 border-2 border-blue-500 dark:border-blue-400 rotate-[135deg]">
+                  <Icon name="add" size={28} />
                 </div>
               </div>
             </div>
