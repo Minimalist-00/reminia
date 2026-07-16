@@ -19,30 +19,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const { t, language, setLanguage, isReady } = useLanguage();
 
-  useEffect(() => {
-    // 認証状態の変化を監視（自動ログインされた場合のハンドリング）
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (event === 'SIGNED_IN' && session) {
-        const isNewUser = Date.now() - new Date(session.user.created_at).getTime() < 15000;
-        
-        if (isNewUser && session.user.app_metadata?.provider === 'google') {
-          // ログイン画面から新規アカウントを作成してしまった場合、アカウントを削除してエラーにする
-          await supabase.rpc('delete_current_user');
-          await supabase.auth.signOut();
-          toast.error(t('アカウントが存在しません'), { description: t('会員登録を行ってください。') });
-          setLoading(false);
-          return;
-        }
-
-        router.push('/');
-        router.refresh();
-      }
-    });
-
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, [router]);
+  // AuthListenerがグローバルでonAuthStateChangeを監視・リダイレクト処理を行うため、ここでは省略
 
   useEffect(() => {
     if (!isReady) return;

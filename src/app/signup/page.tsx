@@ -19,19 +19,7 @@ export default function SignUpPage() {
   const [loading, setLoading] = useState(false);
   const { t, language, setLanguage } = useLanguage();
 
-  useEffect(() => {
-    // 認証状態の変化を監視（自動ログインされた場合のハンドリング）
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN' && session) {
-        router.push('/');
-        router.refresh();
-      }
-    });
-
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, [router]);
+  // AuthListenerがグローバルでonAuthStateChangeを監視・リダイレクト処理を行うため、ここでは省略
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();

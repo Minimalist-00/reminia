@@ -15,6 +15,9 @@ export function SocialAuth({ mode = 'login' }: SocialAuthProps) {
 
   const handleOAuthLogin = async (provider: 'google' | 'apple') => {
     setLoadingProvider(provider);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('oauth_intent', mode);
+    }
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider,

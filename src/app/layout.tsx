@@ -24,6 +24,7 @@ export const viewport: Viewport = {
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { Toaster } from "sonner";
+import { AuthListener } from "@/components/AuthListener";
 
 export default function RootLayout({
   children,
@@ -69,6 +70,7 @@ export default function RootLayout({
         <div className="w-full min-h-screen flex flex-col relative">
           <ThemeProvider>
             <LanguageProvider>
+              <AuthListener />
               {children}
             </LanguageProvider>
           </ThemeProvider>

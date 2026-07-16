@@ -69,25 +69,24 @@ export function BetaWelcomeModal() {
 
           <div className="bg-primary/5 p-3 rounded-2xl flex flex-col gap-3">
             <span className="font-bold text-primary text-xs uppercase tracking-wider">{t('このアプリでできること')}</span>
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-0.5">
-                <div className="flex items-center gap-1.5 font-bold text-primary">
-                  <Icon name="person_add" size={18} />
-                  <span>{t('人物登録')}</span>
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-0.5">
+                  <div className="flex items-center gap-1.5 font-bold text-primary">
+                    <Icon name="person_add" size={18} />
+                    <span>{t('人の追加')}</span>
+                  </div>
+                  <span className="text-xs">{t('出会った人の情報や仲の良さ、きっかけを記録。')}</span>
                 </div>
-                <span className="text-xs">{t('出会った人の情報や仲の良さ、きっかけを記録。')}</span>
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <div className="flex items-center gap-1.5 font-bold text-primary">
-                  <Icon name="auto_awesome" size={18} />
-                  <span>{t('AI自動入力')}</span>
+                <div className="flex items-start gap-1.5 text-xs text-primary/80 bg-primary/5 p-2 rounded-lg">
+                  <Icon name="auto_awesome" size={14} className="shrink-0 mt-0.5" />
+                  <span className="leading-relaxed">{t('AI自動入力を使えば、人に関するメモを雑に貼り付けたり、複数人の情報を一気に入力して自動で整理することもできるよ。')}</span>
                 </div>
-                <span className="text-xs">{t('人に関するメモを雑に貼り付けたり、複数人の情報を一気に入力して、AIが自動で情報を整理するよ。')}</span>
               </div>
               <div className="flex flex-col gap-0.5">
                 <div className="flex items-center gap-1.5 font-bold text-primary">
                   <Icon name="photo_album" size={18} />
-                  <span>{t('思い出')}</span>
+                  <span>{t('モーメントの記録')}</span>
                 </div>
                 <span className="text-xs">{t('人との思い出を写真やテキストで、人の情報と紐付けて保存ができるよ。')}</span>
               </div>

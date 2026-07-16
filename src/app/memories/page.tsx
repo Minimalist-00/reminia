@@ -43,10 +43,11 @@ type Memory = Database['public']['Tables']['memories']['Row'];
 
 function SortableMemoryListCard({ memory, onClick, t }: { memory: Memory, onClick: () => void, t: any }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: memory.id });
-  const style = {
-    transform: CSS.Transform.toString(transform),
+  const style: React.CSSProperties = {
+    transform: CSS.Translate.toString(transform),
     transition,
     zIndex: isDragging ? 10 : undefined,
+    WebkitTouchCallout: 'none',
   };
   const displayableTitle = memory.title || t('タイトルなし');
 
@@ -54,7 +55,7 @@ function SortableMemoryListCard({ memory, onClick, t }: { memory: Memory, onClic
     <Card 
       ref={setNodeRef}
       style={style}
-      className={`flex items-center gap-3 p-3 transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] active:translate-y-0 relative ${isDragging ? 'opacity-50 ring-2 ring-primary shadow-2xl z-50' : ''}`}
+      className={`select-none flex items-center gap-3 p-3 transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] active:translate-y-0 relative ${isDragging ? 'opacity-50 ring-2 ring-primary shadow-2xl z-50' : ''}`}
     >
       <div className="flex-1 flex items-center gap-3 min-w-0 cursor-pointer" onClick={onClick}>
         <div className="w-16 h-16 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden relative">
@@ -110,10 +111,11 @@ function SortableMemoryListCard({ memory, onClick, t }: { memory: Memory, onClic
 
 function SortableMemoryGridCard({ memory, onClick, t }: { memory: Memory, onClick: () => void, t: any }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: memory.id });
-  const style = {
-    transform: CSS.Transform.toString(transform),
+  const style: React.CSSProperties = {
+    transform: CSS.Translate.toString(transform),
     transition,
     zIndex: isDragging ? 10 : undefined,
+    WebkitTouchCallout: 'none',
   };
   const displayableTitle = memory.title || t('タイトルなし');
 
@@ -123,7 +125,7 @@ function SortableMemoryGridCard({ memory, onClick, t }: { memory: Memory, onClic
       style={style}
       {...attributes}
       {...listeners}
-      className={`aspect-square bg-foreground/5 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow relative touch-none cursor-pointer ${isDragging ? 'opacity-50 ring-2 ring-primary shadow-2xl scale-105 z-50' : ''}`}
+      className={`select-none aspect-square bg-foreground/5 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow relative touch-none cursor-pointer ${isDragging ? 'opacity-50 ring-2 ring-primary shadow-2xl scale-105 z-50' : ''}`}
       onClick={(e) => {
         if (!isDragging) {
            onClick();
