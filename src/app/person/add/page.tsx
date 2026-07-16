@@ -22,6 +22,7 @@ import { SortableImageList } from '@/components/SortableImageList';
 import { PersonFormFields, PersonFormData } from '@/components/PersonFormFields';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { ImageDropzone } from '@/components/ImageDropzone';
+import { DatePicker } from '@/components/DatePicker';
 
 type ClosenessLevel = Database['public']['Enums']['closeness_level'];
 
@@ -218,7 +219,7 @@ export default function AddPersonPage() {
       const validMemories = memories.filter(m => m.title.trim() || m.description.trim() || m.happenedAt || m.location.trim() || m.imageUrls.length > 0);
       
       if (validMemories.length > 0) {
-        const memoryRecords = validMemories.map(m => ({
+        const memoryRecords = validMemories.map((m, index) => ({
           person_id: newPerson.id,
           title: m.title.trim() || null,
           happened_at: m.happenedAt || null,
@@ -227,6 +228,7 @@ export default function AddPersonPage() {
           image_urls: m.imageUrls.length > 0 ? m.imageUrls : null,
           thumbnail_url: m.thumbnailUrl || null,
           shared_with_ids: [],
+          custom_order: Date.now() / 1000 - index,
         }));
         
         const { data: insertedMemories, error: memoryError } = await supabase
@@ -544,28 +546,22 @@ function MemoryInputBlock({
       />
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="flex-1">
-          <Input 
-            label={t('いつ')} 
-            type="text"
-            placeholder={t('例: 2024年夏')}
-            value={memory.happenedAt}
-            onChange={(e) => onChange({ ...memory, happenedAt: e.target.value })}
-            onClear={() => onChange({ ...memory, happenedAt: '' })}
-            rightElement={
-              <div className="relative flex items-center justify-center w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
-                <Icon name="calendar_today" size={20} className="text-gray-500 pointer-events-none" />
-                <input 
-                  type="date"
-                  className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                  onChange={(e) => {
-                    if (e.target.value) {
-                      onChange({ ...memory, happenedAt: e.target.value.replace(/-/g, '/') });
-                    }
-                  }}
+          <div className="relative z-[100]">
+            <Input 
+              label={t('いつ')} 
+              type="text"
+              placeholder={t('例: 2024年夏')}
+              value={memory.happenedAt}
+              onChange={(e) => onChange({ ...memory, happenedAt: e.target.value })}
+              onClear={() => onChange({ ...memory, happenedAt: '' })}
+              rightElement={
+                <DatePicker 
+                  value={memory.happenedAt} 
+                  onChange={(val) => onChange({ ...memory, happenedAt: val })} 
                 />
-              </div>
-            }
-          />
+              }
+            />
+          </div>
         </div>
         <div className="flex-1">
           <Input 

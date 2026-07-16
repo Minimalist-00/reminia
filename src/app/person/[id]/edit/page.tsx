@@ -21,6 +21,7 @@ import { getAgeDisplayString } from '@/utils/age';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { PageContainer } from '@/components/PageContainer';
 import { ImageDropzone } from '@/components/ImageDropzone';
+import { DatePicker } from '@/components/DatePicker';
 
 type ClosenessLevel = Database['public']['Enums']['closeness_level'];
 
@@ -395,27 +396,21 @@ export default function EditPersonPage() {
               onChange={setCountry}
             />
 
-            <Input 
-              label={t('いつ出会ったか')} 
-              type="text"
-              placeholder={t('例: 2024年、20歳の時')}
-              value={metAt}
-              onChange={(e) => setMetAt(e.target.value)}
-              rightElement={
-                <div className="relative flex items-center justify-center w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
-                  <Icon name="calendar_today" size={20} className="text-gray-500 pointer-events-none" />
-                  <input 
-                    type="date"
-                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                    onChange={(e) => {
-                      if (e.target.value) {
-                        setMetAt(e.target.value.replace(/-/g, '/'));
-                      }
-                    }}
+            <div className="relative z-[100]">
+              <Input 
+                label={t('いつ出会ったか')} 
+                type="text"
+                placeholder={t('例: 2024年、20歳の時')}
+                value={metAt}
+                onChange={(e) => setMetAt(e.target.value)}
+                rightElement={
+                  <DatePicker 
+                    value={metAt} 
+                    onChange={setMetAt} 
                   />
-                </div>
-              }
-            />
+                }
+              />
+            </div>
 
             <div className="flex flex-col gap-2">
               <label className="text-sm font-bold">{t('性別')}</label>

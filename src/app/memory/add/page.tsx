@@ -21,6 +21,7 @@ import { CategoryInput } from '@/components/CategoryInput';
 import { getFlagEmoji } from '@/utils/country';
 import { ImageDropzone } from '@/components/ImageDropzone';
 import { AutoResizeTextarea } from '@/components/AutoResizeTextarea';
+import { DatePicker } from '@/components/DatePicker';
 
 export default function GlobalAddMemoryPage() {
   const router = useRouter();
@@ -149,6 +150,7 @@ export default function GlobalAddMemoryPage() {
       thumbnail_url: thumbnailUrl || null,
       categories: categories.length > 0 ? categories : null,
       shared_with_ids: selectedPersonIds.length > 1 ? selectedPersonIds : null,
+      custom_order: Date.now() / 1000,
     };
 
     const { error, data: newMemories } = await supabase
@@ -158,7 +160,7 @@ export default function GlobalAddMemoryPage() {
 
     if (error) {
       setIsSubmitting(false);
-      console.error('Error saving memories:', error);
+      console.error('Error saving memories:', JSON.stringify(error), error);
       toast.error(t('エラー'), { description: t('保存に失敗しました') });
       return;
     }
@@ -373,28 +375,22 @@ export default function GlobalAddMemoryPage() {
               )}
             </div>
 
-            <Input 
-              label={t('いつ')} 
-              type="text"
-              placeholder={t('例: 2024年夏')}
-              value={happenedAt}
-              onChange={(e) => setHappenedAt(e.target.value)}
-              onClear={() => setHappenedAt('')}
-              rightElement={
-                <div className="relative flex items-center justify-center w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
-                  <Icon name="calendar_today" size={20} className="text-gray-500 pointer-events-none" />
-                  <input 
-                    type="date"
-                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                    onChange={(e) => {
-                      if (e.target.value) {
-                        setHappenedAt(e.target.value.replace(/-/g, '/'));
-                      }
-                    }}
+            <div className="relative z-[100]">
+              <Input
+                label={t('いつ')}
+                type="text"
+                placeholder={t('例: 2024年夏')}
+                value={happenedAt}
+                onChange={(e) => setHappenedAt(e.target.value)}
+                onClear={() => setHappenedAt('')}
+                rightElement={
+                  <DatePicker 
+                    value={happenedAt} 
+                    onChange={setHappenedAt} 
                   />
-                </div>
-              }
-            />
+                }
+              />
+            </div>
 
             <Input 
               label={t('どこで')} 

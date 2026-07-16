@@ -8,6 +8,7 @@ import { Database } from '@/types/database.types';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useRecentTags } from '@/hooks/useRecentTags';
 import { ImageDropzone } from '@/components/ImageDropzone';
+import { DatePicker } from '@/components/DatePicker';
 
 type ClosenessLevel = Database['public']['Enums']['closeness_level'];
 type GenderType = Database['public']['Enums']['gender_type'];
@@ -166,27 +167,21 @@ export function PersonFormFields({
         onChange={(val) => updateField('country', val)}
       />
 
-      <Input 
-        label={t('いつ出会ったか')} 
-        type="text"
-        placeholder={t('例: 2024年、20歳の時')}
-        value={data.metAt}
-        onChange={(e) => updateField('metAt', e.target.value)}
-        rightElement={
-          <div className="relative flex items-center justify-center w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
-            <Icon name="calendar_today" size={20} className="text-gray-500 pointer-events-none" />
-            <input 
-              type="date"
-              className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-              onChange={(e) => {
-                if (e.target.value) {
-                  updateField('metAt', e.target.value.replace(/-/g, '/'));
-                }
-              }}
+      <div className="relative z-[100]">
+        <Input 
+          label={t('いつ出会ったか')} 
+          type="text"
+          placeholder={t('例: 2024年、20歳の時')}
+          value={data.metAt}
+          onChange={(e) => updateField('metAt', e.target.value)}
+          rightElement={
+            <DatePicker 
+              value={data.metAt} 
+              onChange={(val) => updateField('metAt', val)} 
             />
-          </div>
-        }
-      />
+          }
+        />
+      </div>
 
       <div className="flex flex-col gap-2">
         <label className="text-sm font-bold">{t('性別')}</label>

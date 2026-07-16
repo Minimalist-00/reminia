@@ -19,6 +19,7 @@ import { usePeople } from '@/hooks/usePeople';
 import { useAllMemories } from '@/hooks/useAllMemories';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { BetaBadge } from '@/components/BetaBadge';
+import { DatePicker } from '@/components/DatePicker';
 
 import {
   DndContext,
@@ -851,16 +852,30 @@ export default function SettingsPage() {
           <div className="settings-field-group">
             <label className="settings-field-label">{t('生年月日')}</label>
             <div className="settings-input">
-              <Input
-                type="date"
-                value={birthDate}
-                onChange={(e) => setBirthDate(e.target.value)}
-                onBlur={() => saveProfileField('birth_date', birthDate)}
-                onClear={() => {
-                  setBirthDate('');
-                  saveProfileField('birth_date', null);
-                }}
-              />
+              <div className="relative z-[100]">
+                <Input
+                  type="text"
+                  value={birthDate}
+                  onChange={(e) => {
+                    setBirthDate(e.target.value);
+                    saveProfileField('birth_date', e.target.value);
+                  }}
+                  onBlur={() => saveProfileField('birth_date', birthDate)}
+                  onClear={() => {
+                    setBirthDate('');
+                    saveProfileField('birth_date', null);
+                  }}
+                  rightElement={
+                    <DatePicker 
+                      value={birthDate} 
+                      onChange={(val) => {
+                        setBirthDate(val);
+                        saveProfileField('birth_date', val);
+                      }} 
+                    />
+                  }
+                />
+              </div>
             </div>
           </div>
         </div>

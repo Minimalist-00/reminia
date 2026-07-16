@@ -20,6 +20,7 @@ import { CategoryInput } from '@/components/CategoryInput';
 import { getSortValueFromDateString } from '@/utils/date';
 import { ImageDropzone } from '@/components/ImageDropzone';
 import { AutoResizeTextarea } from '@/components/AutoResizeTextarea';
+import { DatePicker } from '@/components/DatePicker';
 
 export default function AddMemoryPage() {
   const params = useParams();
@@ -148,6 +149,7 @@ export default function AddMemoryPage() {
         image_urls: imageUrls.length > 0 ? imageUrls : null,
         thumbnail_url: thumbnailUrl || null,
         categories: categories.length > 0 ? categories : null,
+        custom_order: Date.now() / 1000,
       })
       .select()
       .single();
@@ -305,28 +307,22 @@ export default function AddMemoryPage() {
               )}
             </div>
 
-            <Input 
-              label={t('いつ')} 
-              type="text"
-              placeholder={t('例: 2024年夏')}
-              value={happenedAt}
-              onChange={(e) => setHappenedAt(e.target.value)}
-              onClear={() => setHappenedAt('')}
-              rightElement={
-                <div className="relative flex items-center justify-center w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
-                  <Icon name="calendar_today" size={20} className="text-gray-500 pointer-events-none" />
-                  <input 
-                    type="date"
-                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                    onChange={(e) => {
-                      if (e.target.value) {
-                        setHappenedAt(e.target.value.replace(/-/g, '/'));
-                      }
-                    }}
+            <div className="relative z-[100]">
+              <Input 
+                label={t('いつ')} 
+                type="text"
+                placeholder={t('例: 2024年夏')}
+                value={happenedAt}
+                onChange={(e) => setHappenedAt(e.target.value)}
+                onClear={() => setHappenedAt('')}
+                rightElement={
+                  <DatePicker 
+                    value={happenedAt} 
+                    onChange={setHappenedAt} 
                   />
-                </div>
-              }
-            />
+                }
+              />
+            </div>
 
             <Input 
               label={t('どこで')} 
