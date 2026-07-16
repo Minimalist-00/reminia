@@ -17,6 +17,7 @@ import { supabase } from '@/utils/supabase/client';
 import { toast } from 'sonner';
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { TutorialModal } from '@/components/TutorialModal';
 import { PageContainer } from '@/components/PageContainer';
 import { MemoryModal } from '@/components/MemoryModal';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
@@ -65,6 +66,10 @@ function PersonDetailContent() {
   const [editNameValue, setEditNameValue] = useState("");
   const [isEditingMemo, setIsEditingMemo] = useState(false);
   const [editMemoValue, setEditMemoValue] = useState("");
+
+  const [isTagsExpanded, setIsTagsExpanded] = useState(false);
+  const [isMemoriesExpanded, setIsMemoriesExpanded] = useState(false);
+  const [isTutorialModalOpen, setIsTutorialModalOpen] = useState(false);
 
   useEffect(() => {
     if (memoryIdQuery && memories.length > 0 && !loadingMemories) {
@@ -318,6 +323,13 @@ function PersonDetailContent() {
             <Link href="/memories" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label={t('アルバム')}>
               <Icon name="photo_album" size={24} />
             </Link>
+            <button 
+              className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity"
+              onClick={() => setIsTutorialModalOpen(true)}
+              aria-label={t('ヘルプ')}
+            >
+              <Icon name="lightbulb" size={24} />
+            </button>
             <Link href="/settings" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2" aria-label={t('設定')}>
               <Icon name="settings" size={24} />
             </Link>
@@ -354,6 +366,13 @@ function PersonDetailContent() {
           <Link href="/memories" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label={t('アルバム')}>
             <Icon name="photo_album" size={24} />
           </Link>
+          <button 
+            className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity"
+            onClick={() => setIsTutorialModalOpen(true)}
+            aria-label={t('ヘルプ')}
+          >
+            <Icon name="lightbulb" size={24} />
+          </button>
           <Link href="/settings" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2" aria-label={t('設定')}>
             <Icon name="settings" size={24} />
           </Link>
@@ -671,6 +690,10 @@ function PersonDetailContent() {
         onClose={handleCropClose}
         imageSrc={cropImageSrc || ''}
         onCropCompleteAction={handleCropComplete}
+      />
+      <TutorialModal 
+        isOpen={isTutorialModalOpen} 
+        onClose={() => setIsTutorialModalOpen(false)} 
       />
     </PageContainer>
   );

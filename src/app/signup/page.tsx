@@ -67,9 +67,9 @@ export default function SignUpPage() {
   return (
     <div className="flex flex-col flex-1 p-6 items-center justify-center relative min-h-[80vh]">
 
-      <div className="w-full max-w-sm flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4">
+      <div className="w-full max-w-sm flex flex-col animate-in fade-in slide-in-from-bottom-4">
 
-        <div className="text-center flex flex-col gap-2">
+        <div className="text-center flex flex-col gap-2 mb-8">
           <div className="w-16 h-16 mx-auto bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center mb-2 shadow-sm">
             <Icon name="person_add" size={32} />
           </div>
@@ -81,68 +81,73 @@ export default function SignUpPage() {
           <p className="text-sm text-gray-500 mt-1">{t('新しくアカウントを作成して、繋がりを記録しよう')}</p>
         </div>
 
-        <SocialAuth mode="signup" />
+        <div className="flex flex-col gap-6">
+          <form onSubmit={handleSignUp} className="flex flex-col gap-4">
+            <Input
+              label={t('メールアドレス')}
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              placeholder="you@example.com"
+            />
+            <div className="flex flex-col gap-1">
+              <Input
+                label={t('パスワード')}
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onKeyDown={handlePasswordKeyDown}
+                showTogglePassword
+                required
+                placeholder="••••••••"
+              />
+              <p className="text-xs text-gray-500">{t('※パスワードは6文字以上で入力してください')}</p>
+            </div>
 
-        <div className="flex items-center gap-4">
-          <div className="h-px bg-gray-200 dark:bg-white/10 flex-1"></div>
-          <span className="text-xs text-gray-500 font-medium">{t('または')}</span>
-          <div className="h-px bg-gray-200 dark:bg-white/10 flex-1"></div>
+            <div className="flex flex-col gap-4 mt-2">
+              <Button type="submit" variant="primary" disabled={loading} className="w-full justify-center py-3 flex items-center gap-2">
+                {loading && <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>}
+                {loading ? t('登録中...') : t('会員登録')}
+              </Button>
+            </div>
+          </form>
+
+          <div className="flex items-center gap-4">
+            <div className="h-px bg-gray-200 dark:bg-white/10 flex-1"></div>
+            <span className="text-xs text-gray-500 font-medium">{t('または')}</span>
+            <div className="h-px bg-gray-200 dark:bg-white/10 flex-1"></div>
+          </div>
+
+          <SocialAuth mode="signup" />
         </div>
 
-        <form onSubmit={handleSignUp} className="flex flex-col gap-4">
-          <Input
-            label={t('メールアドレス')}
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            placeholder="you@example.com"
-          />
-          <div className="flex flex-col gap-1">
-            <Input
-              label={t('パスワード')}
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              onKeyDown={handlePasswordKeyDown}
-              showTogglePassword
-              required
-              placeholder="••••••••"
-            />
-            <p className="text-xs text-gray-500">{t('※パスワードは6文字以上で入力してください')}</p>
+        <div className="flex flex-col items-center gap-6 mt-10">
+          <div className="text-center text-sm text-gray-500 dark:text-gray-400">
+            {t('既にアカウントをお持ちですか？')}{' '}
+            <Link href="/login" className="text-[var(--foreground)] font-bold transition-opacity hover:underline hover:opacity-80">
+              {t('ログイン')}
+            </Link>
           </div>
 
-          <div className="flex flex-col gap-4 mt-4">
-            <Button type="submit" variant="primary" disabled={loading} className="w-full justify-center py-3 flex items-center gap-2">
-              {loading && <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>}
-              {loading ? t('登録中...') : t('会員登録')}
-            </Button>
-            <div className="text-center mt-2 text-sm text-gray-500 dark:text-gray-400">
-              {t('既にアカウントをお持ちですか？')}{' '}
-              <Link href="/login" className="text-[var(--foreground)] font-bold transition-opacity hover:underline hover:opacity-80">
-                {t('ログイン')}
-              </Link>
+          {/* 言語切り替えトグル */}
+          <div className="flex justify-center animate-in fade-in">
+            <div className="flex items-center gap-1 bg-white/50 dark:bg-black/50 backdrop-blur-md rounded-full p-1 border border-gray-200 dark:border-white/10 shadow-sm">
+              <button
+                type="button"
+                onClick={() => setLanguage('ja')}
+                className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-all duration-200 ${language === 'ja' ? 'bg-white dark:bg-neutral-800 shadow-sm text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
+              >
+                JP
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage('en')}
+                className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-all duration-200 ${language === 'en' ? 'bg-white dark:bg-neutral-800 shadow-sm text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
+              >
+                EN
+              </button>
             </div>
-          </div>
-        </form>
-
-        {/* 言語切り替えトグル */}
-        <div className="flex justify-center mt-2 animate-in fade-in">
-          <div className="flex items-center gap-1 bg-white/50 dark:bg-black/50 backdrop-blur-md rounded-full p-1 border border-gray-200 dark:border-white/10 shadow-sm">
-            <button
-              type="button"
-              onClick={() => setLanguage('ja')}
-              className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-all duration-200 ${language === 'ja' ? 'bg-white dark:bg-neutral-800 shadow-sm text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
-            >
-              JP
-            </button>
-            <button
-              type="button"
-              onClick={() => setLanguage('en')}
-              className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-all duration-200 ${language === 'en' ? 'bg-white dark:bg-neutral-800 shadow-sm text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'}`}
-            >
-              EN
-            </button>
           </div>
         </div>
 

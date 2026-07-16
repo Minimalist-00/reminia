@@ -233,6 +233,50 @@ export type Database = {
           }
         ]
       }
+      ai_api_cache: {
+        Row: {
+          prompt_hash: string
+          response_text: string
+          created_at: string | null
+        }
+        Insert: {
+          prompt_hash: string
+          response_text: string
+          created_at?: string | null
+        }
+        Update: {
+          prompt_hash?: string
+          response_text?: string
+          created_at?: string | null
+        }
+        Relationships: []
+      }
+      ai_usage_logs: {
+        Row: {
+          id: string
+          user_id: string
+          created_at: string | null
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          created_at?: string | null
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          created_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_logs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
     }
     Views: {
       [_ in never]: never

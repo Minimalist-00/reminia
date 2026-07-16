@@ -11,6 +11,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { PageContainer } from '@/components/PageContainer';
 import { FeedbackModal } from '@/components/FeedbackModal';
 import { DeleteAccountModal } from '@/components/DeleteAccountModal';
+import { TutorialModal } from '@/components/TutorialModal';
 
 import { useSWRConfig } from 'swr';
 import { compressAndUploadImage } from '@/utils/imageUpload';
@@ -175,6 +176,7 @@ export default function SettingsPage() {
   const [isExportingMemories, setIsExportingMemories] = useState(false);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isTutorialModalOpen, setIsTutorialModalOpen] = useState(false);
 
   const [identities, setIdentities] = useState<any[]>([]);
   const [isLinking, setIsLinking] = useState<string | null>(null);
@@ -756,6 +758,13 @@ export default function SettingsPage() {
         </Link>
         <button 
           className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity"
+          onClick={() => setIsTutorialModalOpen(true)}
+          aria-label={t('ヘルプ')}
+        >
+          <Icon name="lightbulb" size={24} />
+        </button>
+        <button 
+          className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity"
           onClick={() => setIsFeedbackModalOpen(true)}
           aria-label={t('フィードバックを送信')}
         >
@@ -1118,6 +1127,10 @@ export default function SettingsPage() {
         imageSrc={imageSrc}
         onClose={() => setIsCropperOpen(false)}
         onCropCompleteAction={handleCropComplete}
+      />
+      <TutorialModal 
+        isOpen={isTutorialModalOpen} 
+        onClose={() => setIsTutorialModalOpen(false)} 
       />
     </PageContainer>
   );

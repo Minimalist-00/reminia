@@ -2,6 +2,7 @@
 
 import { GoogleGenAI, Type, Schema } from "@google/genai";
 import { Database } from '@/types/database.types';
+import { generateContentWithCacheAndLimit } from "@/utils/aiClient";
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
@@ -63,7 +64,7 @@ You MUST respond with a valid JSON object.
   };
 
   try {
-    const response = await ai.models.generateContent({
+    const responseText = await generateContentWithCacheAndLimit({
       model: "gemini-flash-lite-latest",
       contents: prompt,
       config: {
@@ -72,7 +73,6 @@ You MUST respond with a valid JSON object.
       },
     });
 
-    const responseText = response.text;
     if (!responseText) {
       return null;
     }
