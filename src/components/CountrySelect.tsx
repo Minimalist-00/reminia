@@ -129,7 +129,12 @@ export const CountrySelect: React.FC<CountrySelectProps> = ({ value, onChange, l
         />
         <div 
           className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 cursor-pointer p-1"
-          onClick={() => setIsOpen(!isOpen)}
+          onClick={() => {
+            if (!isOpen) {
+              setSearchTerm('');
+            }
+            setIsOpen(!isOpen);
+          }}
         >
           <Icon name={isOpen ? "arrow_drop_up" : "arrow_drop_down"} />
         </div>

@@ -19,8 +19,137 @@ import { Database } from '@/types/database.types';
 import { toast } from 'sonner';
 import { supabase } from '@/utils/supabase/client';
 import { mutate } from 'swr';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  rectSortingStrategy,
+  verticalListSortingStrategy,
+  useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 type Memory = Database['public']['Tables']['memories']['Row'];
+
+function SortableMemoryListCard({ memory, onClick, t }: { memory: Memory, onClick: () => void, t: any }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: memory.id });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 10 : undefined,
+  };
+  const displayableTitle = memory.title || t('タイトルなし');
+
+  return (
+    <Card 
+      ref={setNodeRef}
+      style={style}
+      className={`flex items-center gap-3 p-3 transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] active:translate-y-0 relative ${isDragging ? 'opacity-50 ring-2 ring-primary shadow-2xl z-50' : ''}`}
+    >
+      <div className="flex-1 flex items-center gap-3 min-w-0 cursor-pointer" onClick={onClick}>
+        <div className="w-16 h-16 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden relative">
+          {memory.thumbnail_url || (memory.image_urls && memory.image_urls.length > 0) ? (
+            <img src={memory.thumbnail_url || memory.image_urls![0]} alt={displayableTitle} className="w-full h-full object-cover" />
+          ) : (
+            <div className="w-full h-full flex flex-col items-center justify-center gap-1 bg-white dark:bg-[#2a2a2a] border border-black/8 dark:border-white/10 shadow-[inset_0_1px_3px_rgba(0,0,0,0.06)] rounded-xl">
+              <Icon name="photo" size={22} className="opacity-25" />
+            </div>
+          )}
+          {memory.image_urls && memory.image_urls.length > 1 && (
+            <div className="absolute bottom-1 right-1 bg-black/60 text-white text-[10px] px-1 rounded-sm flex items-center gap-0.5">
+              <Icon name="collections" size={10} /> {memory.image_urls.length}
+            </div>
+          )}
+        </div>
+        <div className="flex-1 min-w-0 pr-8">
+          <h2 className="text-sm font-bold truncate">{displayableTitle}</h2>
+          <div className="flex flex-wrap items-center gap-x-2 text-xs opacity-70 mt-1">
+            {memory.happened_at && (
+              <span className="flex items-center gap-0.5">
+                <Icon name="calendar_today" size={12} /> {memory.happened_at}
+              </span>
+            )}
+            {memory.location && (
+              <span className="flex items-center gap-0.5 truncate max-w-[100px]">
+                <Icon name="location_on" size={12} /> {memory.location}
+              </span>
+            )}
+          </div>
+          {memory.categories && memory.categories.length > 0 && (
+            <div className="flex flex-wrap gap-1 mt-1.5">
+              {memory.categories.map((cat: string, idx: number) => (
+                <span key={idx} className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-sm whitespace-nowrap">
+                  {cat}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+      <div 
+        {...attributes} 
+        {...listeners} 
+        className="absolute right-0 top-0 bottom-0 w-12 flex items-center justify-center cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 opacity-60 hover:opacity-100 transition-opacity touch-none z-10"
+        aria-label={t('並び替え')}
+      >
+        <Icon name="drag_indicator" size={24} />
+      </div>
+    </Card>
+  );
+}
+
+function SortableMemoryGridCard({ memory, onClick, t }: { memory: Memory, onClick: () => void, t: any }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: memory.id });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 10 : undefined,
+  };
+  const displayableTitle = memory.title || t('タイトルなし');
+
+  return (
+    <div 
+      ref={setNodeRef}
+      style={style}
+      {...attributes}
+      {...listeners}
+      className={`aspect-square bg-foreground/5 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow relative touch-none cursor-pointer ${isDragging ? 'opacity-50 ring-2 ring-primary shadow-2xl scale-105 z-50' : ''}`}
+      onClick={(e) => {
+        if (!isDragging) {
+           onClick();
+        }
+      }}
+    >
+      {memory.thumbnail_url || (memory.image_urls && memory.image_urls.length > 0) ? (
+        <img src={memory.thumbnail_url || memory.image_urls![0]} alt={displayableTitle} className="w-full h-full object-cover pointer-events-none" />
+      ) : (
+        <div className="w-full h-full flex items-center justify-center bg-foreground/10 pointer-events-none">
+          <Icon name="photo" className="opacity-30" />
+        </div>
+      )}
+      <div className="absolute bottom-0 inset-x-0 h-2/5 bg-gradient-to-t from-black/70 via-black/40 to-transparent pb-2 px-1 flex justify-center items-end pointer-events-none">
+        <span className="text-white text-[11px] font-medium text-center line-clamp-2 leading-tight drop-shadow-md">
+          {displayableTitle}
+        </span>
+      </div>
+      {memory.image_urls && memory.image_urls.length > 1 && (
+        <div className="absolute top-1 right-1 bg-black/60 text-white text-[10px] px-1 rounded-sm flex items-center gap-0.5 pointer-events-none">
+          <Icon name="collections" size={10} /> {memory.image_urls.length}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function MemoriesPageContent() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -147,6 +276,7 @@ function MemoriesPageContent() {
   const totalMemoriesCount = memories.length;
 
   const sortLabels: Record<string, string> = {
+    'custom': t('カスタム順 (並び替え)'),
     'happened_at_desc': t('日付順 (新)'),
     'happened_at_asc': t('日付順 (古)'),
     'created_at_desc': t('追加順 (新)'),
@@ -166,13 +296,6 @@ function MemoriesPageContent() {
 
 
   const activeFilters = [];
-  if (sortBy !== 'happened_at_desc') {
-    activeFilters.push({
-      id: 'sort',
-      label: `${t('並び替え')}: ${sortLabels[sortBy]}`,
-      onClear: () => setSortBy('happened_at_desc')
-    });
-  }
   if (selectedCategory) {
     activeFilters.push({
       id: 'category',
@@ -212,49 +335,40 @@ function MemoriesPageContent() {
     return matchesTitle && matchesCategory && matchesYearMonth;
   });
 
-  const sortedMemories = [...filteredMemories].sort((a, b) => {
-    const fallback = (a.id || '').localeCompare(b.id || '');
-    switch (sortBy) {
-      case 'happened_at_desc': {
-        const hasDateA = !!a.happened_at;
-        const hasDateB = !!b.happened_at;
-        if (hasDateA && hasDateB) {
-          const diff = getSortValueFromDateString(b.happened_at) - getSortValueFromDateString(a.happened_at);
-          if (diff !== 0) return diff;
-          const createdDiff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
-          return createdDiff !== 0 ? createdDiff : fallback;
-        }
-        if (hasDateA && !hasDateB) return -1;
-        if (!hasDateA && hasDateB) return 1;
+  const sortedMemories = useMemo(() => {
+    const fallback = (a: any, b: any) => (a.id || '').localeCompare(b.id || '');
+    const arr = [...filteredMemories];
+    
+    arr.sort((a, b) => {
+      if (sortBy === 'custom') {
+        const orderA = a.custom_order ?? (new Date(a.created_at || 0).getTime() / 1000);
+        const orderB = b.custom_order ?? (new Date(b.created_at || 0).getTime() / 1000);
+        const diff = orderB - orderA; // Descending order
+        return diff !== 0 ? diff : fallback(a, b);
+      }
+      
+      const dateKey = sortBy.startsWith('created_at') ? 'created_at' : 'happened_at';
+      const hasDateA = !!a[dateKey];
+      const hasDateB = !!b[dateKey];
+      
+      const isAsc = sortBy.endsWith('_asc');
+
+      if (hasDateA && hasDateB) {
+        const valA = getSortValueFromDateString(a[dateKey]!);
+        const valB = getSortValueFromDateString(b[dateKey]!);
+        const diff = valA - valB;
+        if (diff !== 0) return isAsc ? diff : -diff;
         const createdDiff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
-        return createdDiff !== 0 ? createdDiff : fallback;
+        return createdDiff !== 0 ? createdDiff : fallback(a, b);
       }
-      case 'happened_at_asc': {
-        const hasDateA = !!a.happened_at;
-        const hasDateB = !!b.happened_at;
-        if (hasDateA && hasDateB) {
-          const diff = getSortValueFromDateString(a.happened_at) - getSortValueFromDateString(b.happened_at);
-          if (diff !== 0) return diff;
-          const createdDiff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
-          return createdDiff !== 0 ? createdDiff : fallback;
-        }
-        if (hasDateA && !hasDateB) return 1;
-        if (!hasDateA && hasDateB) return -1;
-        const createdDiff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
-        return createdDiff !== 0 ? createdDiff : fallback;
-      }
-      case 'created_at_desc': {
-        const diff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
-        return diff !== 0 ? diff : fallback;
-      }
-      case 'created_at_asc': {
-        const diff = new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
-        return diff !== 0 ? diff : fallback;
-      }
-      default:
-        return fallback;
-    }
-  });
+      if (hasDateA && !hasDateB) return -1;
+      if (!hasDateA && hasDateB) return 1;
+      const createdDiff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+      return createdDiff !== 0 ? createdDiff : fallback(a, b);
+    });
+    
+    return arr;
+  }, [filteredMemories, sortBy]);
 
   const handleNextImage = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -270,7 +384,108 @@ function MemoriesPageContent() {
     }
   };
 
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: viewMode === 'card' 
+        ? { delay: 250, tolerance: 5 }
+        : { distance: 5 },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+    
+    if (over && (active.id as string) !== over.id) {
+      const oldIndex = sortedMemories.findIndex((m) => m.id === (active.id as string));
+      const newIndex = sortedMemories.findIndex((m) => m.id === (over.id as string));
+      
+      if (oldIndex !== -1 && newIndex !== -1) {
+        const newArray = arrayMove(sortedMemories, oldIndex, newIndex);
+        const prevItem = newArray[newIndex - 1];
+        const nextItem = newArray[newIndex + 1];
+        
+        const getOrder = (item: any) => item?.custom_order ?? (new Date(item?.created_at || 0).getTime() / 1000);
+        
+        let newCustomOrder = 0;
+        let prevOrder = prevItem ? getOrder(prevItem) : null;
+        let nextOrder = nextItem ? getOrder(nextItem) : null;
+
+        if (prevOrder !== null && nextOrder !== null) {
+          if (prevOrder > nextOrder) {
+            newCustomOrder = (prevOrder + nextOrder) / 2;
+          } else {
+            newCustomOrder = prevOrder; // Force collision to be handled by cascade
+          }
+        } else if (prevOrder !== null) {
+          newCustomOrder = prevOrder - 1000;
+        } else if (nextOrder !== null) {
+          newCustomOrder = nextOrder + 1000;
+        } else {
+          newCustomOrder = Date.now() / 1000;
+        }
+
+        const tentativelyUpdatedArray = newArray.map(m => 
+          m.id === active.id ? { ...m, custom_order: newCustomOrder } : m
+        );
+
+        const finalArray = [...tentativelyUpdatedArray];
+        const updatesToBackend: { id: string, custom_order: number }[] = [];
+
+        // Enforce strict descending order to fix any identical custom_order collisions
+        for (let i = 1; i < finalArray.length; i++) {
+           let prevObjOrder = getOrder(finalArray[i - 1]);
+           let currentObjOrder = getOrder(finalArray[i]);
+           
+           if (currentObjOrder >= prevObjOrder) {
+               const fixedOrder = prevObjOrder - 0.001;
+               finalArray[i] = { ...finalArray[i], custom_order: fixedOrder };
+               if (finalArray[i].id !== active.id) {
+                 updatesToBackend.push({ id: finalArray[i].id as string, custom_order: fixedOrder });
+               }
+           }
+        }
+        
+        updatesToBackend.push({ 
+          id: active.id as string, 
+          custom_order: finalArray.find(m => m.id === active.id)!.custom_order 
+        });
+
+        // Optimistically update local SWR state
+        mutate('all-memories', (current: any) => {
+          const baseArray = Array.isArray(current) ? current : [];
+          if (!Array.isArray(baseArray)) return baseArray;
+          return baseArray.map(m => {
+             const finalM = finalArray.find(f => f.id === m.id);
+             if (finalM) return { ...m, custom_order: finalM.custom_order };
+             return m;
+          });
+        }, { revalidate: false });
+        
+        // Ensure we are in custom sort mode
+        if (sortBy !== 'custom') {
+          setSortBy('custom');
+        }
+
+        // Send to backend
+        const results = await Promise.all(updatesToBackend.map(update => 
+          supabase.from('memories').update({ custom_order: update.custom_order }).eq('id', update.id)
+        ));
+        
+        const hasError = results.some(r => r.error);
+        if (hasError) {
+          console.error("Sort update error:", results.find(r => r.error)?.error);
+          toast.error(t('エラー'), { description: t('並び替えの保存に失敗しました') });
+          mutate('all-memories'); // Revert
+        }
+      }
+    }
+  };
+
   return (
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
     <PageContainer
       isWide={true}
       title="Reminia"
@@ -382,6 +597,7 @@ function MemoriesPageContent() {
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
               >
+                <option value="custom">{t('カスタム順 (並び替え)')}</option>
                 <option value="happened_at_desc">{t('日付順 (新)')}</option>
                 <option value="happened_at_asc">{t('日付順 (古)')}</option>
                 <option value="created_at_desc">{t('追加順 (新)')}</option>
@@ -462,7 +678,18 @@ function MemoriesPageContent() {
       ) : viewMode === 'list' ? (
         // === リスト表示 ===
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 -mt-3">
-          {(() => {
+          {sortBy === 'custom' ? (
+            <SortableContext items={sortedMemories.map(m => m.id)} strategy={rectSortingStrategy}>
+              {sortedMemories.map(memory => (
+                <SortableMemoryListCard 
+                  key={memory.id} 
+                  memory={memory} 
+                  t={t} 
+                  onClick={() => { setSelectedMemory(memory); setCurrentImageIndex(0); }} 
+                />
+              ))}
+            </SortableContext>
+          ) : (() => {
             const yearGroups: { yearStr: string; months: { monthStr: string; items: any[] }[] }[] = [];
             sortedMemories.forEach(memory => {
               const dateToUse = sortBy.startsWith('created_at') ? memory.created_at : memory.happened_at;
@@ -569,7 +796,18 @@ function MemoriesPageContent() {
       ) : (
         // === カード表示 (グリッド) ===
         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4 -mt-3">
-          {(() => {
+          {sortBy === 'custom' ? (
+            <SortableContext items={sortedMemories.map(m => m.id)} strategy={rectSortingStrategy}>
+              {sortedMemories.map(memory => (
+                <SortableMemoryGridCard 
+                  key={memory.id} 
+                  memory={memory} 
+                  t={t} 
+                  onClick={() => { setSelectedMemory(memory); setCurrentImageIndex(0); }} 
+                />
+              ))}
+            </SortableContext>
+          ) : (() => {
             const yearGroups: { yearStr: string; months: { monthStr: string; items: any[] }[] }[] = [];
             sortedMemories.forEach(memory => {
               const dateToUse = sortBy.startsWith('created_at') ? memory.created_at : memory.happened_at;
@@ -732,6 +970,7 @@ function MemoriesPageContent() {
         />
       )}
     </PageContainer>
+    </DndContext>
   );
 }
 

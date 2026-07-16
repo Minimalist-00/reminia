@@ -314,7 +314,9 @@ const keys = [
   "戻る",
   "カスタム画像背景",
   "画像ブラー背景",
-  "背景色"
+  "背景色",
+  "アカウントが存在しません",
+  "会員登録を行ってください。"
 ];
 
 const translations: Record<string, string> = {
@@ -681,7 +683,9 @@ const translations: Record<string, string> = {
   "戻る": "Back",
   "カスタム画像背景": "Custom image background",
   "画像ブラー背景": "Blurred image background",
-  "背景色": "Background color"
+  "背景色": "Background color",
+  "アカウントが存在しません": "Account does not exist",
+  "会員登録を行ってください。": "Please sign up."
 };
 
 // Check existing en.json

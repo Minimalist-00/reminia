@@ -19,7 +19,7 @@ export function SocialAuth({ mode = 'login' }: SocialAuthProps) {
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: `${window.location.origin}/${mode}?type=${mode}`,
         },
       });
       if (error) {
