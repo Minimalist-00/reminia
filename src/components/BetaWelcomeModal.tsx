@@ -3,20 +3,20 @@ import { Icon } from '@/components/Icon';
 import { Button } from '@/components/Button';
 import { useLanguage } from '@/contexts/LanguageContext';
 
-export function BetaWelcomeModal() {
-  const { t } = useLanguage();
-  const [isOpen, setIsOpen] = useState(false);
-  const [doNotShowAgain, setDoNotShowAgain] = useState(false);
+export interface BetaWelcomeModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  doNotShowAgain: boolean;
+  onDoNotShowAgainChange: (checked: boolean) => void;
+}
 
-  useEffect(() => {
-    // コンポーネントマウント時に LocalStorage と SessionStorage を確認
-    const isHiddenForever = localStorage.getItem('reminia_beta_welcome_hidden');
-    const isShownInThisSession = sessionStorage.getItem('reminia_beta_welcome_shown');
-    
-    if (!isHiddenForever && !isShownInThisSession) {
-      setIsOpen(true);
-    }
-  }, []);
+export function BetaWelcomeModal({
+  isOpen,
+  onClose,
+  doNotShowAgain,
+  onDoNotShowAgainChange
+}: BetaWelcomeModalProps) {
+  const { t } = useLanguage();
 
   useEffect(() => {
     if (isOpen) {
@@ -31,17 +31,6 @@ export function BetaWelcomeModal() {
 
   if (!isOpen) return null;
 
-  const handleClose = () => {
-    // セッション中はもう表示しないようにする
-    sessionStorage.setItem('reminia_beta_welcome_shown', 'true');
-    
-    // 「今後表示しない」にチェックが入っていれば永続的に非表示にする
-    if (doNotShowAgain) {
-      localStorage.setItem('reminia_beta_welcome_hidden', 'true');
-    }
-    setIsOpen(false);
-  };
-
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
       <div className="bg-white dark:bg-[#121212] w-full max-w-sm rounded-3xl shadow-xl flex flex-col border border-black/5 dark:border-white/10 animate-in zoom-in-95">
@@ -52,7 +41,7 @@ export function BetaWelcomeModal() {
             <Icon name="info" />
             <h2 className="text-base font-bold text-foreground">{t('このアプリはベータ版です')}</h2>
           </div>
-          <button onClick={handleClose} className="btn-icon">
+          <button onClick={onClose} className="btn-icon">
             <Icon name="close" />
           </button>
         </div>
@@ -106,7 +95,7 @@ export function BetaWelcomeModal() {
               type="checkbox"
               className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary/50"
               checked={doNotShowAgain}
-              onChange={(e) => setDoNotShowAgain(e.target.checked)}
+              onChange={(e) => onDoNotShowAgainChange(e.target.checked)}
             />
             <span className="text-sm font-medium">{t('今後表示しない')}</span>
           </label>
@@ -114,7 +103,7 @@ export function BetaWelcomeModal() {
 
         {/* Footer */}
         <div className="p-3 border-t border-black/5 dark:border-white/10 shrink-0">
-          <Button onClick={handleClose} className="w-full py-2.5 text-base">
+          <Button onClick={onClose} className="w-full py-2.5 text-base">
             {t('閉じる')}
           </Button>
         </div>

@@ -21,6 +21,7 @@ import { FeedbackModal } from '@/components/FeedbackModal';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { BetaWelcomeModal } from '@/components/BetaWelcomeModal';
 import { TutorialModal } from '@/components/TutorialModal';
+import { useAutoModal } from '@/hooks/useAutoModal';
 
 import { Database } from '@/types/database.types';
 import {
@@ -270,8 +271,24 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isSpeedDialOpen, setIsSpeedDialOpen] = useState(false);
   const [navigatingAction, setNavigatingAction] = useState<'memory' | 'person' | null>(null);
+  const [isExportingPeople, setIsExportingPeople] = useState(false);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
-  const [isTutorialModalOpen, setIsTutorialModalOpen] = useState(false);
+  const [isManualTutorialModalOpen, setIsManualTutorialModalOpen] = useState(false);
+
+  // Auto modals
+  const betaWelcome = useAutoModal('reminia_beta_welcome');
+  const tutorial = useAutoModal('reminia_tutorial');
+  
+  // Tutorial is open if auto sequence reached it, or if manually opened
+  const isAutoTutorialOpen = betaWelcome.isCompleted && tutorial.isOpen;
+  const isTutorialModalOpen = isAutoTutorialOpen || isManualTutorialModalOpen;
+
+  const handleTutorialClose = () => {
+    if (isAutoTutorialOpen) {
+      tutorial.handleClose();
+    }
+    setIsManualTutorialModalOpen(false);
+  };
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const targetPersonIdRef = React.useRef<string | null>(null);
@@ -622,12 +639,12 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
           <Link href="/memories" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity w-10 h-10" aria-label={t('アルバム')}>
             <Icon name="photo_album" size={24} />
           </Link>
-          <button 
-            className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity w-10 h-10"
-            onClick={() => setIsTutorialModalOpen(true)}
-            aria-label={t('ヘルプ')}
-          >
-            <Icon name="lightbulb" size={24} />
+        <button 
+          className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity"
+          onClick={() => setIsManualTutorialModalOpen(true)}
+          aria-label={t('ヘルプ')}
+        >
+          <Icon name="lightbulb" size={24} />
           </button>
           <button 
             className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity w-10 h-10"
@@ -972,10 +989,18 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
         isOpen={isFeedbackModalOpen}
         onClose={() => setIsFeedbackModalOpen(false)}
       />
-      <BetaWelcomeModal />
+      <BetaWelcomeModal 
+        isOpen={betaWelcome.isOpen}
+        onClose={betaWelcome.handleClose}
+        doNotShowAgain={betaWelcome.doNotShowAgain}
+        onDoNotShowAgainChange={betaWelcome.setDoNotShowAgain}
+      />
       <TutorialModal 
         isOpen={isTutorialModalOpen} 
-        onClose={() => setIsTutorialModalOpen(false)} 
+        onClose={handleTutorialClose} 
+        isAutoOpened={isAutoTutorialOpen}
+        doNotShowAgain={tutorial.doNotShowAgain}
+        onDoNotShowAgainChange={tutorial.setDoNotShowAgain}
       />
     </PageContainer>
   );

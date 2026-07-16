@@ -6,27 +6,46 @@ import { useLanguage } from '@/contexts/LanguageContext';
 interface TutorialModalProps {
   isOpen: boolean;
   onClose: () => void;
+  isAutoOpened?: boolean;
+  doNotShowAgain?: boolean;
+  onDoNotShowAgainChange?: (checked: boolean) => void;
 }
 
-export function TutorialModal({ isOpen, onClose }: TutorialModalProps) {
+export function TutorialModal({ 
+  isOpen, 
+  onClose,
+  isAutoOpened = false,
+  doNotShowAgain = false,
+  onDoNotShowAgainChange
+}: TutorialModalProps) {
   const { t } = useLanguage();
 
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = '';
+      document.documentElement.style.overflow = '';
     }
     return () => {
       document.body.style.overflow = '';
+      document.documentElement.style.overflow = '';
     };
   }, [isOpen]);
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
-      <div className="bg-white dark:bg-[#121212] w-full max-w-md rounded-3xl shadow-xl flex flex-col border border-black/5 dark:border-white/10 animate-in zoom-in-95 max-h-[85dvh]">
+    <div 
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in overscroll-none touch-none"
+      onClick={onClose}
+    >
+      <div 
+        className="bg-white dark:bg-[#121212] w-full max-w-md rounded-3xl shadow-xl flex flex-col border border-black/5 dark:border-white/10 animate-in zoom-in-95 max-h-[85dvh] touch-auto"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+      >
         
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-black/5 dark:border-white/10 shrink-0">
@@ -40,7 +59,7 @@ export function TutorialModal({ isOpen, onClose }: TutorialModalProps) {
         </div>
 
         {/* Content */}
-        <div className="flex-1 p-4 flex flex-col gap-5 overflow-y-auto">
+        <div className="flex-1 p-4 flex flex-col gap-5 overflow-y-auto overscroll-contain">
           
           {/* Card 1 */}
           <div className="bg-primary/5 p-4 rounded-2xl flex flex-col gap-3">
@@ -51,15 +70,26 @@ export function TutorialModal({ isOpen, onClose }: TutorialModalProps) {
             <p className="text-sm leading-relaxed text-foreground/80">
               {t('まずは出会った人を登録しましょう。その後、その人との大切な出来事（Moment）を追加していくことで、あなただけのつながりが見えるようになります。')}
             </p>
-            <div className="flex items-center justify-center gap-4 mt-2 p-3 bg-white dark:bg-black/20 rounded-xl border border-black/5 dark:border-white/5 shadow-sm">
-              <div className="flex items-center gap-2 bg-primary text-white px-3 py-1.5 rounded-full text-xs font-bold shadow-sm">
-                <Icon name="add" size={16} />
-                {t('人物を追加')}
+            <div className="flex flex-col sm:flex-row items-center gap-4 mt-2 p-4 bg-white dark:bg-black/20 rounded-xl border border-black/5 dark:border-white/5 shadow-sm overflow-hidden">
+              <div className="flex-1 text-xs text-foreground/60 leading-relaxed text-center sm:text-left">
+                {t('画面右下の ＋ ボタンから追加できます')}
               </div>
-              <Icon name="arrow_forward" size={16} className="text-foreground/30" />
-              <div className="flex items-center gap-2 bg-foreground/5 text-foreground px-3 py-1.5 rounded-xl text-xs font-bold border border-foreground/10">
-                <Icon name="photo_album" size={16} className="opacity-70" />
-                {t('思い出を追加')}
+              <div className="relative flex flex-col items-end gap-3 p-4 bg-foreground/5 rounded-2xl border border-foreground/10 shrink-0">
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-bold bg-foreground text-background px-2.5 py-1.5 rounded-lg shadow-sm sm:hidden">{t('思い出を追加')}</span>
+                  <div className="w-10 h-10 rounded-full bg-[#2A3441] text-white flex items-center justify-center shadow-md mr-1">
+                    <Icon name="edit_note" size={20} />
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-bold bg-foreground text-background px-2.5 py-1.5 rounded-lg shadow-sm sm:hidden">{t('人物を追加')}</span>
+                  <div className="w-10 h-10 rounded-full bg-[#2A3441] text-white flex items-center justify-center shadow-md mr-1">
+                    <Icon name="person_add" size={20} />
+                  </div>
+                </div>
+                <div className="w-12 h-12 rounded-full bg-[#2A3441] text-white flex items-center justify-center shadow-lg mt-1 border-2 border-blue-500">
+                  <Icon name="close" size={24} />
+                </div>
               </div>
             </div>
           </div>
@@ -77,8 +107,9 @@ export function TutorialModal({ isOpen, onClose }: TutorialModalProps) {
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold opacity-60 w-16">{t('タグ')}:</span>
                 <div className="flex gap-1.5">
-                  <span className="bg-primary/10 text-primary px-2 py-0.5 rounded text-xs font-bold">{t('例: 旅行, 記念日, デート').split(',')[0]}</span>
-                  <span className="bg-primary/10 text-primary px-2 py-0.5 rounded text-xs font-bold">Tech</span>
+                  <span className="bg-primary/10 text-primary px-2 py-0.5 rounded text-xs font-bold">{t('旅行')}</span>
+                  <span className="bg-primary/10 text-primary px-2 py-0.5 rounded text-xs font-bold">{t('イベント')}</span>
+                  <span className="bg-primary/10 text-primary px-2 py-0.5 rounded text-xs font-bold">{t('留学')}</span>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -144,6 +175,18 @@ export function TutorialModal({ isOpen, onClose }: TutorialModalProps) {
               </div>
             </div>
           </div>
+
+          {isAutoOpened && onDoNotShowAgainChange && (
+            <label className="flex items-center gap-2 mt-2 cursor-pointer w-fit select-none mx-auto">
+              <input
+                type="checkbox"
+                className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary/50"
+                checked={doNotShowAgain}
+                onChange={(e) => onDoNotShowAgainChange(e.target.checked)}
+              />
+              <span className="text-sm font-medium">{t('今後表示しない')}</span>
+            </label>
+          )}
 
         </div>
 

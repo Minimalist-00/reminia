@@ -29,6 +29,8 @@ import {
   useSensor,
   useSensors,
   DragEndEvent,
+  DragOverlay,
+  defaultDropAnimationSideEffects,
 } from '@dnd-kit/core';
 import {
   arrayMove,
@@ -154,6 +156,82 @@ function SortableMemoryGridCard({ memory, onClick, t }: { memory: Memory, onClic
   );
 }
 
+function MemoryListCardOverlay({ memory, t }: { memory: Memory, t: any }) {
+  const displayableTitle = memory.title || t('タイトルなし');
+  return (
+    <Card className="select-none flex items-center gap-3 p-3 relative ring-2 ring-primary shadow-2xl opacity-90 scale-[1.02] cursor-grabbing">
+      <div className="flex-1 flex items-center gap-3 min-w-0">
+        <div className="w-16 h-16 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden relative">
+          {memory.thumbnail_url || (memory.image_urls && memory.image_urls.length > 0) ? (
+            <img src={memory.thumbnail_url || memory.image_urls![0]} alt={displayableTitle} className="w-full h-full object-cover" />
+          ) : (
+            <div className="w-full h-full flex flex-col items-center justify-center gap-1 bg-white dark:bg-[#2a2a2a] border border-black/8 dark:border-white/10 shadow-[inset_0_1px_3px_rgba(0,0,0,0.06)] rounded-xl">
+              <Icon name="photo" size={22} className="opacity-25" />
+            </div>
+          )}
+          {memory.image_urls && memory.image_urls.length > 1 && (
+            <div className="absolute bottom-1 right-1 bg-black/60 text-white text-[10px] px-1 rounded-sm flex items-center gap-0.5">
+              <Icon name="collections" size={10} /> {memory.image_urls.length}
+            </div>
+          )}
+        </div>
+        <div className="flex-1 min-w-0 pr-8">
+          <h2 className="text-sm font-bold truncate">{displayableTitle}</h2>
+          <div className="flex flex-wrap items-center gap-x-2 text-xs opacity-70 mt-1">
+            {memory.happened_at && (
+              <span className="flex items-center gap-0.5">
+                <Icon name="calendar_today" size={12} /> {memory.happened_at}
+              </span>
+            )}
+            {memory.location && (
+              <span className="flex items-center gap-0.5 truncate max-w-[100px]">
+                <Icon name="location_on" size={12} /> {memory.location}
+              </span>
+            )}
+          </div>
+          {memory.categories && memory.categories.length > 0 && (
+            <div className="flex flex-wrap gap-1 mt-1.5">
+              {memory.categories.map((cat: string, idx: number) => (
+                <span key={idx} className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-sm whitespace-nowrap">
+                  {cat}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="absolute right-0 top-0 bottom-0 w-12 flex items-center justify-center text-gray-600 dark:text-gray-300 opacity-100 z-10">
+        <Icon name="drag_indicator" size={24} />
+      </div>
+    </Card>
+  );
+}
+
+function MemoryGridCardOverlay({ memory, t }: { memory: Memory, t: any }) {
+  const displayableTitle = memory.title || t('タイトルなし');
+  return (
+    <div className="select-none aspect-square bg-foreground/5 rounded-2xl overflow-hidden shadow-2xl relative ring-2 ring-primary scale-105 opacity-90 cursor-grabbing">
+      {memory.thumbnail_url || (memory.image_urls && memory.image_urls.length > 0) ? (
+        <img src={memory.thumbnail_url || memory.image_urls![0]} alt={displayableTitle} className="w-full h-full object-cover pointer-events-none" />
+      ) : (
+        <div className="w-full h-full flex items-center justify-center bg-foreground/10 pointer-events-none">
+          <Icon name="photo" className="opacity-30" />
+        </div>
+      )}
+      <div className="absolute bottom-0 inset-x-0 h-2/5 bg-gradient-to-t from-black/70 via-black/40 to-transparent pb-2 px-1 flex justify-center items-end pointer-events-none">
+        <span className="text-white text-[11px] font-medium text-center line-clamp-2 leading-tight drop-shadow-md">
+          {displayableTitle}
+        </span>
+      </div>
+      {memory.image_urls && memory.image_urls.length > 1 && (
+        <div className="absolute top-1 right-1 bg-black/60 text-white text-[10px] px-1 rounded-sm flex items-center gap-0.5 pointer-events-none">
+          <Icon name="collections" size={10} /> {memory.image_urls.length}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function MemoriesPageContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<string>('happened_at_desc');
@@ -166,6 +244,7 @@ function MemoriesPageContent() {
   const [navigatingAction, setNavigatingAction] = useState<'memory' | 'person' | null>(null);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
   const [isTutorialModalOpen, setIsTutorialModalOpen] = useState(false);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedMemory, setSelectedMemory] = useState<Memory | null>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const lastOpenedMemoryId = useRef<string | null>(null);
@@ -400,6 +479,7 @@ function MemoriesPageContent() {
   );
 
   const handleDragEnd = async (event: DragEndEvent) => {
+    setActiveId(null);
     const { active, over } = event;
     
     if (over && (active.id as string) !== over.id) {
@@ -489,7 +569,13 @@ function MemoriesPageContent() {
   };
 
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+    <DndContext 
+      sensors={sensors} 
+      collisionDetection={closestCenter} 
+      onDragStart={(event) => setActiveId(event.active.id as string)}
+      onDragEnd={handleDragEnd}
+      onDragCancel={() => setActiveId(null)}
+    >
     <PageContainer
       isWide={true}
       title="Reminia"
@@ -985,6 +1071,13 @@ function MemoriesPageContent() {
         onClose={() => setIsTutorialModalOpen(false)} 
       />
     </PageContainer>
+    <DragOverlay dropAnimation={{ sideEffects: defaultDropAnimationSideEffects({ styles: { active: { opacity: '0.4' } } }) }}>
+      {activeId ? (
+        viewMode === 'list' 
+          ? <MemoryListCardOverlay memory={sortedMemories.find(m => m.id === activeId)!} t={t} />
+          : <MemoryGridCardOverlay memory={sortedMemories.find(m => m.id === activeId)!} t={t} />
+      ) : null}
+    </DragOverlay>
     </DndContext>
   );
 }
