@@ -323,7 +323,9 @@ const keys = [
   "背景色",
   "登録完了",
   "新しいアカウントを作成しました。Reminiaへようこそ！",
-  "同じ日だけ並び替えできます"
+  "同じ日だけ並び替えできます",
+  "縦向きでご利用ください",
+  "Please rotate your device"
 ];
 
 const translations: Record<string, string> = {
@@ -707,7 +709,9 @@ const translations: Record<string, string> = {
   "背景色": "Background color",
   "登録完了": "Registration complete",
   "新しいアカウントを作成しました。Reminiaへようこそ！": "Created a new account. Welcome to Reminia!",
-  "同じ日だけ並び替えできます": "Only sortable within the same day"
+  "同じ日だけ並び替えできます": "Only sortable within the same day",
+  "縦向きでご利用ください": "Please use in portrait mode",
+  "Please rotate your device": "Please rotate your device"
 };
 
 // Check existing en.json

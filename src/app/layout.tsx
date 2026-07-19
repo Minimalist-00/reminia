@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { M_PLUS_Rounded_1c } from "next/font/google";
 import "./globals.css";
+import LandscapeOverlay from '@/components/LandscapeOverlay';
 
 const mPlusRounded = M_PLUS_Rounded_1c({
   weight: ["400", "500", "700", "800"],
@@ -58,18 +59,10 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-[var(--background)] text-[var(--foreground)] overflow-x-clip">
-        {/* スマホ横向き非対応オーバーレイ */}
-        <div className="rotate-overlay" aria-hidden="true">
-          <span className="rotate-overlay__icon">📱</span>
-          <p className="rotate-overlay__text">
-            縦向きでご利用ください
-            <br />
-            <span style={{ fontSize: '0.85rem', opacity: 0.7 }}>Please rotate your device</span>
-          </p>
-        </div>
         <div className="w-full min-h-screen flex flex-col relative">
           <ThemeProvider>
             <LanguageProvider>
+              <LandscapeOverlay />
               <AuthListener />
               {children}
             </LanguageProvider>
