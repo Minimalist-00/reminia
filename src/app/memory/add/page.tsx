@@ -150,7 +150,7 @@ export default function GlobalAddMemoryPage() {
       thumbnail_url: thumbnailUrl || null,
       categories: categories.length > 0 ? categories : null,
       shared_with_ids: selectedPersonIds.length > 1 ? selectedPersonIds : null,
-      custom_order: Date.now() / 1000,
+      custom_order: Date.now(),
     };
 
     const { error, data: newMemories } = await supabase

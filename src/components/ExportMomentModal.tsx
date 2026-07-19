@@ -500,12 +500,12 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
             <div className="h-[5%] w-full flex-shrink-0 relative z-10 pointer-events-none"></div>
 
             {/* Main Content (90%) */}
-            <div className="h-[90%] w-full px-3.5 flex flex-col justify-center relative z-10 pointer-events-none">
+            <div className="h-[90%] w-full px-5 flex flex-col justify-center relative z-10 pointer-events-none">
               <Card 
                 className="w-full flex flex-col p-0 !backdrop-blur-none overflow-hidden rounded-2xl !bg-[rgba(255,255,255,var(--card-opacity))] dark:!bg-[rgba(30,30,30,var(--card-opacity))] pointer-events-auto" 
                 noHover={true}
                 style={{ 
-                  boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+                  boxShadow: '0 12px 24px -4px rgba(0, 0, 0, 0.15), 0 8px 16px -6px rgba(0, 0, 0, 0.1)',
                   '--card-opacity': (isEditingOpacity ? tempCardOpacity : cardOpacity) / 100
                 } as React.CSSProperties}
               >

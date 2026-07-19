@@ -116,12 +116,12 @@ export function DatePicker({ value, onChange }: DatePickerProps) {
         key={`day-${d}`}
         type="button"
         onClick={() => handleDateSelect(year, month, d)}
-        className={`w-8 h-8 flex items-center justify-center rounded-full text-sm transition-colors cursor-pointer ${
-          selected 
-            ? 'bg-primary text-primary-foreground font-bold' 
-            : today 
-              ? 'bg-foreground/10 font-bold hover:bg-foreground/20' 
-              : 'hover:bg-foreground/10'
+        className={`w-8 h-8 flex items-center justify-center rounded-full text-sm transition-all cursor-pointer ${
+          selected
+            ? 'calendar-selected font-bold'
+            : today
+              ? 'calendar-today font-bold'
+              : 'hover:bg-[rgba(74,107,101,0.1)] dark:hover:bg-[rgba(255,255,255,0.1)]'
         }`}
       >
         {d}

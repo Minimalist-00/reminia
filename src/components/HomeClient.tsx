@@ -71,12 +71,12 @@ function SortablePersonCard({
   };
 
   return (
-    <div ref={setNodeRef} style={style} className="relative group">
+    <div ref={setNodeRef} style={style} className="relative group h-full">
       <div
-        className="block"
+        className="block h-full"
         onClick={onCardClick}
       >
-        <Card className={`flex items-center gap-3 cursor-pointer pr-10 ${navigatingPersonId === person.id ? 'is-navigating' : ''} ${isDragging ? 'shadow-lg border-primary/50' : ''}`}>
+        <Card className={`flex items-center gap-3 cursor-pointer pr-10 h-full ${navigatingPersonId === person.id ? 'is-navigating' : ''} ${isDragging ? 'shadow-lg border-primary/50' : ''}`}>
           <div 
             className={`w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0 text-base overflow-hidden shadow-sm relative group/avatar ${uploadingPersonId === person.id ? 'opacity-50 pointer-events-none' : ''}`}
             onClick={(e) => {
@@ -179,7 +179,7 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
         const prevItem = newArray[newIndex - 1];
         const nextItem = newArray[newIndex + 1];
         
-        const getOrder = (item: any) => item?.custom_order ?? (new Date(item?.created_at || 0).getTime() / 1000);
+        const getOrder = (item: any) => item?.custom_order ?? (new Date(item?.created_at || 0).getTime());
         
         let newCustomOrder = 0;
         let prevOrder = prevItem ? getOrder(prevItem) : null;
@@ -196,7 +196,7 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
         } else if (nextOrder !== null) {
           newCustomOrder = nextOrder + 1000;
         } else {
-          newCustomOrder = Date.now() / 1000;
+          newCustomOrder = Date.now();
         }
 
         const tentativelyUpdatedArray = newArray.map(p => 
@@ -462,8 +462,8 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
     const fallback = (a.id || '').localeCompare(b.id || '');
     switch (sortBy) {
       case 'custom': {
-        const orderA = a.custom_order ?? (new Date(a.created_at || 0).getTime() / 1000);
-        const orderB = b.custom_order ?? (new Date(b.created_at || 0).getTime() / 1000);
+        const orderA = a.custom_order ?? (new Date(a.created_at || 0).getTime());
+        const orderB = b.custom_order ?? (new Date(b.created_at || 0).getTime());
         const diff = orderB - orderA; // Descending order (largest first)
         return diff !== 0 ? diff : fallback;
       }

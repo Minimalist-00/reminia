@@ -44,7 +44,7 @@ import { CSS } from '@dnd-kit/utilities';
 
 type Memory = Database['public']['Tables']['memories']['Row'];
 
-function SortableMemoryListCard({ memory, onClick, t }: { memory: Memory, onClick: () => void, t: any }) {
+function SortableMemoryListCard({ memory, onClick, t, isDimmed }: { memory: Memory, onClick: () => void, t: any, isDimmed?: boolean }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: memory.id });
   const style: React.CSSProperties = {
     transform: CSS.Translate.toString(transform),
@@ -58,7 +58,7 @@ function SortableMemoryListCard({ memory, onClick, t }: { memory: Memory, onClic
     <Card 
       ref={setNodeRef}
       style={style}
-      className={`select-none flex items-center gap-3 p-3 transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] active:translate-y-0 relative ${isDragging ? 'opacity-50 ring-2 ring-primary shadow-2xl z-50' : ''}`}
+      className={`select-none flex items-center gap-3 p-3 transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] active:translate-y-0 relative ${isDragging ? 'opacity-50 ring-2 ring-primary shadow-2xl z-50' : ''} ${isDimmed ? 'opacity-30 grayscale pointer-events-none' : ''}`}
     >
       <div className="flex-1 flex items-center gap-3 min-w-0 cursor-pointer" onClick={onClick}>
         <div className="w-16 h-16 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden relative">
@@ -92,8 +92,8 @@ function SortableMemoryListCard({ memory, onClick, t }: { memory: Memory, onClic
           {memory.categories && memory.categories.length > 0 && (
             <div className="flex flex-wrap gap-1 mt-1.5">
               {memory.categories.map((cat: string, idx: number) => (
-                <span key={idx} className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-sm whitespace-nowrap">
-                  {cat}
+                <span key={idx} className="tag-badge text-[10px] px-1.5 py-0.5">
+                  #{cat}
                 </span>
               ))}
             </div>
@@ -112,7 +112,7 @@ function SortableMemoryListCard({ memory, onClick, t }: { memory: Memory, onClic
   );
 }
 
-function SortableMemoryGridCard({ memory, onClick, t }: { memory: Memory, onClick: () => void, t: any }) {
+function SortableMemoryGridCard({ memory, onClick, t, isDimmed }: { memory: Memory, onClick: () => void, t: any, isDimmed?: boolean }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: memory.id });
   const style: React.CSSProperties = {
     transform: CSS.Translate.toString(transform),
@@ -128,7 +128,7 @@ function SortableMemoryGridCard({ memory, onClick, t }: { memory: Memory, onClic
       style={style}
       {...attributes}
       {...listeners}
-      className={`select-none aspect-square bg-foreground/5 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow relative touch-none cursor-pointer ${isDragging ? 'opacity-50 ring-2 ring-primary shadow-2xl scale-105 z-50' : ''}`}
+      className={`select-none aspect-square bg-foreground/5 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow relative touch-none cursor-pointer ${isDragging ? 'opacity-50 ring-2 ring-primary shadow-2xl scale-105 z-50' : ''} ${isDimmed ? 'opacity-30 grayscale pointer-events-none' : ''}`}
       onClick={(e) => {
         if (!isDragging) {
            onClick();
@@ -192,8 +192,8 @@ function MemoryListCardOverlay({ memory, t }: { memory: Memory, t: any }) {
           {memory.categories && memory.categories.length > 0 && (
             <div className="flex flex-wrap gap-1 mt-1.5">
               {memory.categories.map((cat: string, idx: number) => (
-                <span key={idx} className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-sm whitespace-nowrap">
-                  {cat}
+                <span key={idx} className="tag-badge text-[10px] px-1.5 py-0.5">
+                  #{cat}
                 </span>
               ))}
             </div>
@@ -461,8 +461,8 @@ function MemoriesPageContent() {
     
     arr.sort((a, b) => {
       if (sortBy === 'custom') {
-        const orderA = a.custom_order ?? (new Date(a.created_at || 0).getTime() / 1000);
-        const orderB = b.custom_order ?? (new Date(b.created_at || 0).getTime() / 1000);
+        const orderA = a.custom_order ?? (new Date(a.created_at || 0).getTime());
+        const orderB = b.custom_order ?? (new Date(b.created_at || 0).getTime());
         const diff = orderB - orderA; // Descending order
         return diff !== 0 ? diff : fallback(a, b);
       }
@@ -478,6 +478,14 @@ function MemoriesPageContent() {
         const valB = getSortValueFromDateString(b[dateKey]!);
         const diff = valA - valB;
         if (diff !== 0) return isAsc ? diff : -diff;
+        
+        if (dateKey === 'happened_at') {
+          const orderA = a.custom_order ?? (new Date(a.created_at || 0).getTime());
+          const orderB = b.custom_order ?? (new Date(b.created_at || 0).getTime());
+          const customDiff = orderB - orderA;
+          if (customDiff !== 0) return isAsc ? -customDiff : customDiff;
+        }
+
         const createdDiff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
         return createdDiff !== 0 ? createdDiff : fallback(a, b);
       }
@@ -487,8 +495,15 @@ function MemoriesPageContent() {
       return createdDiff !== 0 ? createdDiff : fallback(a, b);
     });
     
-    return arr;
+    return arr || [];
   }, [filteredMemories, sortBy]);
+
+  const activeItemDate = useMemo(() => {
+    if (!activeId) return null;
+    return sortedMemories.find(m => m.id === activeId)?.happened_at || null;
+  }, [activeId, sortedMemories]);
+
+  const isSortableMode = sortBy === 'custom' || sortBy === 'happened_at_desc' || sortBy === 'happened_at_asc';
 
   const handleNextImage = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -520,6 +535,15 @@ function MemoriesPageContent() {
     const { active, over } = event;
     
     if (over && (active.id as string) !== over.id) {
+      const activeItem = sortedMemories.find(m => m.id === (active.id as string));
+      const overItem = sortedMemories.find(m => m.id === (over.id as string));
+
+      if (sortBy === 'happened_at_desc' || sortBy === 'happened_at_asc') {
+        if (activeItem?.happened_at !== overItem?.happened_at) {
+          return;
+        }
+      }
+
       const oldIndex = sortedMemories.findIndex((m) => m.id === (active.id as string));
       const newIndex = sortedMemories.findIndex((m) => m.id === (over.id as string));
       
@@ -528,7 +552,7 @@ function MemoriesPageContent() {
         const prevItem = newArray[newIndex - 1];
         const nextItem = newArray[newIndex + 1];
         
-        const getOrder = (item: any) => item?.custom_order ?? (new Date(item?.created_at || 0).getTime() / 1000);
+        const getOrder = (item: any) => item?.custom_order ?? (new Date(item?.created_at || 0).getTime());
         
         let newCustomOrder = 0;
         let prevOrder = prevItem ? getOrder(prevItem) : null;
@@ -545,7 +569,7 @@ function MemoriesPageContent() {
         } else if (nextOrder !== null) {
           newCustomOrder = nextOrder + 1000;
         } else {
-          newCustomOrder = Date.now() / 1000;
+          newCustomOrder = Date.now();
         }
 
         const tentativelyUpdatedArray = newArray.map(m => 
@@ -585,10 +609,13 @@ function MemoriesPageContent() {
           });
         }, { revalidate: false });
         
-        // Ensure we are in custom sort mode
-        if (sortBy !== 'custom') {
+        // Ensure we are in custom sort mode, but keep happened_at_* if we are sorting on the same day
+        // 一時的にカスタムモードをオフにしているため、自動切り替えをコメントアウト
+        /*
+        if (sortBy !== 'custom' && sortBy !== 'happened_at_desc' && sortBy !== 'happened_at_asc') {
           setSortBy('custom');
         }
+        */
 
         // Send to backend
         const results = await Promise.all(updatesToBackend.map(update => 
@@ -613,6 +640,13 @@ function MemoriesPageContent() {
       onDragEnd={handleDragEnd}
       onDragCancel={() => setActiveId(null)}
     >
+      {/* ドラッグ中のヒント */}
+      {activeId && (sortBy === 'happened_at_desc' || sortBy === 'happened_at_asc') && (
+        <div className="fixed top-24 left-1/2 -translate-x-1/2 bg-[var(--foreground)] text-[var(--background)] px-4 py-2 rounded-full text-sm font-bold shadow-lg z-[100] animate-in fade-in slide-in-from-top-4 pointer-events-none">
+          {t('同じ日だけ並び替えできます')}
+        </div>
+      )}
+
       {/* 画面切り替わりのチラつき防止用オーバーレイ */}
       {isRestoringModal && (
         <div className="fixed inset-0 z-[100] bg-background"></div>
@@ -735,7 +769,9 @@ function MemoriesPageContent() {
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
               >
+                {/* 一時的にカスタムを非表示にする
                 <option value="custom">{t('カスタム順 (並び替え)')}</option>
+                */}
                 <option value="happened_at_desc">{t('日付順 (新)')}</option>
                 <option value="happened_at_asc">{t('日付順 (古)')}</option>
                 <option value="created_at_desc">{t('追加順 (新)')}</option>
@@ -816,221 +852,257 @@ function MemoriesPageContent() {
       ) : viewMode === 'list' ? (
         // === リスト表示 ===
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 -mt-3">
-          {sortBy === 'custom' ? (
-            <SortableContext items={sortedMemories.map(m => m.id)} strategy={rectSortingStrategy}>
-              {sortedMemories.map(memory => (
+          {(() => {
+            const content = sortBy === 'custom' ? (
+              sortedMemories.map(memory => (
                 <SortableMemoryListCard 
                   key={memory.id} 
                   memory={memory} 
                   t={t} 
+                  isDimmed={!!activeItemDate && memory.happened_at !== activeItemDate}
                   onClick={() => { setSelectedMemory(memory); setCurrentImageIndex(0); }} 
                 />
-              ))}
-            </SortableContext>
-          ) : (() => {
-            const yearGroups: { yearStr: string; months: { monthStr: string; items: any[] }[] }[] = [];
-            sortedMemories.forEach(memory => {
-              const dateToUse = sortBy.startsWith('created_at') ? memory.created_at : memory.happened_at;
-              let yearStr = t('不明');
-              let monthStr = '';
-              if (dateToUse) {
-                const yearMatch = dateToUse.match(/(20\d{2})/);
-                if (yearMatch) {
-                  yearStr = yearMatch[1];
-                  const monthMatch = dateToUse.match(/^\d{4}[-/.年](\d{1,2})(?:月)?/);
-                  if (monthMatch) {
-                    monthStr = `${parseInt(monthMatch[1], 10)}月`;
-                  } else if (!/^\d{4}$/.test(dateToUse.trim())) {
-                    const d = new Date(dateToUse);
-                    if (!isNaN(d.getTime())) monthStr = `${d.getMonth() + 1}月`;
+              ))
+            ) : (() => {
+              const yearGroups: { yearStr: string; months: { monthStr: string; items: any[] }[] }[] = [];
+              sortedMemories.forEach(memory => {
+                const dateToUse = sortBy.startsWith('created_at') ? memory.created_at : memory.happened_at;
+                let yearStr = t('不明');
+                let monthStr = '';
+                if (dateToUse) {
+                  const yearMatch = dateToUse.match(/(20\d{2})/);
+                  if (yearMatch) {
+                    yearStr = yearMatch[1];
+                    const monthMatch = dateToUse.match(/^\d{4}[-/.年](\d{1,2})(?:月)?/);
+                    if (monthMatch) {
+                      monthStr = `${parseInt(monthMatch[1], 10)}月`;
+                    } else if (!/^\d{4}$/.test(dateToUse.trim())) {
+                      const d = new Date(dateToUse);
+                      if (!isNaN(d.getTime())) monthStr = `${d.getMonth() + 1}月`;
+                    }
                   }
                 }
-              }
-              let yGroup = yearGroups.find(g => g.yearStr === yearStr);
-              if (!yGroup) {
-                yGroup = { yearStr, months: [] };
-                yearGroups.push(yGroup);
-              }
-              let mGroup = yGroup.months.find(m => m.monthStr === monthStr);
-              if (!mGroup) {
-                mGroup = { monthStr, items: [] };
-                yGroup.months.push(mGroup);
-              }
-              mGroup.items.push(memory);
-            });
+                let yGroup = yearGroups.find(g => g.yearStr === yearStr);
+                if (!yGroup) {
+                  yGroup = { yearStr, months: [] };
+                  yearGroups.push(yGroup);
+                }
+                let mGroup = yGroup.months.find(m => m.monthStr === monthStr);
+                if (!mGroup) {
+                  mGroup = { monthStr, items: [] };
+                  yGroup.months.push(mGroup);
+                }
+                mGroup.items.push(memory);
+              });
 
-            return yearGroups.map((yGroup, yIndex) => (
-              <React.Fragment key={yGroup.yearStr}>
-                <div className={`col-span-full flex items-center gap-4 mb-1 ${yIndex > 0 ? 'mt-6' : ''}`}>
-                  <div className="text-xl font-bold opacity-90">{yGroup.yearStr}{yGroup.yearStr !== t('不明') ? (language === 'en' ? '' : '年') : ''}</div>
-                  <div className="flex-1 h-[2px] bg-foreground/10"></div>
-                </div>
-                {yGroup.months.map((mGroup, mIndex) => (
-                  <React.Fragment key={mGroup.monthStr}>
-                    {mGroup.monthStr && (
-                      <div className={`col-span-full flex items-center gap-4 mb-0 ${mIndex === 0 ? '-mt-2' : 'mt-4'}`}>
-                        <div className="text-sm font-bold opacity-75">{t(mGroup.monthStr)}</div>
-                      </div>
-                    )}
-                    {mGroup.items.map(memory => {
-                      const displayableTitle = memory.title || t('タイトルなし');
-                      return (
-                        <React.Fragment key={memory.id}>
-                  <Card 
-                    className="flex items-center gap-3 cursor-pointer p-3 transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] active:translate-y-0"
-                    onClick={() => {
-                      setSelectedMemory(memory);
-                      setCurrentImageIndex(0);
-                    }}
-                  >
-                    <div className="w-16 h-16 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden relative">
-                      {memory.thumbnail_url || (memory.image_urls && memory.image_urls.length > 0) ? (
-                        <img src={memory.thumbnail_url || memory.image_urls![0]} alt={displayableTitle} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center gap-1 bg-white dark:bg-[#2a2a2a] border border-black/8 dark:border-white/10 shadow-[inset_0_1px_3px_rgba(0,0,0,0.06)] rounded-xl">
-                          <Icon name="photo" size={22} className="opacity-25" />
+              return yearGroups.map((yGroup, yIndex) => (
+                <React.Fragment key={yGroup.yearStr}>
+                  <div className={`col-span-full flex items-center gap-4 mb-1 ${yIndex > 0 ? 'mt-6' : ''}`}>
+                    <div className="text-xl font-bold opacity-90">{yGroup.yearStr}{yGroup.yearStr !== t('不明') ? (language === 'en' ? '' : '年') : ''}</div>
+                    <div className="flex-1 h-[2px] bg-foreground/10"></div>
+                  </div>
+                  {yGroup.months.map((mGroup, mIndex) => (
+                    <React.Fragment key={mGroup.monthStr}>
+                      {mGroup.monthStr && (
+                        <div className={`col-span-full flex items-center gap-4 mb-0 ${mIndex === 0 ? '-mt-2' : 'mt-4'}`}>
+                          <div className="text-sm font-bold opacity-75">{t(mGroup.monthStr)}</div>
                         </div>
                       )}
-                      {memory.image_urls && memory.image_urls.length > 1 && (
-                        <div className="absolute bottom-1 right-1 bg-black/60 text-white text-[10px] px-1 rounded-sm flex items-center gap-0.5">
-                          <Icon name="collections" size={10} /> {memory.image_urls.length}
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <h2 className="text-sm font-bold truncate">{displayableTitle}</h2>
-                      <div className="flex flex-wrap items-center gap-x-2 text-xs opacity-70 mt-1">
-                        {memory.happened_at && (
-                          <span className="flex items-center gap-0.5">
-                            <Icon name="calendar_today" size={12} /> {memory.happened_at}
-                          </span>
+                      {mGroup.items.map(memory => {
+                        const displayableTitle = memory.title || t('タイトルなし');
+                        if (isSortableMode) {
+                          return (
+                            <SortableMemoryListCard 
+                              key={memory.id} 
+                              memory={memory} 
+                              t={t} 
+                              isDimmed={!!activeItemDate && memory.happened_at !== activeItemDate}
+                              onClick={() => { setSelectedMemory(memory); setCurrentImageIndex(0); }} 
+                            />
+                          );
+                        }
+                        return (
+                          <React.Fragment key={memory.id}>
+                    <Card 
+                      className="flex items-center gap-3 cursor-pointer p-3 transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] active:translate-y-0"
+                      onClick={() => {
+                        setSelectedMemory(memory);
+                        setCurrentImageIndex(0);
+                      }}
+                    >
+                      <div className="w-16 h-16 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden relative">
+                        {memory.thumbnail_url || (memory.image_urls && memory.image_urls.length > 0) ? (
+                          <img src={memory.thumbnail_url || memory.image_urls![0]} alt={displayableTitle} className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full flex flex-col items-center justify-center gap-1 bg-white dark:bg-[#2a2a2a] border border-black/8 dark:border-white/10 shadow-[inset_0_1px_3px_rgba(0,0,0,0.06)] rounded-xl">
+                            <Icon name="photo" size={22} className="opacity-25" />
+                          </div>
                         )}
-                        {memory.location && (
-                          <span className="flex items-center gap-0.5 truncate max-w-[100px]">
-                            <Icon name="location_on" size={12} /> {memory.location}
-                          </span>
+                        {memory.image_urls && memory.image_urls.length > 1 && (
+                          <div className="absolute bottom-1 right-1 bg-black/60 text-white text-[10px] px-1 rounded-sm flex items-center gap-0.5">
+                            <Icon name="collections" size={10} /> {memory.image_urls.length}
+                          </div>
                         )}
                       </div>
-                      {memory.categories && memory.categories.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-1.5">
-                          {memory.categories.map((cat: string, idx: number) => (
-                            <span key={idx} className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-sm whitespace-nowrap">
-                              {cat}
+                      <div className="flex-1 min-w-0">
+                        <h2 className="text-sm font-bold truncate">{displayableTitle}</h2>
+                        <div className="flex flex-wrap items-center gap-x-2 text-xs opacity-70 mt-1">
+                          {memory.happened_at && (
+                            <span className="flex items-center gap-0.5">
+                              <Icon name="calendar_today" size={12} /> {memory.happened_at}
                             </span>
-                          ))}
+                          )}
+                          {memory.location && (
+                            <span className="flex items-center gap-0.5 truncate max-w-[100px]">
+                              <Icon name="location_on" size={12} /> {memory.location}
+                            </span>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  </Card>
-                        </React.Fragment>
-                      );
-                    })}
-                  </React.Fragment>
-                ))}
-              </React.Fragment>
-            ));
+                        {memory.categories && memory.categories.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1.5">
+                            {memory.categories.map((cat: string, idx: number) => (
+                              <span key={idx} className="tag-badge text-[10px] px-1.5 py-0.5">
+                                #{cat}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </Card>
+                          </React.Fragment>
+                        );
+                      })}
+                    </React.Fragment>
+                  ))}
+                </React.Fragment>
+              ));
+            })();
+
+            return isSortableMode ? (
+              <SortableContext items={sortedMemories.map(m => m.id)} strategy={rectSortingStrategy}>
+                {content}
+              </SortableContext>
+            ) : content;
           })()}
         </div>
       ) : (
         // === カード表示 (グリッド) ===
         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4 -mt-3">
-          {sortBy === 'custom' ? (
-            <SortableContext items={sortedMemories.map(m => m.id)} strategy={rectSortingStrategy}>
-              {sortedMemories.map(memory => (
+          {(() => {
+            const content = sortBy === 'custom' ? (
+              sortedMemories.map(memory => (
                 <SortableMemoryGridCard 
                   key={memory.id} 
                   memory={memory} 
                   t={t} 
+                  isDimmed={!!activeItemDate && memory.happened_at !== activeItemDate}
                   onClick={() => { setSelectedMemory(memory); setCurrentImageIndex(0); }} 
                 />
-              ))}
-            </SortableContext>
-          ) : (() => {
-            const yearGroups: { yearStr: string; months: { monthStr: string; items: any[] }[] }[] = [];
-            sortedMemories.forEach(memory => {
-              const dateToUse = sortBy.startsWith('created_at') ? memory.created_at : memory.happened_at;
-              let yearStr = t('不明');
-              let monthStr = '';
-              if (dateToUse) {
-                const yearMatch = dateToUse.match(/(20\d{2})/);
-                if (yearMatch) {
-                  yearStr = yearMatch[1];
-                  const monthMatch = dateToUse.match(/^\d{4}[-/.年](\d{1,2})(?:月)?/);
-                  if (monthMatch) {
-                    monthStr = `${parseInt(monthMatch[1], 10)}月`;
-                  } else if (!/^\d{4}$/.test(dateToUse.trim())) {
-                    const d = new Date(dateToUse);
-                    if (!isNaN(d.getTime())) monthStr = `${d.getMonth() + 1}月`;
+              ))
+            ) : (() => {
+              const yearGroups: { yearStr: string; months: { monthStr: string; items: any[] }[] }[] = [];
+              sortedMemories.forEach(memory => {
+                const dateToUse = sortBy.startsWith('created_at') ? memory.created_at : memory.happened_at;
+                let yearStr = t('不明');
+                let monthStr = '';
+                if (dateToUse) {
+                  const yearMatch = dateToUse.match(/(20\d{2})/);
+                  if (yearMatch) {
+                    yearStr = yearMatch[1];
+                    const monthMatch = dateToUse.match(/^\d{4}[-/.年](\d{1,2})(?:月)?/);
+                    if (monthMatch) {
+                      monthStr = `${parseInt(monthMatch[1], 10)}月`;
+                    } else if (!/^\d{4}$/.test(dateToUse.trim())) {
+                      const d = new Date(dateToUse);
+                      if (!isNaN(d.getTime())) monthStr = `${d.getMonth() + 1}月`;
+                    }
                   }
                 }
-              }
-              let yGroup = yearGroups.find(g => g.yearStr === yearStr);
-              if (!yGroup) {
-                yGroup = { yearStr, months: [] };
-                yearGroups.push(yGroup);
-              }
-              let mGroup = yGroup.months.find(m => m.monthStr === monthStr);
-              if (!mGroup) {
-                mGroup = { monthStr, items: [] };
-                yGroup.months.push(mGroup);
-              }
-              mGroup.items.push(memory);
-            });
+                let yGroup = yearGroups.find(g => g.yearStr === yearStr);
+                if (!yGroup) {
+                  yGroup = { yearStr, months: [] };
+                  yearGroups.push(yGroup);
+                }
+                let mGroup = yGroup.months.find(m => m.monthStr === monthStr);
+                if (!mGroup) {
+                  mGroup = { monthStr, items: [] };
+                  yGroup.months.push(mGroup);
+                }
+                mGroup.items.push(memory);
+              });
 
-            return yearGroups.map((yGroup, yIndex) => (
-              <React.Fragment key={yGroup.yearStr}>
-                <div className={`col-span-full flex items-center gap-4 mb-1 ${yIndex > 0 ? 'mt-6' : ''}`}>
-                  <div className="text-xl font-bold opacity-90">{yGroup.yearStr}{yGroup.yearStr !== t('不明') ? (language === 'en' ? '' : '年') : ''}</div>
-                  <div className="flex-1 h-[2px] bg-foreground/10"></div>
-                </div>
-                {yGroup.months.map((mGroup, mIndex) => (
-                  <React.Fragment key={mGroup.monthStr}>
-                    {mGroup.monthStr && (
-                      <div className={`col-span-full flex items-center gap-4 mb-0 ${mIndex === 0 ? '-mt-2' : 'mt-4'}`}>
-                        <div className="text-sm font-bold opacity-75">{t(mGroup.monthStr)}</div>
-                      </div>
-                    )}
-                    {mGroup.items.map(memory => {
-                      return (
-                        <React.Fragment key={memory.id}>
-                  <div 
-                    className="aspect-square rounded-2xl overflow-hidden cursor-pointer shadow-sm relative transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-xl hover:scale-[1.03] active:scale-[0.98] active:translate-y-0"
-                    onClick={() => {
-                      setSelectedMemory(memory);
-                      setCurrentImageIndex(0);
-                    }}
-                  >
-                    {memory.thumbnail_url || (memory.image_urls && memory.image_urls.length > 0) ? (
-                      <>
-                        <img src={memory.thumbnail_url || memory.image_urls![0]} alt={memory.title || t('思い出')} className="w-full h-full object-cover" />
-                        {/* タイトル表示（画像あり） */}
-                        <div className="absolute bottom-0 inset-x-0 h-2/5 bg-gradient-to-t from-black/70 via-black/40 to-transparent pb-2 px-1 flex justify-center items-end">
-                          <span className="text-white text-[11px] font-medium text-center line-clamp-2 leading-tight drop-shadow-md">
+              return yearGroups.map((yGroup, yIndex) => (
+                <React.Fragment key={yGroup.yearStr}>
+                  <div className={`col-span-full flex items-center gap-4 mb-1 ${yIndex > 0 ? 'mt-6' : ''}`}>
+                    <div className="text-xl font-bold opacity-90">{yGroup.yearStr}{yGroup.yearStr !== t('不明') ? (language === 'en' ? '' : '年') : ''}</div>
+                    <div className="flex-1 h-[2px] bg-foreground/10"></div>
+                  </div>
+                  {yGroup.months.map((mGroup, mIndex) => (
+                    <React.Fragment key={mGroup.monthStr}>
+                      {mGroup.monthStr && (
+                        <div className={`col-span-full flex items-center gap-4 mb-0 ${mIndex === 0 ? '-mt-2' : 'mt-4'}`}>
+                          <div className="text-sm font-bold opacity-75">{t(mGroup.monthStr)}</div>
+                        </div>
+                      )}
+                      {mGroup.items.map(memory => {
+                        if (isSortableMode) {
+                          return (
+                            <SortableMemoryGridCard 
+                              key={memory.id} 
+                              memory={memory} 
+                              t={t} 
+                              isDimmed={!!activeItemDate && memory.happened_at !== activeItemDate}
+                              onClick={() => { setSelectedMemory(memory); setCurrentImageIndex(0); }} 
+                            />
+                          );
+                        }
+                        return (
+                          <React.Fragment key={memory.id}>
+                    <div 
+                      className="aspect-square rounded-2xl overflow-hidden cursor-pointer shadow-sm relative transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-xl hover:scale-[1.03] active:scale-[0.98] active:translate-y-0"
+                      onClick={() => {
+                        setSelectedMemory(memory);
+                        setCurrentImageIndex(0);
+                      }}
+                    >
+                      {memory.thumbnail_url || (memory.image_urls && memory.image_urls.length > 0) ? (
+                        <>
+                          <img src={memory.thumbnail_url || memory.image_urls![0]} alt={memory.title || t('思い出')} className="w-full h-full object-cover" />
+                          {/* タイトル表示（画像あり） */}
+                          <div className="absolute bottom-0 inset-x-0 h-2/5 bg-gradient-to-t from-black/70 via-black/40 to-transparent pb-2 px-1 flex justify-center items-end">
+                            <span className="text-white text-[11px] font-medium text-center line-clamp-2 leading-tight drop-shadow-md">
+                              {memory.title || t('タイトルなし')}
+                            </span>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-white dark:bg-[#232323] border-2 border-dashed border-black/10 dark:border-white/10 rounded-2xl">
+                          <Icon name="photo" size={28} className="opacity-20" />
+                          <span className="text-[11px] font-medium text-center line-clamp-2 leading-tight px-2 opacity-60">
                             {memory.title || t('タイトルなし')}
                           </span>
                         </div>
-                      </>
-                    ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-white dark:bg-[#232323] border-2 border-dashed border-black/10 dark:border-white/10 rounded-2xl">
-                        <Icon name="photo" size={28} className="opacity-20" />
-                        <span className="text-[11px] font-medium text-center line-clamp-2 leading-tight px-2 opacity-60">
-                          {memory.title || t('タイトルなし')}
-                        </span>
-                      </div>
-                    )}
-                    {memory.image_urls && memory.image_urls.length > 1 && (
-                      <div className="absolute top-2 right-2 bg-black/60 text-white text-[10px] px-1.5 py-0.5 rounded-md flex items-center gap-0.5 shadow-sm">
-                        <Icon name="collections" size={12} /> {memory.image_urls.length}
-                      </div>
-                    )}
-                  </div>
-                        </React.Fragment>
-                      );
-                    })}
-                  </React.Fragment>
-                ))}
-              </React.Fragment>
-            ));
+                      )}
+                      {memory.image_urls && memory.image_urls.length > 1 && (
+                        <div className="absolute top-2 right-2 bg-black/60 text-white text-[10px] px-1.5 py-0.5 rounded-md flex items-center gap-0.5 shadow-sm">
+                          <Icon name="collections" size={12} /> {memory.image_urls.length}
+                        </div>
+                      )}
+                    </div>
+                          </React.Fragment>
+                        );
+                      })}
+                    </React.Fragment>
+                  ))}
+                </React.Fragment>
+              ));
+            })();
+
+            return isSortableMode ? (
+              <SortableContext items={sortedMemories.map(m => m.id)} strategy={rectSortingStrategy}>
+                {content}
+              </SortableContext>
+            ) : content;
           })()}
         </div>
       )}

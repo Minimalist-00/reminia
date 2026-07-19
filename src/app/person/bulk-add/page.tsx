@@ -108,7 +108,8 @@ export default function BulkAddPersonPage() {
           age_raw: p.ageInfo.trim() || null,
           memo: p.memo.trim() || null,
           tags: p.tags,
-          created_at: createdAt
+          created_at: createdAt,
+          custom_order: new Date(createdAt).getTime()
         };
       });
 

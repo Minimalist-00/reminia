@@ -322,7 +322,8 @@ const keys = [
   "画像ブラー背景",
   "背景色",
   "登録完了",
-  "新しいアカウントを作成しました。Reminiaへようこそ！"
+  "新しいアカウントを作成しました。Reminiaへようこそ！",
+  "同じ日だけ並び替えできます"
 ];
 
 const translations: Record<string, string> = {
@@ -705,7 +706,8 @@ const translations: Record<string, string> = {
   "画像ブラー背景": "Blurred image background",
   "背景色": "Background color",
   "登録完了": "Registration complete",
-  "新しいアカウントを作成しました。Reminiaへようこそ！": "Created a new account. Welcome to Reminia!"
+  "新しいアカウントを作成しました。Reminiaへようこそ！": "Created a new account. Welcome to Reminia!",
+  "同じ日だけ並び替えできます": "Only sortable within the same day"
 };
 
 // Check existing en.json

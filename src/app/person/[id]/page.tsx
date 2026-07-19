@@ -395,16 +395,11 @@ function PersonDetailContent() {
     <PageContainer
       isWide={true}
       title={isEditingName ? t('名前を編集') : (person?.name || '')}
-      onTitleClick={() => setIsEditingName(true)}
-      headerLeftElement={
-        <Link 
-          href={backHref}
-          className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -ml-2"
-          aria-label={t('戻る')}
-        >
-          <Icon name="arrow_back" size={24} />
-        </Link>
-      }
+      onTitleClick={() => {
+        setEditNameValue(person?.name || '');
+        setIsEditingName(true);
+      }}
+      backHref={backHref}
       headerRightElement={
         <div className="flex items-center gap-1">
           {/* 画面切り替わりのチラつき防止用オーバーレイ */}

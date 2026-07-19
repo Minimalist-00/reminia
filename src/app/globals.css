@@ -224,6 +224,35 @@ input[type="date"].input-field::-webkit-date-and-time-value {
   filter: invert(1) brightness(0.9);
 }
 
+/* Calendar DatePicker Classes */
+.calendar-today {
+  background-color: rgba(160, 212, 200, 0.25);
+  color: var(--foreground);
+}
+
+.calendar-today:hover {
+  background-color: rgba(160, 212, 200, 0.4);
+}
+
+.dark .calendar-today {
+  background-color: rgba(55, 65, 81, 0.5);
+  color: #e5e7eb;
+}
+
+.dark .calendar-today:hover {
+  background-color: rgba(55, 65, 81, 0.7);
+}
+
+.calendar-selected {
+  background-color: var(--primary);
+  color: #ffffff;
+}
+
+.dark .calendar-selected {
+  background-color: var(--primary);
+  color: #ffffff;
+}
+
 
 .input-field:focus {
   border-color: var(--primary);

@@ -194,6 +194,7 @@ export default function AddPersonPage() {
         age_raw: formData.ageInfo.trim() || null,
         gender: formData.gender || null,
         memo: formData.memo.trim() || null,
+        custom_order: Date.now(),
       })
       .select()
       .single();
@@ -228,7 +229,7 @@ export default function AddPersonPage() {
           image_urls: m.imageUrls.length > 0 ? m.imageUrls : null,
           thumbnail_url: m.thumbnailUrl || null,
           shared_with_ids: [],
-          custom_order: Date.now() / 1000 - index,
+          custom_order: Date.now() - index * 1000,
         }));
         
         const { data: insertedMemories, error: memoryError } = await supabase

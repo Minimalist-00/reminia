@@ -149,7 +149,7 @@ export default function AddMemoryPage() {
         image_urls: imageUrls.length > 0 ? imageUrls : null,
         thumbnail_url: thumbnailUrl || null,
         categories: categories.length > 0 ? categories : null,
-        custom_order: Date.now() / 1000,
+        custom_order: Date.now(),
       })
       .select()
       .single();
