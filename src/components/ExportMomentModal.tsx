@@ -454,7 +454,7 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
         >
           <div
             ref={exportRef}
-            className="absolute top-0 left-0 flex flex-col items-center justify-center transition-colors duration-300 overflow-hidden shadow-2xl"
+            className={`absolute top-0 left-0 flex flex-col items-center justify-center transition-colors duration-300 overflow-hidden ${isExporting ? '' : 'shadow-2xl'}`}
             style={{ 
               width: '360px',
               height: '640px',
