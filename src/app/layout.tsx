@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { M_PLUS_Rounded_1c } from "next/font/google";
+import { cookies } from "next/headers";
 import "./globals.css";
 import LandscapeOverlay from '@/components/LandscapeOverlay';
 
@@ -27,13 +28,17 @@ import { LanguageProvider } from "@/contexts/LanguageContext";
 import { Toaster } from "sonner";
 import { AuthListener } from "@/components/AuthListener";
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const cookieStore = await cookies();
+  const theme = cookieStore.get('reminia_theme')?.value;
+  const isDark = theme === 'dark';
+
   return (
-    <html lang="ja" className={`${mPlusRounded.variable}`} suppressHydrationWarning>
+    <html lang="ja" className={`${mPlusRounded.variable} ${isDark ? 'dark' : ''}`} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

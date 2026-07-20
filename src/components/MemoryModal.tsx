@@ -25,6 +25,7 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
   const [loadedImages, setLoadedImages] = useState<Record<string, boolean>>({});
   const [showExportModal, setShowExportModal] = useState(false);
   const [isObjectFitContain, setIsObjectFitContain] = useState(false);
+  const [isFullscreenView, setIsFullscreenView] = useState(false);
 
   useEffect(() => {
     // Prevent scrolling on the body and html when modal is open
@@ -60,11 +61,14 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-background/80 backdrop-blur-sm" onClick={onClose}>
-      <Card className="w-full max-w-sm max-h-[90dvh] flex flex-col p-0 shadow-xl !bg-white dark:!bg-[#1e1e1e]" noHover={true} onClick={e => e.stopPropagation()}>
+      <Card className={`w-full max-w-sm max-h-[90dvh] flex flex-col p-0 shadow-xl !bg-white dark:!bg-[#1e1e1e] transition-opacity duration-300 ${isFullscreenView ? 'opacity-0 pointer-events-none' : 'opacity-100'}`} noHover={true} onClick={e => e.stopPropagation()}>
         <div className="overflow-y-auto flex-1 min-h-0">
           <div className="p-3 pb-0">
             {memory.image_urls && memory.image_urls.length > 0 ? (
-              <div className="relative w-full h-64 group overflow-hidden rounded-[16px] bg-foreground/5">
+              <div 
+                className="relative w-full h-64 group overflow-hidden rounded-[16px] bg-foreground/5 cursor-pointer"
+                onClick={() => setIsFullscreenView(true)}
+              >
                 {memory.image_urls.map((url, idx) => (
                   <React.Fragment key={url}>
                     {!loadedImages[url] && idx === currentImageIndex && (
@@ -290,6 +294,66 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
           currentImageIndex={currentImageIndex}
           onClose={() => setShowExportModal(false)}
         />
+      )}
+
+      {isFullscreenView && memory.image_urls && memory.image_urls.length > 0 && (
+        <div 
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-8 bg-black/60 backdrop-blur-md" 
+          onClick={(e) => {
+             e.stopPropagation();
+             setIsFullscreenView(false);
+          }}
+        >
+          <div 
+            className="relative w-full h-full flex flex-col items-center justify-center"
+            onClick={e => e.stopPropagation()}
+          >
+            {memory.image_urls.map((url, idx) => (
+              <img
+                key={url}
+                src={url}
+                alt={`${memory.title || ''} - ${idx + 1}`}
+                className={`absolute inset-0 m-auto rounded-[16px] transition-all duration-300 w-auto h-auto max-w-full max-h-full object-contain ${idx === currentImageIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}
+              />
+            ))}
+
+            {memory.image_urls.length > 1 && (
+              <>
+                <div className="absolute left-0 top-0 w-[30%] h-full z-10 cursor-pointer" onClick={handlePrevImage} />
+                <div className="absolute right-0 top-0 w-[30%] h-full z-10 cursor-pointer" onClick={handleNextImage} />
+
+                <button
+                  onClick={handlePrevImage}
+                  className="absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full w-10 h-10 flex items-center justify-center p-0 transition-all shadow-sm z-20 pointer-events-none md:pointer-events-auto"
+                >
+                  <Icon name="chevron_left" size={24} />
+                </button>
+                <button
+                  onClick={handleNextImage}
+                  className="absolute right-2 sm:right-6 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full w-10 h-10 flex items-center justify-center p-0 transition-all shadow-sm z-20 pointer-events-none md:pointer-events-auto"
+                >
+                  <Icon name="chevron_right" size={24} />
+                </button>
+
+                <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-2 z-20 pointer-events-none">
+                  {memory.image_urls.map((_, idx) => (
+                    <div
+                      key={idx}
+                      className={`w-2 h-2 rounded-full transition-all shadow-sm ${idx === currentImageIndex ? 'bg-white scale-110' : 'bg-white/50'}`}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+
+            <button
+              onClick={() => setIsFullscreenView(false)}
+              className="absolute top-2 right-2 sm:top-4 sm:right-4 bg-black/50 hover:bg-black/70 text-white rounded-full w-10 h-10 flex items-center justify-center transition-all p-2 z-30"
+            >
+              <Icon name="close" size={20} />
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

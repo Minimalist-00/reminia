@@ -15,6 +15,34 @@ export function AuthListener() {
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_IN' && session) {
+        
+        // ログイン時にプロフィール設定を取得して同期する
+        try {
+          const { data } = await supabase
+            .from('profiles')
+            .select('theme, language')
+            .eq('id', session.user.id)
+            .maybeSingle();
+
+          if (data) {
+            if (data.theme) {
+              localStorage.setItem('reminia_theme', data.theme);
+              document.cookie = `reminia_theme=${data.theme}; path=/; max-age=31536000`;
+              if (data.theme === 'dark') {
+                document.documentElement.classList.add('dark');
+              } else {
+                document.documentElement.classList.remove('dark');
+              }
+            }
+            if (data.language) {
+              localStorage.setItem('reminia_language', data.language);
+              document.cookie = `reminia_language=${data.language}; path=/; max-age=31536000`;
+            }
+          }
+        } catch (e) {
+          console.error('Error syncing profile settings on login:', e);
+        }
+
         if (processedRef.current) return;
         
         const intent = typeof window !== 'undefined' ? window.localStorage.getItem('oauth_intent') : null;
@@ -48,6 +76,10 @@ export function AuthListener() {
             router.refresh();
           }
         }
+      } else if (event === 'SIGNED_OUT') {
+        // ログアウト時にCookieをクリア
+        document.cookie = 'reminia_theme=; path=/; max-age=0';
+        document.cookie = 'reminia_language=; path=/; max-age=0';
       }
     });
 

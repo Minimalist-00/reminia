@@ -387,7 +387,6 @@ export default function AddPersonPage() {
               ref={fileInputRef} 
               onChange={handleFileChange} 
               accept="image/jpeg, image/png, image/webp, image/gif, image/heic"
-              multiple
               className="hidden" 
             />
 
@@ -547,7 +546,7 @@ function MemoryInputBlock({
       />
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="flex-1">
-          <div className="relative z-[100]">
+          <div className="relative z-40">
             <Input 
               label={t('いつ')} 
               type="text"

@@ -437,9 +437,11 @@ export default function SettingsPage() {
       if (currentTheme === 'dark') {
         document.documentElement.classList.add('dark');
         localStorage.setItem('reminia_theme', 'dark');
+        document.cookie = 'reminia_theme=dark; path=/; max-age=31536000';
       } else {
         document.documentElement.classList.remove('dark');
         localStorage.setItem('reminia_theme', 'light');
+        document.cookie = 'reminia_theme=light; path=/; max-age=31536000';
       }
       
       setLoading(false);
@@ -687,9 +689,11 @@ export default function SettingsPage() {
     if (newTheme === 'dark') {
       document.documentElement.classList.add('dark');
       localStorage.setItem('reminia_theme', 'dark');
+      document.cookie = 'reminia_theme=dark; path=/; max-age=31536000';
     } else {
       document.documentElement.classList.remove('dark');
       localStorage.setItem('reminia_theme', 'light');
+      document.cookie = 'reminia_theme=light; path=/; max-age=31536000';
     }
     saveProfileField('theme', newTheme);
   };
@@ -828,7 +832,6 @@ export default function SettingsPage() {
                   type="file" 
                   className="hidden" 
                   accept="image/jpeg, image/png, image/webp, image/gif, image/heic"
-                  multiple
                   onChange={handleImageChange} 
                   disabled={isUploading}
                 />
@@ -852,7 +855,7 @@ export default function SettingsPage() {
           <div className="settings-field-group">
             <label className="settings-field-label">{t('生年月日')}</label>
             <div className="settings-input">
-              <div className="relative z-[100]">
+              <div className="relative z-40">
                 <Input
                   type="text"
                   value={birthDate}

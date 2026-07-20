@@ -391,13 +391,14 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
 
       const isMobile = /Mobi|Android|iPhone|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
+      toast.success(t('画像の出力に成功しました'));
+
       if (isMobile && navigator.canShare && navigator.canShare({ files: [file] })) {
         try {
           await navigator.share({
             files: [file],
             title: memory.title || t('思い出'),
           });
-          // Do not show toast when share menu opens
         } catch (shareError) {
           // AbortError is thrown when user cancels the share sheet
           if ((shareError as Error).name !== 'AbortError') {
@@ -411,7 +412,6 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
         link.download = fileName;
         link.href = dataUrl;
         link.click();
-        toast.success(t('画像を保存しました'));
       }
       // onClose(); Removed to prevent automatic closing
     } catch (error) {
@@ -501,14 +501,20 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
 
             {/* Main Content (90%) */}
             <div className="h-[90%] w-full px-5 flex flex-col justify-center relative z-10 pointer-events-none">
-              <Card 
-                className="w-full flex flex-col p-0 !backdrop-blur-none overflow-hidden rounded-2xl !bg-[rgba(255,255,255,var(--card-opacity))] dark:!bg-[rgba(30,30,30,var(--card-opacity))] pointer-events-auto" 
-                noHover={true}
+              <div
+                className="w-full rounded-2xl pointer-events-auto"
                 style={{ 
                   boxShadow: '0 12px 24px -4px rgba(0, 0, 0, 0.15), 0 8px 16px -6px rgba(0, 0, 0, 0.1)',
-                  '--card-opacity': (isEditingOpacity ? tempCardOpacity : cardOpacity) / 100
-                } as React.CSSProperties}
+                }}
               >
+                <Card 
+                  className="w-full flex flex-col p-0 !backdrop-blur-none overflow-hidden rounded-2xl !bg-[rgba(255,255,255,var(--card-opacity))] dark:!bg-[rgba(30,30,30,var(--card-opacity))]" 
+                  noHover={true}
+                  style={{ 
+                    boxShadow: 'none',
+                    '--card-opacity': (isEditingOpacity ? tempCardOpacity : cardOpacity) / 100
+                  } as React.CSSProperties}
+                >
 
                 {imageUrl ? (
                   <div className="p-2.5 pb-0">
@@ -586,6 +592,7 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
                   )}
                 </div>
               </Card>
+              </div>
             </div>
 
             {/* Bottom 5% Empty */}

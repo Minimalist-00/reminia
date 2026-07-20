@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Icon } from '@/components/Icon';
 import { Button } from '@/components/Button';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -19,6 +19,12 @@ export function TutorialModal({
   onDoNotShowAgainChange
 }: TutorialModalProps) {
   const { t } = useLanguage();
+  const [isIOS, setIsIOS] = useState(false);
+
+  useEffect(() => {
+    // Check if user is on iPhone (iOS)
+    setIsIOS(/iPhone/i.test(navigator.userAgent));
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
@@ -175,6 +181,36 @@ export function TutorialModal({
               </div>
             </div>
           </div>
+
+          {/* Card 5 (iOS only) */}
+          {isIOS && (
+            <div className="bg-primary/5 p-4 rounded-2xl flex flex-col gap-3 animate-in fade-in slide-in-from-bottom-2">
+              <div className="flex items-center gap-2 text-primary">
+                <Icon name="app_shortcut" size={20} />
+                <h3 className="font-bold">{t('ホーム画面に追加してアプリのように使う')}</h3>
+              </div>
+              <p className="text-sm leading-relaxed text-foreground/80">
+                {t('Safariの「共有」ボタンから「ホーム画面に追加」を選択すると、すぐにアクセスできるようになります。')}
+              </p>
+              <div className="flex flex-col gap-2 mt-2 p-3 bg-white dark:bg-black/20 rounded-xl border border-black/5 dark:border-white/5 shadow-sm">
+                <div className="flex items-center justify-center gap-4 py-2">
+                  <div className="flex flex-col items-center gap-1">
+                    <div className="w-10 h-10 bg-foreground/5 rounded flex items-center justify-center text-blue-500">
+                      <Icon name="ios_share" size={24} />
+                    </div>
+                    <span className="text-[10px] font-bold opacity-60">{t('共有')}</span>
+                  </div>
+                  <Icon name="arrow_forward" size={16} className="opacity-30" />
+                  <div className="flex flex-col items-center gap-1">
+                    <div className="w-10 h-10 bg-foreground/5 rounded flex items-center justify-center text-foreground/70">
+                      <Icon name="add_box" size={24} />
+                    </div>
+                    <span className="text-[10px] font-bold opacity-60">{t('ホーム画面に追加')}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {isAutoOpened && onDoNotShowAgainChange && (
             <label className="flex items-center gap-2 mt-2 cursor-pointer w-fit select-none mx-auto">

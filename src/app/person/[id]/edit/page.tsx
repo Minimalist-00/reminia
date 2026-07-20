@@ -329,7 +329,6 @@ export default function EditPersonPage() {
                     ref={fileInputRef} 
                     onChange={handleFileChange} 
                     accept="image/jpeg, image/png, image/webp, image/gif, image/heic"
-                    multiple
                     className="hidden" 
                   />
                   <Button 
@@ -396,7 +395,7 @@ export default function EditPersonPage() {
               onChange={setCountry}
             />
 
-            <div className="relative z-[100]">
+            <div className="relative z-40">
               <Input 
                 label={t('いつ出会ったか')} 
                 type="text"

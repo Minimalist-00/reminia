@@ -325,7 +325,10 @@ const keys = [
   "新しいアカウントを作成しました。Reminiaへようこそ！",
   "同じ日だけ並び替えできます",
   "縦向きでご利用ください",
-  "Please rotate your device"
+  "Please rotate your device",
+  "ホーム画面に追加してアプリのように使う",
+  "Safariの「共有」ボタンから「ホーム画面に追加」を選択すると、すぐにアクセスできるようになります。",
+  "ホーム画面に追加"
 ];
 
 const translations: Record<string, string> = {
@@ -711,7 +714,10 @@ const translations: Record<string, string> = {
   "新しいアカウントを作成しました。Reminiaへようこそ！": "Created a new account. Welcome to Reminia!",
   "同じ日だけ並び替えできます": "Only sortable within the same day",
   "縦向きでご利用ください": "Please use in portrait mode",
-  "Please rotate your device": "Please rotate your device"
+  "Please rotate your device": "Please rotate your device",
+  "ホーム画面に追加してアプリのように使う": "Add to Home Screen for App-like Experience",
+  "Safariの「共有」ボタンから「ホーム画面に追加」を選択すると、すぐにアクセスできるようになります。": "Tap the 'Share' button in Safari and select 'Add to Home Screen' for quick access.",
+  "ホーム画面に追加": "Add to Home Screen"
 };
 
 // Check existing en.json

@@ -451,7 +451,7 @@ export default function EditMemoryPage() {
               )}
             </div>
 
-            <div className="relative z-[100]">
+            <div className="relative z-40">
               <Input 
                 label={t('いつ')} 
                 type="text"

@@ -167,7 +167,7 @@ export function PersonFormFields({
         onChange={(val) => updateField('country', val)}
       />
 
-      <div className="relative z-[100]">
+      <div className="relative z-40">
         <Input 
           label={t('いつ出会ったか')} 
           type="text"
