@@ -22,6 +22,7 @@ import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { BetaWelcomeModal } from '@/components/BetaWelcomeModal';
 import { TutorialModal } from '@/components/TutorialModal';
 import { useAutoModal } from '@/hooks/useAutoModal';
+import { useProfile } from '@/hooks/useProfile';
 
 import { Database } from '@/types/database.types';
 import {
@@ -148,6 +149,7 @@ function SortablePersonCard({
 }
 
 export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
+  const { profile } = useProfile();
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
@@ -633,6 +635,16 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
       }
       headerRightElement={
         <div className="flex items-center gap-1">
+          {/* PC版のみ表示するナビゲーション */}
+          <div className="hidden md:flex items-center gap-1">
+            <Link href="/" className="btn-icon btn-icon-active w-10 h-10" aria-label={t('人一覧')}>
+              <Icon name="groups" size={24} />
+            </Link>
+            <Link href="/memories" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity w-10 h-10" aria-label={t('アルバム')}>
+              <Icon name="photo_album" size={24} />
+            </Link>
+          </div>
+
           <button 
             className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity"
             onClick={() => setIsManualTutorialModalOpen(true)}
@@ -641,12 +653,23 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
             <Icon name="lightbulb" size={24} />
           </button>
           <button 
-            className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity w-10 h-10 -mr-2"
+            className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity w-10 h-10"
             onClick={() => setIsFeedbackModalOpen(true)}
             aria-label={t('フィードバックを送信')}
           >
             <Icon name="mail" size={24} />
           </button>
+
+          {/* PC版のみ表示する設定アイコン */}
+          <div className="hidden md:flex items-center">
+            <Link href="/settings" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2 w-10 h-10" aria-label={t('設定')}>
+              {profile?.avatar_url ? (
+                <img src={profile.avatar_url} alt="You" className="w-6 h-6 rounded-full object-cover" />
+              ) : (
+                <Icon name="settings" size={24} />
+              )}
+            </Link>
+          </div>
         </div>
       }
     >

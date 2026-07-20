@@ -757,6 +757,16 @@ export default function SettingsPage() {
     ),
     headerRightElement: (
       <div className="flex items-center gap-1">
+        {/* PC版のみ表示するナビゲーション */}
+        <div className="hidden md:flex items-center gap-1">
+          <Link href="/" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity w-10 h-10" aria-label={t('人一覧')}>
+            <Icon name="groups" size={24} />
+          </Link>
+          <Link href="/memories" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity w-10 h-10" aria-label={t('アルバム')}>
+            <Icon name="photo_album" size={24} />
+          </Link>
+        </div>
+
         <button 
           className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity"
           onClick={() => setIsTutorialModalOpen(true)}
@@ -765,12 +775,23 @@ export default function SettingsPage() {
           <Icon name="lightbulb" size={24} />
         </button>
         <button 
-          className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2"
+          className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity w-10 h-10"
           onClick={() => setIsFeedbackModalOpen(true)}
           aria-label={t('フィードバックを送信')}
         >
           <Icon name="mail" size={24} />
         </button>
+
+        {/* PC版のみ表示する設定アイコン */}
+        <div className="hidden md:flex items-center">
+          <div className="btn-icon btn-icon-active -mr-2 w-10 h-10 cursor-default pointer-events-none" aria-label={t('設定')}>
+            {avatarUrl ? (
+              <img src={avatarUrl} alt="You" className="w-6 h-6 rounded-full object-cover" />
+            ) : (
+              <Icon name="settings" size={24} />
+            )}
+          </div>
+        </div>
       </div>
     ),
   };

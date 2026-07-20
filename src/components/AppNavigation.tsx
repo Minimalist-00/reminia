@@ -69,37 +69,6 @@ export const AppNavigation: React.FC = () => {
           })}
         </div>
       </div>
-
-      {/* PC用サイドバー (md以上) */}
-      <div className="hidden md:flex fixed top-0 left-0 bottom-0 w-[88px] z-40 bg-[var(--background)] border-r border-black/5 dark:border-white/5 flex-col items-center py-6">
-        <Link href="/" className="mb-8 hover:opacity-80 transition-opacity">
-          <img src="/icon.png" alt="Reminia Logo" className="w-10 h-10 rounded-xl shadow-sm" />
-        </Link>
-        <div className="flex flex-col gap-4 w-full px-4">
-          {navItems.map((item) => {
-            const isActive = item.match(pathname);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex flex-col items-center justify-center py-3 rounded-2xl gap-1.5 transition-all ${
-                  isActive 
-                    ? 'text-[var(--foreground)] dark:text-white bg-[var(--foreground)]/5 dark:bg-white/10' 
-                    : 'text-[var(--foreground)]/50 dark:text-white/50 hover:bg-[var(--foreground)]/5 dark:hover:bg-white/10 hover:text-[var(--foreground)] dark:hover:text-white/80'
-                }`}
-                title={item.label}
-              >
-                {item.id === 'settings' && profile?.avatar_url ? (
-                  <img src={profile.avatar_url} alt="You" className={`w-7 h-7 rounded-full object-cover ${isActive ? 'ring-2 ring-[var(--foreground)] dark:ring-white' : ''}`} />
-                ) : (
-                  <Icon name={item.icon} size={28} />
-                )}
-                <span className="text-[11px] font-bold">{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
     </>
   );
 };

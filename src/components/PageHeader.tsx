@@ -21,7 +21,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ title, backHref, onBack,
   
   return (
     <>
-      <header className={`fixed top-0 left-0 md:left-[88px] right-0 z-40 w-full bg-white dark:bg-[#0f0f0f] min-h-[56px] flex justify-center border-b border-black/5 dark:border-white/5 ${className}`}>
+      <header className={`fixed top-0 left-0 right-0 z-40 w-full bg-white dark:bg-[#0f0f0f] min-h-[56px] flex justify-center border-b border-black/5 dark:border-white/5 ${className}`}>
         <div className="w-full max-w-5xl px-6 py-2 flex items-center justify-between min-w-0">
           <div className="flex items-center gap-3 min-w-0">
             {(backHref || onBack) && (
