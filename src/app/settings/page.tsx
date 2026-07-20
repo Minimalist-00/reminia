@@ -778,10 +778,7 @@ export default function SettingsPage() {
   if (loading || isPeopleLoading) {
     return (
       <PageContainer isWide={true} {...headerProps}>
-        <div className="settings-page-title">
-          <Icon name="settings" size={26} className="settings-page-title-icon" />
-          <h1 className="settings-page-title-text">{t('設定')}</h1>
-        </div>
+
         <div className="flex-1 flex items-center justify-center h-[calc(100vh-180px)]">
           <div className="opacity-40 text-base">{t('読み込み中...')}</div>
         </div>
@@ -791,11 +788,7 @@ export default function SettingsPage() {
 
   return (
     <PageContainer isWide={true} {...headerProps}>
-      {/* ページタイトル */}
-      <div className="settings-page-title">
-        <Icon name="settings" size={26} className="settings-page-title-icon" />
-        <h1 className="settings-page-title-text">{t('設定')}</h1>
-      </div>
+
 
       <div className="settings-content">
 
