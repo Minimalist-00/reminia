@@ -283,6 +283,7 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
   const [isEditingOpacity, setIsEditingOpacity] = useState(false);
   const [caption, setCaption] = useState('');
   const [isExporting, setIsExporting] = useState(false);
+  const [exportedImage, setExportedImage] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const exportRef = useRef<HTMLDivElement>(null);
   const [previewScale, setPreviewScale] = useState(1);
@@ -390,10 +391,13 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
       const file = new File([blob], fileName, { type: 'image/png' });
 
       const isMobile = /Mobi|Android|iPhone|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isInAppBrowser = /Instagram|Line|Twitter|FBAV|FBAN|MicroMessenger|Threads/i.test(navigator.userAgent);
 
       toast.success(t('画像の出力に成功しました'));
 
-      if (isMobile && navigator.canShare && navigator.canShare({ files: [file] })) {
+      if (isInAppBrowser) {
+        setExportedImage(dataUrl);
+      } else if (isMobile && navigator.canShare && navigator.canShare({ files: [file] })) {
         try {
           await navigator.share({
             files: [file],
@@ -403,7 +407,7 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
           // AbortError is thrown when user cancels the share sheet
           if ((shareError as Error).name !== 'AbortError') {
              console.error('Share failed', shareError);
-             toast.error(t('共有メニューを開けませんでした'));
+             setExportedImage(dataUrl); // Fallback to long-press to save
           }
         }
       } else {
@@ -501,20 +505,14 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
 
             {/* Main Content (90%) */}
             <div className="h-[90%] w-full px-5 flex flex-col justify-center relative z-10 pointer-events-none">
-              <div
-                className="w-full rounded-2xl pointer-events-auto"
+              <Card 
+                className="w-full flex flex-col p-0 !backdrop-blur-none overflow-hidden rounded-2xl !bg-[rgba(255,255,255,var(--card-opacity))] dark:!bg-[rgba(30,30,30,var(--card-opacity))] pointer-events-auto" 
+                noHover={true}
                 style={{ 
-                  boxShadow: '0 12px 24px -4px rgba(0, 0, 0, 0.15), 0 8px 16px -6px rgba(0, 0, 0, 0.1)',
-                }}
+                  boxShadow: 'none',
+                  '--card-opacity': (isEditingOpacity ? tempCardOpacity : cardOpacity) / 100
+                } as React.CSSProperties}
               >
-                <Card 
-                  className="w-full flex flex-col p-0 !backdrop-blur-none overflow-hidden rounded-2xl !bg-[rgba(255,255,255,var(--card-opacity))] dark:!bg-[rgba(30,30,30,var(--card-opacity))]" 
-                  noHover={true}
-                  style={{ 
-                    boxShadow: 'none',
-                    '--card-opacity': (isEditingOpacity ? tempCardOpacity : cardOpacity) / 100
-                  } as React.CSSProperties}
-                >
 
                 {imageUrl ? (
                   <div className="p-2.5 pb-0">
@@ -592,7 +590,6 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
                   )}
                 </div>
               </Card>
-              </div>
             </div>
 
             {/* Bottom 5% Empty */}
@@ -744,6 +741,32 @@ export const ExportMomentModal: React.FC<ExportMomentModalProps> = ({ memory, on
           </div>
         </div>
       </div>
+
+      {exportedImage && (
+        <div 
+          className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-black/90 p-4 animate-fade-in overscroll-none"
+          onClick={() => setExportedImage(null)}
+        >
+          <div className="text-white text-sm font-bold mb-6 flex items-center gap-2 bg-black/50 px-4 py-2 rounded-full backdrop-blur-md">
+            <Icon name="touch_app" size={20} />
+            {t('画像を長押しして保存してください')}
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img 
+            src={exportedImage} 
+            alt="Exported" 
+            className="max-h-[65vh] max-w-full rounded-lg shadow-[0_0_40px_rgba(0,0,0,0.5)]" 
+            onClick={e => e.stopPropagation()}
+            style={{ WebkitTouchCallout: 'default' }}
+          />
+          <button 
+            className="mt-8 px-8 py-3 bg-white/20 hover:bg-white/30 text-white rounded-full font-bold backdrop-blur-md transition-colors shadow-lg cursor-pointer"
+            onClick={() => setExportedImage(null)}
+          >
+            {t('閉じる')}
+          </button>
+        </div>
+      )}
     </div>
   );
 };

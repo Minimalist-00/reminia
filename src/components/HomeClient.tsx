@@ -633,29 +633,20 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
       }
       headerRightElement={
         <div className="flex items-center gap-1">
-          <Link href="/" className="btn-icon btn-icon-active w-10 h-10" aria-label={t('人一覧')}>
-            <Icon name="groups" size={24} />
-          </Link>
-          <Link href="/memories" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity w-10 h-10" aria-label={t('アルバム')}>
-            <Icon name="photo_album" size={24} />
-          </Link>
-        <button 
-          className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity"
-          onClick={() => setIsManualTutorialModalOpen(true)}
-          aria-label={t('ヘルプ')}
-        >
-          <Icon name="lightbulb" size={24} />
+          <button 
+            className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity"
+            onClick={() => setIsManualTutorialModalOpen(true)}
+            aria-label={t('ヘルプ')}
+          >
+            <Icon name="lightbulb" size={24} />
           </button>
           <button 
-            className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity w-10 h-10"
+            className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity w-10 h-10 -mr-2"
             onClick={() => setIsFeedbackModalOpen(true)}
             aria-label={t('フィードバックを送信')}
           >
             <Icon name="mail" size={24} />
           </button>
-          <Link href="/settings" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2 w-10 h-10" aria-label={t('設定')}>
-            <Icon name="settings" size={24} />
-          </Link>
         </div>
       }
     >
@@ -664,7 +655,6 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
         ref={fileInputRef} 
         onChange={handleFileChange} 
         accept="image/jpeg, image/png, image/webp, image/gif, image/heic"
-        multiple
         className="hidden" 
       />
 

@@ -668,12 +668,6 @@ function MemoriesPageContent() {
       }
       headerRightElement={
         <div className="flex items-center gap-1">
-          <Link href="/" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label={t('人一覧')}>
-            <Icon name="groups" size={24} />
-          </Link>
-          <Link href="/memories" className="btn-icon btn-icon-active" aria-label={t('アルバム')}>
-            <Icon name="photo_album" size={24} />
-          </Link>
           <button 
             className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity"
             onClick={() => setIsTutorialModalOpen(true)}
@@ -682,15 +676,12 @@ function MemoriesPageContent() {
             <Icon name="lightbulb" size={24} />
           </button>
           <button 
-            className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity"
+            className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2"
             onClick={() => setIsFeedbackModalOpen(true)}
             aria-label={t('フィードバックを送信')}
           >
             <Icon name="mail" size={24} />
           </button>
-          <Link href="/settings" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2" aria-label={t('設定')}>
-            <Icon name="settings" size={24} />
-          </Link>
         </div>
       }
     >

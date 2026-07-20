@@ -328,7 +328,9 @@ const keys = [
   "Please rotate your device",
   "ホーム画面に追加してアプリのように使う",
   "Safariの「共有」ボタンから「ホーム画面に追加」を選択すると、すぐにアクセスできるようになります。",
-  "ホーム画面に追加"
+  "ホーム画面に追加",
+  "画像を長押しして保存してください",
+  "画像の出力に成功しました"
 ];
 
 const translations: Record<string, string> = {
@@ -717,7 +719,9 @@ const translations: Record<string, string> = {
   "Please rotate your device": "Please rotate your device",
   "ホーム画面に追加してアプリのように使う": "Add to Home Screen for App-like Experience",
   "Safariの「共有」ボタンから「ホーム画面に追加」を選択すると、すぐにアクセスできるようになります。": "Tap the 'Share' button in Safari and select 'Add to Home Screen' for quick access.",
-  "ホーム画面に追加": "Add to Home Screen"
+  "ホーム画面に追加": "Add to Home Screen",
+  "画像を長押しして保存してください": "Long press the image to save",
+  "画像の出力に成功しました": "Image saved successfully"
 };
 
 // Check existing en.json

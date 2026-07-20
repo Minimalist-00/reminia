@@ -27,6 +27,8 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { Toaster } from "sonner";
 import { AuthListener } from "@/components/AuthListener";
+import { AppNavigation } from "@/components/AppNavigation";
+import { AppLayoutWrapper } from "@/components/AppLayoutWrapper";
 
 export default async function RootLayout({
   children,
@@ -64,16 +66,17 @@ export default async function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-[var(--background)] text-[var(--foreground)] overflow-x-clip">
-        <div className="w-full min-h-screen flex flex-col relative">
-          <ThemeProvider>
-            <LanguageProvider>
+        <ThemeProvider>
+          <LanguageProvider>
+            <AppLayoutWrapper>
               <LandscapeOverlay />
               <AuthListener />
+              <AppNavigation />
               {children}
-            </LanguageProvider>
-          </ThemeProvider>
-          <Toaster richColors position="top-center" style={{ top: '76px' }} />
-        </div>
+              <Toaster richColors position="top-center" style={{ top: '76px' }} />
+            </AppLayoutWrapper>
+          </LanguageProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -727,7 +727,6 @@ function PersonDetailContent() {
         ref={fileInputRef}
         className="hidden"
         accept="image/jpeg, image/png, image/webp, image/gif, image/heic"
-        multiple
         onChange={handleFileChange}
       />
       <ImageCropperModal

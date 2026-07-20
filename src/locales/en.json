@@ -411,5 +411,7 @@
   "特別な思い出": "Special Moments",
   "特別な思い出を追加": "Add Special Moment",
   "タグ管理": "Tag Management",
-  "バックアップや他のアプリでの閲覧用に、データをMarkdown形式で出力できます。": "You can export your data in Markdown format for backup or viewing in other apps."
+  "バックアップや他のアプリでの閲覧用に、データをMarkdown形式で出力できます。": "You can export your data in Markdown format for backup or viewing in other apps.",
+  "画像を長押しして保存してください": "Long press the image to save",
+  "画像の出力に成功しました": "Image saved successfully"
 }
