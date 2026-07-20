@@ -653,17 +653,14 @@ function MemoriesPageContent() {
       )}
       <PageContainer
       isWide={true}
-      title="Reminia"
-      onTitleClick={() => {
-        router.push('/');
-      }}
+      onTitleClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
       headerLeftElement={
         <Link 
           href="/" 
-          className="flex items-center justify-center w-10 h-10 -ml-2 hover:opacity-80 transition-opacity"
-          onClick={(e) => e.stopPropagation()}
+          className="flex items-center gap-2.5 -ml-2 hover:opacity-80 transition-opacity"
         >
           <img src="/icon.png" alt="Reminia Logo" className="w-8 h-8 rounded-lg shadow-sm" />
+          <span className="text-xl font-bold tracking-tight">Reminia</span>
         </Link>
       }
       headerRightElement={
@@ -1107,7 +1104,7 @@ function MemoriesPageContent() {
       )}
 
       {/* 追加ボタン (スピードダイヤル) */}
-      <div className="fixed bottom-8 right-6 md:right-12 z-30 pointer-events-none flex justify-end">
+      <div className="fixed bottom-24 md:bottom-8 right-6 md:right-12 z-30 pointer-events-none flex justify-end">
         <div className="relative pointer-events-auto flex flex-col items-center gap-3">
           {/* 展開されるメニュー */}
           {isSpeedDialOpen && (

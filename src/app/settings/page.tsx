@@ -466,6 +466,7 @@ export default function SettingsPage() {
       } else {
         toast.success(t('保存しました'), { description: t('設定を更新しました') });
       }
+      globalMutate('current-profile');
     }
     setSaving(false);
   };
@@ -729,6 +730,7 @@ export default function SettingsPage() {
           });
           if (!error) {
             toast.success(t('保存しました'), { description: t('プロフィール画像を更新しました') });
+            globalMutate('current-profile');
           }
         }
       } else {
@@ -742,15 +744,15 @@ export default function SettingsPage() {
   };
 
   const headerProps = {
-    title: "Reminia",
     onTitleClick: () => router.push('/'),
     headerLeftElement: (
       <Link 
         href="/" 
-        className="flex items-center justify-center w-10 h-10 -ml-2 hover:opacity-80 transition-opacity"
+        className="flex items-center gap-2.5 -ml-2 hover:opacity-80 transition-opacity"
         onClick={(e) => e.stopPropagation()}
       >
         <img src="/icon.png" alt="Reminia Logo" className="w-8 h-8 rounded-lg shadow-sm" />
+        <span className="text-xl font-bold tracking-tight">Reminia</span>
       </Link>
     ),
     headerRightElement: (

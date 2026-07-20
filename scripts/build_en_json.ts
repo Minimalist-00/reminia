@@ -721,7 +721,7 @@ const translations: Record<string, string> = {
   "Safariの「共有」ボタンから「ホーム画面に追加」を選択すると、すぐにアクセスできるようになります。": "Tap the 'Share' button in Safari and select 'Add to Home Screen' for quick access.",
   "ホーム画面に追加": "Add to Home Screen",
   "画像を長押しして保存してください": "Long press the image to save",
-  "画像の出力に成功しました": "Image saved successfully"
+  "画像の出力に成功しました": "Image exported successfully"
 };
 
 // Check existing en.json

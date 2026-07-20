@@ -596,7 +596,6 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
   return (
     <PageContainer
       isWide={true}
-      title="Reminia"
       onTitleClick={!backFromTag ? () => {
         setSearchQuery('');
         setSortBy('custom');
@@ -621,13 +620,14 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
         ) : (
           <Link 
             href="/" 
-            className="flex items-center justify-center w-10 h-10 -ml-2 hover:opacity-80 transition-opacity"
+            className="flex items-center gap-2.5 -ml-2 hover:opacity-80 transition-opacity"
             onClick={(e) => {
               // onTitleClick handles the reset and scroll to top on the home page
               e.preventDefault();
             }}
           >
             <img src="/icon.png" alt="Reminia Logo" className="w-8 h-8 rounded-lg shadow-sm" />
+            <span className="text-xl font-bold tracking-tight">Reminia</span>
           </Link>
         )
       }
@@ -925,7 +925,7 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
       )}
 
       {/* 追加ボタン (スピードダイヤル) */}
-      <div className="fixed bottom-8 right-6 md:right-12 z-30 pointer-events-none flex justify-end">
+      <div className="fixed bottom-24 md:bottom-8 right-6 md:right-12 z-30 pointer-events-none flex justify-end">
         <div className="relative pointer-events-auto flex flex-col items-center gap-3">
           {/* 展開されるメニュー */}
           {isSpeedDialOpen && (
