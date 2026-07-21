@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Card } from '@/components/Card';
@@ -91,7 +91,7 @@ function SortablePersonCard({
               </div>
             )}
             {person.avatar_url ? (
-              <img src={person.avatar_url} alt={displayableName} className="w-full h-full object-cover group-hover/avatar:opacity-50 transition-opacity" />
+              <img src={person.avatar_url} alt={displayableName} className="w-full h-full object-cover group-hover/avatar:opacity-50 transition-opacity" loading="lazy" decoding="async" />
             ) : (
               <Icon name="mood" size={24} className="opacity-70 group-hover/avatar:opacity-40 transition-opacity" />
             )}
@@ -442,14 +442,15 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
     });
   }
 
-  const filteredPeople = people.filter(person => 
+  const filteredPeople = useMemo(() => people.filter(person => 
     checkMatchesName(person) && 
     checkMatchesCountry(person) && 
     checkMatchesCloseness(person) && 
     checkMatchesTag(person)
-  );
+  ), [people, searchQuery, filterCountry, filterCloseness, filterTag]);
 
-  const sortedPeople = [...filteredPeople].sort((a, b) => {
+  const sortedPeople = useMemo(() => {
+    return [...filteredPeople].sort((a, b) => {
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       const aName = (a.name || 'Unknown').toLowerCase();
@@ -508,7 +509,8 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
       default:
         return fallback;
     }
-  });
+    });
+  }, [filteredPeople, searchQuery, sortBy]);
 
   const handleAvatarClick = (e: React.MouseEvent, personId: string) => {
     e.preventDefault();

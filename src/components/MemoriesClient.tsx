@@ -64,7 +64,7 @@ function SortableMemoryListCard({ memory, onClick, t, isDimmed }: { memory: Memo
       <div className="flex-1 flex items-center gap-3 min-w-0 cursor-pointer" onClick={onClick}>
         <div className="w-16 h-16 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden relative">
           {memory.thumbnail_url || (memory.image_urls && memory.image_urls.length > 0) ? (
-            <img src={memory.thumbnail_url || memory.image_urls![0]} alt={displayableTitle} className="w-full h-full object-cover" />
+            <img src={memory.thumbnail_url || memory.image_urls![0]} alt={displayableTitle} className="w-full h-full object-cover" loading="lazy" decoding="async" />
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center gap-1 bg-white dark:bg-[#2a2a2a] border border-black/8 dark:border-white/10 shadow-[inset_0_1px_3px_rgba(0,0,0,0.06)] rounded-xl">
               <Icon name="photo" size={22} className="opacity-25" />
@@ -137,7 +137,7 @@ function SortableMemoryGridCard({ memory, onClick, t, isDimmed }: { memory: Memo
       }}
     >
       {memory.thumbnail_url || (memory.image_urls && memory.image_urls.length > 0) ? (
-        <img src={memory.thumbnail_url || memory.image_urls![0]} alt={displayableTitle} className="w-full h-full object-cover pointer-events-none" />
+        <img src={memory.thumbnail_url || memory.image_urls![0]} alt={displayableTitle} className="w-full h-full object-cover pointer-events-none" loading="lazy" decoding="async" />
       ) : (
         <div className="w-full h-full flex items-center justify-center bg-foreground/10 pointer-events-none">
           <Icon name="photo" className="opacity-30" />
@@ -164,7 +164,7 @@ function MemoryListCardOverlay({ memory, t }: { memory: Memory, t: any }) {
       <div className="flex-1 flex items-center gap-3 min-w-0">
         <div className="w-16 h-16 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden relative">
           {memory.thumbnail_url || (memory.image_urls && memory.image_urls.length > 0) ? (
-            <img src={memory.thumbnail_url || memory.image_urls![0]} alt={displayableTitle} className="w-full h-full object-cover" />
+            <img src={memory.thumbnail_url || memory.image_urls![0]} alt={displayableTitle} className="w-full h-full object-cover" loading="lazy" decoding="async" />
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center gap-1 bg-white dark:bg-[#2a2a2a] border border-black/8 dark:border-white/10 shadow-[inset_0_1px_3px_rgba(0,0,0,0.06)] rounded-xl">
               <Icon name="photo" size={22} className="opacity-25" />
@@ -213,7 +213,7 @@ function MemoryGridCardOverlay({ memory, t }: { memory: Memory, t: any }) {
   return (
     <div className="select-none aspect-square bg-foreground/5 rounded-2xl overflow-hidden shadow-2xl relative ring-2 ring-primary scale-105 opacity-90 cursor-grabbing">
       {memory.thumbnail_url || (memory.image_urls && memory.image_urls.length > 0) ? (
-        <img src={memory.thumbnail_url || memory.image_urls![0]} alt={displayableTitle} className="w-full h-full object-cover pointer-events-none" />
+        <img src={memory.thumbnail_url || memory.image_urls![0]} alt={displayableTitle} className="w-full h-full object-cover pointer-events-none" loading="lazy" decoding="async" />
       ) : (
         <div className="w-full h-full flex items-center justify-center bg-foreground/10 pointer-events-none">
           <Icon name="photo" className="opacity-30" />
@@ -943,7 +943,7 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
                     >
                       <div className="w-16 h-16 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden relative">
                         {memory.thumbnail_url || (memory.image_urls && memory.image_urls.length > 0) ? (
-                          <img src={memory.thumbnail_url || memory.image_urls![0]} alt={displayableTitle} className="w-full h-full object-cover" />
+                          <img src={memory.thumbnail_url || memory.image_urls![0]} alt={displayableTitle} className="w-full h-full object-cover" loading="lazy" decoding="async" />
                         ) : (
                           <div className="w-full h-full flex flex-col items-center justify-center gap-1 bg-white dark:bg-[#2a2a2a] border border-black/8 dark:border-white/10 shadow-[inset_0_1px_3px_rgba(0,0,0,0.06)] rounded-xl">
                             <Icon name="photo" size={22} className="opacity-25" />
@@ -1078,7 +1078,7 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
                     >
                       {memory.thumbnail_url || (memory.image_urls && memory.image_urls.length > 0) ? (
                         <>
-                          <img src={memory.thumbnail_url || memory.image_urls![0]} alt={memory.title || t('思い出')} className="w-full h-full object-cover" />
+                          <img src={memory.thumbnail_url || memory.image_urls![0]} alt={memory.title || t('思い出')} className="w-full h-full object-cover" loading="lazy" decoding="async" />
                           {/* タイトル表示（画像あり） */}
                           <div className="absolute bottom-0 inset-x-0 h-2/5 bg-gradient-to-t from-black/70 via-black/40 to-transparent pb-2 px-1 flex justify-center items-end">
                             <span className="text-white text-[11px] font-medium text-center line-clamp-2 leading-tight drop-shadow-md">

@@ -181,4 +181,32 @@ describe('SettingsPage Notifications', () => {
       expect(supabase.auth.signOut).toHaveBeenCalled();
     });
   });
+
+  it('skips data fetching when initial props are provided', async () => {
+    const getUserSpy = vi.spyOn(supabase.auth, 'getUser');
+    const selectSpy = vi.fn().mockReturnThis();
+    (supabase.from as any).mockImplementation(() => ({
+      select: selectSpy,
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+      update: vi.fn(),
+    }));
+
+    const initialUser = { id: 'test-user-id', email: 'test@example.com' } as any;
+    const initialProfile = { id: 'test-user-id', name: 'Initial Name', theme: 'dark', language: 'en' } as any;
+
+    render(<SettingsClient initialUser={initialUser} initialProfile={initialProfile} initialPeople={[]} initialMemories={[]} />);
+    
+    // It should immediately render without calling getUser or fetching profiles
+    expect(screen.queryByText('読み込み中...')).not.toBeInTheDocument();
+    
+    // Verify that the initial data is used
+    expect(screen.getByDisplayValue('Initial Name')).toBeInTheDocument();
+    
+    // Verify that data fetching was skipped
+    expect(getUserSpy).not.toHaveBeenCalled();
+    // In our component, we fetch profiles if !data && user.id, so it shouldn't fetch
+    expect(selectSpy).not.toHaveBeenCalled();
+  });
 });
+
