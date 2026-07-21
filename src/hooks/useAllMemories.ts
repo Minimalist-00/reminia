@@ -18,7 +18,7 @@ const allMemoriesFetcher = async () => {
   return data as Memory[];
 };
 
-export function useAllMemories() {
+export function useAllMemories(initialData?: Memory[]) {
   const { data, error, isLoading, mutate } = useSWR<Memory[]>(
     'all-memories',
     allMemoriesFetcher,
@@ -27,6 +27,7 @@ export function useAllMemories() {
       revalidateOnFocus: false,
       revalidateOnReconnect: false,
       keepPreviousData: true,
+      fallbackData: initialData,
     }
   );
 
