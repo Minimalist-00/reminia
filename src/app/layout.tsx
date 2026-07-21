@@ -12,9 +12,18 @@ const mPlusRounded = M_PLUS_Rounded_1c({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://reminia.app"),
   title: "Reminia",
   description: "時間を超えた出会いを記録するアプリケーション",
   manifest: "/manifest.json", // PWAの準備
+  openGraph: {
+    title: "Reminia",
+    description: "時間を超えた出会いを記録するアプリケーション",
+    url: "https://reminia.app",
+    siteName: "Reminia",
+    locale: "ja_JP",
+    type: "website",
+  },
 };
 
 export const viewport: Viewport = {
