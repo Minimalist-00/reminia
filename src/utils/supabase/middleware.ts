@@ -27,7 +27,10 @@ export async function updateSession(request: NextRequest) {
     }
   )
 
-  const isPublicRoute = request.nextUrl.pathname.startsWith('/login') || request.nextUrl.pathname.startsWith('/signup')
+  const pathname = request.nextUrl.pathname
+  const isLandingPage = pathname === '/'
+  const isAuthRoute = pathname.startsWith('/login') || pathname.startsWith('/signup') || pathname.startsWith('/update-password')
+  const isPublicRoute = isLandingPage || isAuthRoute
 
   // CookieにSupabaseの認証トークンが存在しない、かつパブリックルートの場合はネットワークリクエスト(getUser)をスキップ
   const hasAuthCookie = request.cookies.getAll().some(c => c.name.includes('auth-token') || c.name.startsWith('sb-'));
@@ -37,16 +40,18 @@ export async function updateSession(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser()
 
+  // 未ログインでパブリック以外の保護されたルートにアクセスした場合 -> /login へリダイレクト
   if (!user && !isPublicRoute) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     return NextResponse.redirect(url)
   }
 
+  // ログイン済みで / や /login /signup にアクセスした場合 -> /app へリダイレクト
   if (user && isPublicRoute) {
-      const url = request.nextUrl.clone()
-      url.pathname = '/'
-      return NextResponse.redirect(url)
+    const url = request.nextUrl.clone()
+    url.pathname = '/app'
+    return NextResponse.redirect(url)
   }
 
   return supabaseResponse

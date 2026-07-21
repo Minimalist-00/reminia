@@ -17,18 +17,18 @@ export const AppNavigation: React.FC = () => {
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
   const [isTutorialModalOpen, setIsTutorialModalOpen] = useState(false);
 
-  // ログイン画面などの認証前ページではナビゲーションを表示しない
-  if (['/login', '/signup', '/update-password'].includes(pathname)) {
+  // ログイン画面やLPなどのページではナビゲーションを表示しない
+  if (['/', '/login', '/signup', '/update-password'].includes(pathname)) {
     return null;
   }
 
   const navItems = [
     {
       id: 'people',
-      href: '/',
+      href: '/app',
       icon: 'groups',
       label: t('人一覧'),
-      match: (path: string) => path === '/' || (path.startsWith('/person/') && !path.startsWith('/person/bulk-add')),
+      match: (path: string) => path === '/app' || (path.startsWith('/person/') && !path.startsWith('/person/bulk-add')),
     },
     {
       id: 'memories',
@@ -52,7 +52,7 @@ export const AppNavigation: React.FC = () => {
       <div className="hidden md:flex fixed top-0 left-0 right-0 z-[45] pointer-events-none w-full justify-center">
         <div className="w-full max-w-5xl px-6 h-[56px] flex items-center justify-end pointer-events-none">
           <div className="flex items-center gap-1 pointer-events-auto">
-            <Link href="/" prefetch={true} className={`btn-icon w-10 h-10 ${pathname === '/' ? 'btn-icon-active' : 'text-foreground opacity-60 hover:opacity-100 transition-opacity'}`} aria-label={t('人一覧')}>
+            <Link href="/app" prefetch={true} className={`btn-icon w-10 h-10 ${pathname === '/app' ? 'btn-icon-active' : 'text-foreground opacity-60 hover:opacity-100 transition-opacity'}`} aria-label={t('人一覧')}>
               <Icon name="groups" size={24} />
             </Link>
             <Link href="/memories" prefetch={true} className={`btn-icon w-10 h-10 ${pathname.startsWith('/memories') || pathname.startsWith('/memory/') ? 'btn-icon-active' : 'text-foreground opacity-60 hover:opacity-100 transition-opacity'}`} aria-label={t('アルバム')}>

@@ -1,20 +1,14 @@
 import { createClient } from '@/utils/supabase/server';
-import { HomeClient } from '@/components/HomeClient';
+import { redirect } from 'next/navigation';
+import { LandingPage } from '@/components/LandingPage';
 
 export default async function Home() {
   const supabase = await createClient();
-  
-  const { data, error } = await supabase
-    .from('people')
-    .select('*')
-    .order('created_at', { ascending: false })
-    .order('id', { ascending: true });
+  const { data: { user } } = await supabase.auth.getUser();
 
-  if (error) {
-    console.error('Error fetching people in server component:', error);
+  if (user) {
+    redirect('/app');
   }
 
-  const initialPeople = data || [];
-
-  return <HomeClient initialPeople={initialPeople} />;
+  return <LandingPage />;
 }

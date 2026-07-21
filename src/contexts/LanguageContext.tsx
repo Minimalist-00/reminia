@@ -14,27 +14,27 @@ interface LanguageContextType {
 }
 
 const LanguageContext = createContext<LanguageContextType>({
-  language: 'ja',
+  language: 'en',
   setLanguage: () => {},
   t: (text) => text,
   isReady: false,
 });
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<Language>('ja');
+  const [language, setLanguageState] = useState<Language>('en');
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
     // 1. ローカルストレージから取得
     const storedLang = localStorage.getItem('reminia_language') as Language;
-    let initialLang: Language = 'ja';
+    let initialLang: Language = 'en';
     if (storedLang === 'ja' || storedLang === 'en') {
       initialLang = storedLang;
     } else if (typeof navigator !== 'undefined') {
       // ユーザーが明示的に設定していない場合はブラウザの言語を使用
       const browserLang = navigator.language;
-      if (browserLang && !browserLang.toLowerCase().startsWith('ja')) {
-        initialLang = 'en';
+      if (browserLang && browserLang.toLowerCase().startsWith('ja')) {
+        initialLang = 'ja';
       }
     }
     setLanguageState(initialLang);
