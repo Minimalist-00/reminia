@@ -59,9 +59,16 @@ function SortableMemoryListCard({ memory, onClick, t, isDimmed }: { memory: Memo
     <Card 
       ref={setNodeRef}
       style={style}
-      className={`select-none flex items-center gap-3 p-3 transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] active:translate-y-0 relative ${isDragging ? 'opacity-50 ring-2 ring-primary shadow-2xl z-50' : ''} ${isDimmed ? 'opacity-30 grayscale pointer-events-none' : ''}`}
+      {...attributes}
+      {...listeners}
+      className={`select-none touch-none cursor-pointer flex items-center gap-3 p-3 transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] active:translate-y-0 relative ${isDragging ? 'opacity-90 ring-2 ring-primary shadow-2xl scale-105 z-50' : ''} ${isDimmed ? 'opacity-30 grayscale pointer-events-none' : ''}`}
+      onClick={(e) => {
+        if (!isDragging) {
+           onClick();
+        }
+      }}
     >
-      <div className="flex-1 flex items-center gap-3 min-w-0 cursor-pointer" onClick={onClick}>
+      <div className="flex-1 flex items-center gap-3 min-w-0 pointer-events-none">
         <div className="w-16 h-16 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden relative">
           {memory.thumbnail_url || (memory.image_urls && memory.image_urls.length > 0) ? (
             <img src={memory.thumbnail_url || memory.image_urls![0]} alt={displayableTitle} className="w-full h-full object-cover" loading="lazy" decoding="async" />
@@ -100,14 +107,6 @@ function SortableMemoryListCard({ memory, onClick, t, isDimmed }: { memory: Memo
             </div>
           )}
         </div>
-      </div>
-      <div 
-        {...attributes} 
-        {...listeners} 
-        className="absolute right-0 top-0 bottom-0 w-12 flex items-center justify-center cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 opacity-60 hover:opacity-100 transition-opacity touch-none z-10"
-        aria-label={t('並び替え')}
-      >
-        <Icon name="drag_indicator" size={24} />
       </div>
     </Card>
   );
@@ -200,9 +199,6 @@ function MemoryListCardOverlay({ memory, t }: { memory: Memory, t: any }) {
             </div>
           )}
         </div>
-      </div>
-      <div className="absolute right-0 top-0 bottom-0 w-12 flex items-center justify-center text-gray-600 dark:text-gray-300 opacity-100 z-10">
-        <Icon name="drag_indicator" size={24} />
       </div>
     </Card>
   );
@@ -524,9 +520,7 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
-      activationConstraint: viewMode === 'card' 
-        ? { delay: 250, tolerance: 5 }
-        : { distance: 5 },
+      activationConstraint: { delay: 250, tolerance: 5 },
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,

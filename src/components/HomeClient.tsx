@@ -72,14 +72,24 @@ function SortablePersonCard({
   };
 
   return (
-    <div ref={setNodeRef} style={style} className="relative group h-full">
+    <div 
+      ref={setNodeRef} 
+      style={style} 
+      {...attributes} 
+      {...listeners} 
+      className={`relative group h-full select-none touch-none cursor-pointer ${isDragging ? 'scale-105 z-50' : ''}`}
+      onClick={(e) => {
+        if (!isDragging) {
+          onCardClick(e);
+        }
+      }}
+    >
       <div
-        className="block h-full"
-        onClick={onCardClick}
+        className="block h-full pointer-events-none"
       >
-        <Card className={`flex items-center gap-3 cursor-pointer pr-10 h-full ${navigatingPersonId === person.id ? 'is-navigating' : ''} ${isDragging ? 'shadow-lg border-primary/50' : ''}`}>
+        <Card className={`flex items-center gap-3 pr-4 h-full ${navigatingPersonId === person.id ? 'is-navigating' : ''} ${isDragging ? 'shadow-2xl ring-2 ring-primary opacity-90' : ''}`}>
           <div 
-            className={`w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0 text-base overflow-hidden shadow-sm relative group/avatar ${uploadingPersonId === person.id ? 'opacity-50 pointer-events-none' : ''}`}
+            className={`w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0 text-base overflow-hidden shadow-sm relative group/avatar pointer-events-auto ${uploadingPersonId === person.id ? 'opacity-50 pointer-events-none' : ''}`}
             onClick={(e) => {
               e.stopPropagation();
               onAvatarClick(e, person.id);
@@ -115,7 +125,7 @@ function SortablePersonCard({
               ))}
             </div>
           </div>
-          <div className="flex flex-col items-end gap-1.5 justify-center h-full py-0.5 mr-8">
+          <div className="flex flex-col items-end gap-1.5 justify-center h-full py-0.5">
             {!hideIntimacy && (
               <div className="flex gap-0.5 text-yellow-400">
                 {person.closeness === 'special' && (
@@ -132,18 +142,6 @@ function SortablePersonCard({
           </div>
         </Card>
       </div>
-
-      <div 
-        {...attributes} 
-        {...listeners} 
-        className="absolute right-0 top-0 bottom-0 w-10 flex items-center justify-center cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 opacity-60 hover:opacity-100 transition-opacity touch-none z-10"
-        onClick={(e) => {
-          e.stopPropagation();
-          e.preventDefault();
-        }}
-      >
-        <Icon name="drag_indicator" size={20} />
-      </div>
     </div>
   );
 }
@@ -153,7 +151,8 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
-        distance: 5,
+        delay: 250,
+        tolerance: 5,
       },
     }),
     useSensor(KeyboardSensor, {
