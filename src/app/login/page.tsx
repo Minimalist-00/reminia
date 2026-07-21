@@ -19,7 +19,9 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const { t, language, setLanguage, isReady } = useLanguage();
 
-  // AuthListenerがグローバルでonAuthStateChangeを監視・リダイレクト処理を行うため、ここでは省略
+  useEffect(() => {
+    router.prefetch?.('/');
+  }, [router]);
 
   useEffect(() => {
     if (!isReady) return;
@@ -45,12 +47,11 @@ export default function LoginPage() {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
       toast.error(t('エラー'), { description: error.message });
+      setLoading(false);
     } else {
       toast.success(t('成功'), { description: t('ログインしました。') });
       router.push('/');
-      router.refresh();
     }
-    setLoading(false);
   };
 
   const handlePasswordKeyDown = async (e: React.KeyboardEvent<HTMLInputElement>) => {

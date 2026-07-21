@@ -27,9 +27,15 @@ export async function updateSession(request: NextRequest) {
     }
   )
 
-  const { data: { user } } = await supabase.auth.getUser()
-
   const isPublicRoute = request.nextUrl.pathname.startsWith('/login') || request.nextUrl.pathname.startsWith('/signup')
+
+  // CookieにSupabaseの認証トークンが存在しない、かつパブリックルートの場合はネットワークリクエスト(getUser)をスキップ
+  const hasAuthCookie = request.cookies.getAll().some(c => c.name.includes('auth-token') || c.name.startsWith('sb-'));
+  if (!hasAuthCookie && isPublicRoute) {
+    return supabaseResponse
+  }
+
+  const { data: { user } } = await supabase.auth.getUser()
 
   if (!user && !isPublicRoute) {
     const url = request.nextUrl.clone()

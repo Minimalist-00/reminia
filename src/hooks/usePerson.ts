@@ -34,7 +34,7 @@ const memoriesFetcher = async (personId: string) => {
   return data as Memory[];
 };
 
-export function usePerson(id: string) {
+export function usePerson(id: string, initialData?: Person | null) {
   const { data, error, isLoading, mutate } = useSWR<Person | null>(
     id ? `person-${id}` : null,
     () => personFetcher(id),
@@ -43,6 +43,7 @@ export function usePerson(id: string) {
       revalidateOnFocus: false,
       revalidateOnReconnect: false,
       keepPreviousData: true,
+      fallbackData: initialData,
     }
   );
 
