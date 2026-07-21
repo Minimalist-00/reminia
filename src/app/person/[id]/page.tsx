@@ -211,7 +211,7 @@ function PersonDetailContent() {
     setIsCropperOpen(false);
     setIsUploadingImage(true);
     
-    const publicUrl = await compressAndUploadImage(croppedFile);
+    const publicUrl = await compressAndUploadImage(croppedFile, { imageType: 'person' });
     if (!publicUrl) {
       toast.error(t('エラー'), { description: t('画像のアップロードに失敗しました') });
       setIsUploadingImage(false);

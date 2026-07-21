@@ -57,8 +57,11 @@ export function PersonFormFields({
   };
 
   const handleAddTag = () => {
-    if (tagInput.trim() && !data.tags.includes(tagInput.trim())) {
-      updateField('tags', [...data.tags, tagInput.trim()]);
+    if (tagInput.trim()) {
+      const newTags = tagInput.split(',').map(t => t.trim()).filter(t => t && !data.tags.includes(t));
+      if (newTags.length > 0) {
+        updateField('tags', [...data.tags, ...newTags]);
+      }
       onTagInputChange('');
     }
   };

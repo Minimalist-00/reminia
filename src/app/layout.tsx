@@ -3,6 +3,7 @@ import { M_PLUS_Rounded_1c } from "next/font/google";
 import { cookies } from "next/headers";
 import "./globals.css";
 import LandscapeOverlay from '@/components/LandscapeOverlay';
+import { createClient } from '@/utils/supabase/server';
 
 const mPlusRounded = M_PLUS_Rounded_1c({
   weight: ["400", "500", "700", "800"],
@@ -29,6 +30,7 @@ import { Toaster } from "sonner";
 import { AuthListener } from "@/components/AuthListener";
 import { AppNavigation } from "@/components/AppNavigation";
 import { AppLayoutWrapper } from "@/components/AppLayoutWrapper";
+import { SWRProvider } from "@/components/SWRProvider";
 
 export default async function RootLayout({
   children,
@@ -38,6 +40,23 @@ export default async function RootLayout({
   const cookieStore = await cookies();
   const theme = cookieStore.get('reminia_theme')?.value;
   const isDark = theme === 'dark';
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  
+  let initialProfile = null;
+  if (user) {
+    const { data } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', user.id)
+      .single();
+    initialProfile = data;
+  }
+
+  const fallbackData = {
+    'current-profile': initialProfile
+  };
 
   return (
     <html lang="ja" className={`${mPlusRounded.variable} ${isDark ? 'dark' : ''}`} suppressHydrationWarning>
@@ -68,13 +87,15 @@ export default async function RootLayout({
       <body className="min-h-screen bg-[var(--background)] text-[var(--foreground)] overflow-x-clip">
         <ThemeProvider>
           <LanguageProvider>
-            <AppLayoutWrapper>
-              <LandscapeOverlay />
-              <AuthListener />
-              <AppNavigation />
-              {children}
-              <Toaster richColors position="top-center" style={{ top: '76px' }} />
-            </AppLayoutWrapper>
+            <SWRProvider fallback={fallbackData}>
+              <AppLayoutWrapper>
+                <LandscapeOverlay />
+                <AuthListener />
+                <AppNavigation />
+                {children}
+                <Toaster richColors position="top-center" style={{ top: '76px' }} />
+              </AppLayoutWrapper>
+            </SWRProvider>
           </LanguageProvider>
         </ThemeProvider>
       </body>

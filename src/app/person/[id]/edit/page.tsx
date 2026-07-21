@@ -83,7 +83,7 @@ export default function EditPersonPage() {
     setIsCropperOpen(false);
     setIsUploadingImage(true);
     
-    const publicUrl = await compressAndUploadImage(croppedFile);
+    const publicUrl = await compressAndUploadImage(croppedFile, { imageType: 'person' });
     if (publicUrl) {
       setAvatarUrl(publicUrl);
     } else {
@@ -185,8 +185,11 @@ export default function EditPersonPage() {
   };
   
   const handleAddTag = () => {
-    if (tagInput.trim() && !tags.includes(tagInput.trim())) {
-      setTags([...tags, tagInput.trim()]);
+    if (tagInput.trim()) {
+      const newTags = tagInput.split(',').map(t => t.trim()).filter(t => t && !tags.includes(t));
+      if (newTags.length > 0) {
+        setTags([...tags, ...newTags]);
+      }
       setTagInput('');
     }
   };
@@ -201,6 +204,16 @@ export default function EditPersonPage() {
     
     setIsSubmitting(true);
     
+    let finalTags = tags;
+    if (tagInput.trim()) {
+      const newTags = tagInput.split(',').map(t => t.trim()).filter(t => t && !finalTags.includes(t));
+      if (newTags.length > 0) {
+        finalTags = [...finalTags, ...newTags];
+        setTags(finalTags);
+        setTagInput('');
+      }
+    }
+    
     const isAgeChanged = ageInfo.trim() !== (person?.age_raw || getAgeDisplayString(person || {}, userBirthDateStr));
 
     const { error, data: updatedPerson } = await supabase
@@ -208,7 +221,7 @@ export default function EditPersonPage() {
       .update({
         name: name.trim(),
         avatar_url: avatarUrl.trim() || null,
-        tags: tags,
+        tags: finalTags,
         met_at: metAt || null,
         country_code: country,
         contact_modes: contactModes.length > 0 ? contactModes : null,

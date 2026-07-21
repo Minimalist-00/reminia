@@ -45,7 +45,7 @@ export default function AddMemoryPage() {
 
   const handleCropComplete = async (croppedFile: File) => {
     setIsCropping(true);
-    const url = await compressAndUploadImage(croppedFile);
+    const url = await compressAndUploadImage(croppedFile, { imageType: 'memory' });
     if (url) {
       setThumbnailUrl(url);
       toast.success(t('サムネイルを設定しました'));
@@ -99,7 +99,7 @@ export default function AddMemoryPage() {
     
     setIsUploadingImage(true);
     
-    const uploadPromises = filesToUpload.map(file => compressAndUploadImage(file));
+    const uploadPromises = filesToUpload.map(file => compressAndUploadImage(file, { imageType: 'memory' }));
     const results = await Promise.all(uploadPromises);
     
     const newUrls: string[] = [];

@@ -122,7 +122,7 @@ export default function AddPersonPage() {
     setIsCropperOpen(false);
     setIsUploadingImage(true);
     
-    const publicUrl = await compressAndUploadImage(croppedFile);
+    const publicUrl = await compressAndUploadImage(croppedFile, { imageType: 'person' });
     if (publicUrl) {
       setFormData(prev => ({ ...prev, avatarUrl: publicUrl }));
     } else {
@@ -181,12 +181,20 @@ export default function AddPersonPage() {
   const handleSave = async (continueAdding: boolean) => {
     setSubmitMode(continueAdding ? 'continue' : 'finish');
     
+    let finalTags = formData.tags;
+    if (tagInput.trim()) {
+      const newTags = tagInput.split(',').map(t => t.trim()).filter(t => t && !finalTags.includes(t));
+      if (newTags.length > 0) {
+        finalTags = [...finalTags, ...newTags];
+      }
+    }
+    
     const { error, data: newPerson } = await supabase
       .from('people')
       .insert({
         name: formData.name.trim(),
         avatar_url: formData.avatarUrl?.trim() || null,
-        tags: formData.tags,
+        tags: finalTags,
         met_at: formData.metAt || null,
         country_code: formData.country,
         contact_modes: formData.contactModes.length > 0 ? formData.contactModes : null,
@@ -469,7 +477,7 @@ function MemoryInputBlock({
 
   const handleCropComplete = async (croppedFile: File) => {
     setIsCropping(true);
-    const url = await compressAndUploadImage(croppedFile);
+    const url = await compressAndUploadImage(croppedFile, { imageType: 'memory' });
     if (url) {
       onChange({ ...memory, thumbnailUrl: url });
       toast.success(t('サムネイルを設定しました'));
@@ -494,7 +502,7 @@ function MemoryInputBlock({
     
     setIsUploading(true);
     
-    const uploadPromises = filesToUpload.map(file => compressAndUploadImage(file));
+    const uploadPromises = filesToUpload.map(file => compressAndUploadImage(file, { imageType: 'memory' }));
     const results = await Promise.all(uploadPromises);
     
     const newUrls: string[] = [];

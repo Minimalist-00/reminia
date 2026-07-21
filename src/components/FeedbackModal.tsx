@@ -59,7 +59,7 @@ export function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
     
     setIsUploadingImage(true);
     
-    const uploadPromises = filesToUpload.map(file => compressAndUploadImage(file, 'feedback_images'));
+    const uploadPromises = filesToUpload.map(file => compressAndUploadImage(file, { imageType: 'feedback', bucketName: 'feedback_images' }));
     const results = await Promise.all(uploadPromises);
     
     const newUrls: string[] = [];

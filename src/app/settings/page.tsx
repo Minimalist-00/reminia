@@ -715,7 +715,7 @@ export default function SettingsPage() {
   const handleCropComplete = async (croppedFile: File) => {
     setIsUploading(true);
     try {
-      const url = await compressAndUploadImage(croppedFile, 'avatars');
+      const url = await compressAndUploadImage(croppedFile, { imageType: 'avatar', bucketName: 'avatars' });
       if (url) {
         setAvatarUrl(url);
         // 画像アップロード後、自動でプロフィールに保存する

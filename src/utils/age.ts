@@ -1,7 +1,7 @@
 export function getAgeDifferenceString(birthYear: number | null, userBirthDateStr: string | null): string {
   if (birthYear === null || !userBirthDateStr) return '';
   
-  const userBirthYear = new Date(userBirthDateStr).getFullYear();
+  const userBirthYear = new Date(userBirthDateStr.replace(/-/g, '/')).getFullYear();
   if (isNaN(userBirthYear)) return '';
   const diff = userBirthYear - birthYear; // e.g. 2003 - 2006 = -3 (3 years younger)
 
@@ -25,7 +25,7 @@ export function getAgeDisplayString(person: {
   let exactDiff: number | null = person.age_difference ?? null;
 
   if (userBirthDateStr) {
-    const userBirthDate = new Date(userBirthDateStr);
+    const userBirthDate = new Date(userBirthDateStr.replace(/-/g, '/'));
     if (!isNaN(userBirthDate.getTime())) {
       let userAge = today.getFullYear() - userBirthDate.getFullYear();
       const m = today.getMonth() - userBirthDate.getMonth();
@@ -34,7 +34,7 @@ export function getAgeDisplayString(person: {
       }
 
       if (person.birth_date) {
-        const pDate = new Date(person.birth_date);
+        const pDate = new Date(person.birth_date.replace(/-/g, '/'));
         let pAge = today.getFullYear() - pDate.getFullYear();
         const pm = today.getMonth() - pDate.getMonth();
         if (pm < 0 || (pm === 0 && today.getDate() < pDate.getDate())) {
@@ -56,7 +56,7 @@ export function getAgeDisplayString(person: {
 
   let dateText = '';
   if (person.birth_date) {
-    const d = new Date(person.birth_date);
+    const d = new Date(person.birth_date.replace(/-/g, '/'));
     dateText = `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日生`;
   } else if (person.birth_month_day) {
     const parts = person.birth_month_day.split('-');

@@ -37,7 +37,7 @@ export async function parseAgeInfo(
   
   let userAge: number | null = null;
   if (userBirthDateStr) {
-    const userBirthDate = new Date(userBirthDateStr);
+    const userBirthDate = new Date(userBirthDateStr.replace(/-/g, '/'));
     userAge = today.getFullYear() - userBirthDate.getFullYear();
     const m = today.getMonth() - userBirthDate.getMonth();
     if (m < 0 || (m === 0 && today.getDate() < userBirthDate.getDate())) {

@@ -544,7 +544,7 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
     setUploadingPersonId(personId);
     
     // アップロード＆圧縮
-    const publicUrl = await compressAndUploadImage(croppedFile);
+    const publicUrl = await compressAndUploadImage(croppedFile, { imageType: 'person' });
     if (!publicUrl) {
       toast.error(t('エラー'), { description: t('画像のアップロードに失敗しました') });
       setUploadingPersonId(null);

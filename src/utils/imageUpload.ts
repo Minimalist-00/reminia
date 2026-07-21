@@ -1,21 +1,55 @@
 import imageCompression from 'browser-image-compression';
 import { supabase } from './supabase/client';
 
+export type ImageUploadType = 'avatar' | 'person' | 'memory' | 'feedback';
+
+export type ImageUploadOptions = {
+  bucketName?: string;
+  imageType?: ImageUploadType;
+};
+
+const getCompressionOptions = (imageType: ImageUploadType) => {
+  switch (imageType) {
+    case 'avatar':
+    case 'person':
+      return {
+        maxSizeMB: 0.2, // 200KB: アイコン用途なので小さく
+        maxWidthOrHeight: 400, // 400px: アイコン用途
+        useWebWorker: true,
+      };
+    case 'memory':
+      return {
+        maxSizeMB: 1.5, // 思い出はズームして見るため高画質
+        maxWidthOrHeight: 1920, // フルHDサイズ
+        useWebWorker: true,
+      };
+    case 'feedback':
+    default:
+      return {
+        maxSizeMB: 1.5,
+        maxWidthOrHeight: 1200,
+        useWebWorker: true,
+      };
+  }
+};
+
 /**
  * 画像ファイルを圧縮し、Supabase Storage にアップロードして公開URLを返します。
  * @param file アップロードする画像ファイル
+ * @param options アップロードと圧縮のオプション
  * @returns 公開URL文字列。失敗した場合は null。
  */
-export const compressAndUploadImage = async (file: File, bucketName: string = 'avatars'): Promise<string | null> => {
+export const compressAndUploadImage = async (
+  file: File, 
+  options: ImageUploadOptions = {}
+): Promise<string | null> => {
   try {
-    // 圧縮オプション: 最大1.5MB、最大幅・高さ1200px
-    const options = {
-      maxSizeMB: 1.5,
-      maxWidthOrHeight: 1200,
-      useWebWorker: true,
-    };
+    const { bucketName = 'avatars', imageType = 'person' } = options;
     
-    const compressedFile = await imageCompression(file, options);
+    // 圧縮オプション: 画像の種類に応じた設定を取得
+    const compressionOptions = getCompressionOptions(imageType);
+    
+    const compressedFile = await imageCompression(file, compressionOptions);
     
     // 圧縮後のファイルのMIMEタイプから適切な拡張子を推測
     // (例: 'image/jpeg' -> 'jpeg', 'image/png' -> 'png')
