@@ -243,6 +243,7 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
   const [isYearMonthPickerOpen, setIsYearMonthPickerOpen] = useState(false);
   const [isSpeedDialOpen, setIsSpeedDialOpen] = useState(false);
   const [navigatingAction, setNavigatingAction] = useState<'memory' | 'person' | null>(null);
+  const dndId = React.useId();
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
   const [isTutorialModalOpen, setIsTutorialModalOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -636,6 +637,7 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
 
   return (
     <DndContext 
+      id={dndId}
       sensors={sensors} 
       collisionDetection={closestCenter} 
       onDragStart={(event) => setActiveId(event.active.id as string)}
