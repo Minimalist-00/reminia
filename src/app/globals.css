@@ -600,3 +600,29 @@ nextjs-portal,
   to   { transform: rotate(-90deg); }
 }
 
+/* ===== Bottom Navigation Adjustments ===== */
+:root {
+  --bottom-nav-height: 56px;
+  --bottom-nav-pb: env(safe-area-inset-bottom);
+}
+
+@media all and (display-mode: standalone) {
+  :root {
+    --bottom-nav-pb: calc(env(safe-area-inset-bottom) + 12px);
+  }
+}
+
+.bottom-nav-wrapper {
+  padding-bottom: var(--bottom-nav-pb);
+}
+
+.layout-with-nav {
+  padding-bottom: calc(var(--bottom-nav-height) + var(--bottom-nav-pb));
+}
+
+@media (min-width: 768px) {
+  .layout-with-nav {
+    padding-bottom: 0;
+  }
+}
+

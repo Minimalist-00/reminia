@@ -862,7 +862,7 @@ export default function SettingsPage() {
           <div className="settings-field-group">
             <label className="settings-field-label">{t('生年月日')}</label>
             <div className="settings-input">
-              <div className="relative z-40">
+              <div className="relative">
                 <Input
                   type="text"
                   value={birthDate}

@@ -10,7 +10,7 @@ export const AppLayoutWrapper: React.FC<{ children: React.ReactNode }> = ({ chil
   const isAuthPage = ['/login', '/signup', '/update-password'].includes(pathname);
 
   return (
-    <div className={`w-full min-h-screen flex flex-col relative ${isAuthPage ? '' : 'pb-16 md:pb-0'}`}>
+    <div className={`w-full min-h-screen flex flex-col relative ${isAuthPage ? '' : 'layout-with-nav'}`}>
       {children}
     </div>
   );
