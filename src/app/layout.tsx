@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { M_PLUS_Rounded_1c } from "next/font/google";
 import { cookies } from "next/headers";
+import Script from "next/script";
 import "./globals.css";
 import LandscapeOverlay from '@/components/LandscapeOverlay';
 import { createClient } from '@/utils/supabase/server';
@@ -78,9 +79,9 @@ export default async function RootLayout({
           rel="stylesheet"
         />
         {/* 初期ロード時のちらつき防止用スクリプト */}
-        <script
+        <Script
           id="theme-initializer"
-          suppressHydrationWarning
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `
               try {
