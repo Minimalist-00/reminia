@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import SettingsPage from './page';
+import { SettingsClient } from '@/components/SettingsClient';
 import { toast } from 'sonner';
 import { supabase } from '@/utils/supabase/client';
 
@@ -60,7 +60,7 @@ describe('SettingsPage Notifications', () => {
       update: vi.fn().mockReturnValue({ eq: eqMock }),
     }));
     
-    render(<SettingsPage />);
+    render(<SettingsClient />);
     
     // Wait for loading to finish
     await waitFor(() => {
@@ -87,7 +87,7 @@ describe('SettingsPage Notifications', () => {
       update: vi.fn().mockReturnValue({ eq: eqMock }),
     }));
     
-    render(<SettingsPage />);
+    render(<SettingsClient />);
     
     // Wait for loading to finish
     await waitFor(() => {
@@ -107,7 +107,7 @@ describe('SettingsPage Notifications', () => {
   it('calls toast.success when password reset email is sent', async () => {
     (supabase.auth.resetPasswordForEmail as any) = vi.fn().mockResolvedValue({ error: null });
     
-    render(<SettingsPage />);
+    render(<SettingsClient />);
     
     await waitFor(() => {
       expect(screen.queryByText('読み込み中...')).not.toBeInTheDocument();
@@ -123,7 +123,7 @@ describe('SettingsPage Notifications', () => {
   it('calls toast.error when password reset email fails', async () => {
     (supabase.auth.resetPasswordForEmail as any) = vi.fn().mockResolvedValue({ error: { message: 'Reset failed' } });
     
-    render(<SettingsPage />);
+    render(<SettingsClient />);
     
     await waitFor(() => {
       expect(screen.queryByText('読み込み中...')).not.toBeInTheDocument();
@@ -140,7 +140,7 @@ describe('SettingsPage Notifications', () => {
     const rpcMock = vi.fn().mockResolvedValue({ error: null });
     supabase.rpc = rpcMock;
     
-    render(<SettingsPage />);
+    render(<SettingsClient />);
     
     // Wait for loading to finish
     await waitFor(() => {
