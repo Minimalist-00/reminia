@@ -1,16 +1,21 @@
 "use client";
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon } from '@/components/Icon';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useProfile } from '@/hooks/useProfile';
+import { FeedbackModal } from '@/components/FeedbackModal';
+import { TutorialModal } from '@/components/TutorialModal';
 
 export const AppNavigation: React.FC = () => {
   const pathname = usePathname();
   const { t } = useLanguage();
   const { profile } = useProfile();
+  
+  const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
+  const [isTutorialModalOpen, setIsTutorialModalOpen] = useState(false);
 
   // ログイン画面などの認証前ページではナビゲーションを表示しない
   if (['/login', '/signup', '/update-password'].includes(pathname)) {
@@ -43,6 +48,45 @@ export const AppNavigation: React.FC = () => {
 
   return (
     <>
+      {/* PC用トップ右ナビゲーション (md以上) */}
+      <div className="hidden md:flex fixed top-0 left-0 right-0 z-[45] pointer-events-none w-full justify-center">
+        <div className="w-full max-w-5xl px-6 h-[56px] flex items-center justify-end pointer-events-none">
+          <div className="flex items-center gap-1 pointer-events-auto">
+            <Link href="/" prefetch={true} className={`btn-icon w-10 h-10 ${pathname === '/' ? 'btn-icon-active' : 'text-foreground opacity-60 hover:opacity-100 transition-opacity'}`} aria-label={t('人一覧')}>
+              <Icon name="groups" size={24} />
+            </Link>
+            <Link href="/memories" prefetch={true} className={`btn-icon w-10 h-10 ${pathname.startsWith('/memories') || pathname.startsWith('/memory/') ? 'btn-icon-active' : 'text-foreground opacity-60 hover:opacity-100 transition-opacity'}`} aria-label={t('アルバム')}>
+              <Icon name="photo_album" size={24} />
+            </Link>
+
+            <button 
+              className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity w-10 h-10"
+              onClick={() => setIsTutorialModalOpen(true)}
+              aria-label={t('ヘルプ')}
+            >
+              <Icon name="lightbulb" size={24} />
+            </button>
+            <button 
+              className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity w-10 h-10"
+              onClick={() => setIsFeedbackModalOpen(true)}
+              aria-label={t('フィードバックを送信')}
+            >
+              <Icon name="mail" size={24} />
+            </button>
+
+            <Link href="/settings" prefetch={true} className={`btn-icon -mr-2 w-10 h-10 ${pathname.startsWith('/settings') ? 'btn-icon-active' : 'text-foreground opacity-60 hover:opacity-100 transition-opacity'}`} aria-label={t('設定')}>
+              <div className={`w-6 h-6 rounded-full overflow-hidden flex items-center justify-center ${pathname.startsWith('/settings') ? 'ring-2 ring-[var(--foreground)] dark:ring-white' : ''}`}>
+                {profile?.avatar_url ? (
+                  <img src={profile.avatar_url} alt="You" className="w-full h-full object-cover" />
+                ) : (
+                  <Icon name="settings" size={24} />
+                )}
+              </div>
+            </Link>
+          </div>
+        </div>
+      </div>
+
       {/* モバイル用ボトムナビゲーション (md未満) */}
       <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--background)] border-t border-black/5 dark:border-white/5 bottom-nav-wrapper">
         <div className="flex items-center justify-around h-14 px-2">
@@ -58,11 +102,13 @@ export const AppNavigation: React.FC = () => {
                 }`}
               >
                 <div className="flex items-center justify-center w-12 h-7 mt-1">
-                  {item.id === 'settings' && profile?.avatar_url ? (
-                    <img src={profile.avatar_url} alt="You" className={`w-6 h-6 rounded-full object-cover ${isActive ? 'ring-2 ring-[var(--foreground)] dark:ring-white' : ''}`} />
-                  ) : (
-                    <Icon name={item.icon} size={24} />
-                  )}
+                  <div className={`flex items-center justify-center w-6 h-6 rounded-full overflow-hidden ${item.id === 'settings' && isActive ? 'ring-2 ring-[var(--foreground)] dark:ring-white' : ''}`}>
+                    {item.id === 'settings' && profile?.avatar_url ? (
+                      <img src={profile.avatar_url} alt="You" className="w-full h-full object-cover" />
+                    ) : (
+                      <Icon name={item.icon} size={24} />
+                    )}
+                  </div>
                 </div>
                 <span className="text-[10px] font-bold mb-1">{item.label}</span>
               </Link>
@@ -70,6 +116,9 @@ export const AppNavigation: React.FC = () => {
           })}
         </div>
       </div>
+
+      <FeedbackModal isOpen={isFeedbackModalOpen} onClose={() => setIsFeedbackModalOpen(false)} />
+      <TutorialModal isOpen={isTutorialModalOpen} onClose={() => setIsTutorialModalOpen(false)} />
     </>
   );
 };
