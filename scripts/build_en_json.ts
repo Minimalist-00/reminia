@@ -331,7 +331,24 @@ const keys = [
   "ホーム画面に追加",
   "画像を長押しして保存してください",
   "画像の出力に成功しました"
-];
+,
+  "カスタム順 (並び替え)",
+  "名前を編集",
+  "タグを削除しました",
+  "日",
+  "月",
+  "火",
+  "水",
+  "木",
+  "金",
+  "土",
+  "AGE_OLDER",
+  "AGE_YOUNGER",
+  "AGE_SAME",
+  "AGE_FORMAT",
+  "DATE_FORMAT_YMD",
+  "DATE_FORMAT_MD",
+  "DATE_FORMAT_MONTH_DAY_RAW"];
 
 const translations: Record<string, string> = {
   "サムネイルを設定しました": "Thumbnail set successfully",
@@ -722,7 +739,24 @@ const translations: Record<string, string> = {
   "ホーム画面に追加": "Add to Home Screen",
   "画像を長押しして保存してください": "Long press the image to save",
   "画像の出力に成功しました": "Image exported successfully"
-};
+,
+  "カスタム順 (並び替え)": "Custom Order",
+  "名前を編集": "Edit Name",
+  "タグを削除しました": "Tag deleted successfully",
+  "日": "Sun",
+  "月": "Mon",
+  "火": "Tue",
+  "水": "Wed",
+  "木": "Thu",
+  "金": "Fri",
+  "土": "Sat",
+  "AGE_OLDER": "{diff} years older",
+  "AGE_YOUNGER": "{diff} years younger",
+  "AGE_SAME": "Same age",
+  "AGE_FORMAT": "{age} years old",
+  "DATE_FORMAT_YMD": "Born {m}/{d}/{y}",
+  "DATE_FORMAT_MD": "Born {m}/{d}",
+  "DATE_FORMAT_MONTH_DAY_RAW": "Born {raw}"};
 
 // Check existing en.json
 const enJsonPath = path.join(process.cwd(), 'src/locales/en.json');

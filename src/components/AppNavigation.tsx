@@ -52,6 +52,7 @@ export const AppNavigation: React.FC = () => {
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={true}
                 className={`flex flex-col items-center justify-center w-full h-full gap-0.5 transition-colors ${
                   isActive ? 'text-[var(--foreground)] dark:text-white' : 'text-[var(--foreground)]/50 dark:text-white/50 hover:text-[var(--foreground)]/80 dark:hover:text-white/80'
                 }`}

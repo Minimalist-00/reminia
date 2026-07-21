@@ -1,0 +1,226 @@
+src/utils/imageUpload.ts:16: maxSizeMB: 0.2, // 200KB: アイコン用途なので小さく
+src/utils/imageUpload.ts:17: maxWidthOrHeight: 400, // 400px: アイコン用途
+src/utils/imageUpload.ts:22: maxSizeMB: 1.5, // 思い出はズームして見るため高画質
+src/utils/imageUpload.ts:23: maxWidthOrHeight: 1920, // フルHDサイズ
+src/utils/aiClient.ts:48: return null; // 制限超過時はnullを返し、フォールバックさせる
+src/utils/age.ts:9: return `${diff}歳年上`;
+src/utils/age.ts:11: return `${Math.abs(diff)}歳年下`;
+src/utils/age.ts:13: return '同い年';
+src/utils/age.ts:52: if (exactDiff > 0) ageDiffText = `${exactDiff}歳年上`;
+src/utils/age.ts:53: else if (exactDiff < 0) ageDiffText = `${Math.abs(exactDiff)}歳年下`;
+src/utils/age.ts:54: else ageDiffText = '同い年';
+src/utils/age.ts:60: dateText = `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日生`;
+src/utils/age.ts:64: dateText = `${parseInt(parts[0], 10)}月${parseInt(parts[1], 10)}日生`;
+src/utils/age.ts:66: dateText = `${person.birth_month_day}生`;
+src/utils/age.ts:77: return `${person.age_at_encounter}歳`;
+src/hooks/usePeople.test.tsx:28: test('初期ロード後にデータが取得されること', async () => {
+src/hooks/usePeople.test.tsx:57: test('エラー発生時にエラー状態になること', async () => {
+src/contexts/LanguageContext.tsx:84: if (text === '人') {
+src/contexts/LanguageContext.tsx:86: } else if (text === '件') {
+src/components/YearMonthPickerModal.tsx:152: {language === 'en' ? year : `${year}年`}
+src/components/YearMonthPickerModal.tsx:172: {language === 'en' ? t(`${month}月`) : `${month}月`}
+src/components/SortableImageList.tsx:22: id: string; // URLをIDとして使う
+src/components/SortableImageList.tsx:77: distance: 5, // 5px動いたらドラッグ開始。これによりクリックイベント（削除）が動くようにする
+src/components/MultiPersonSelectModal.tsx:84: {/* ヘッダー */}
+src/components/MultiPersonSelectModal.tsx:95: {/* 検索バー */}
+src/components/MultiPersonSelectModal.tsx:122: {/* リスト */}
+src/components/MultiPersonSelectModal.tsx:130: {/* 「自分のみ」オプション */}
+src/components/MultiPersonSelectModal.tsx:204: {/* フッター */}
+src/components/MemoryModal.tsx:119: {/* 拡大/全体表示の切り替えボタン */}
+src/components/MemoryAddClient.tsx:192: if (!Array.isArray(currentMemories)) return undefined; // キャッシュ未ロードなら再フェッチに任せる
+src/components/MemoryAddClient.tsx:223: {/* 誰との思い出かを選択するUI */}
+src/components/MemoryAddClient.tsx:438: {/* 人物選択モーダル */}
+src/components/MemoriesClient.tsx:288: setTimeout(() => window.scrollTo(0, y), 300); // 念のため少し後でも強制
+src/components/MemoriesClient.tsx:432: ? (language === 'en' ? `${t(`${monthNum}月`)} ${yearStr}` : `${yearStr}年${monthNum}月`)
+src/components/MemoriesClient.tsx:433: : (language === 'en' ? yearStr : `${yearStr}年`);
+src/components/MemoriesClient.tsx:645: {/* ドラッグ中のヒント */}
+src/components/MemoriesClient.tsx:652: {/* 画面切り替わりのチラつき防止用オーバーレイ */}
+src/components/MemoriesClient.tsx:670: {/* PC版のみ表示するナビゲーション */}
+src/components/MemoriesClient.tsx:695: {/* PC版のみ表示する設定アイコン */}
+src/components/MemoriesClient.tsx:708: {/* 検索バーとフィルター */}
+src/components/MemoriesClient.tsx:731: {/* 表示形式切り替えボタン */}
+src/components/MemoriesClient.tsx:758: <span className="text-sm font-bold opacity-80">{t('詳細フィルター')} ({t('全')} {totalMemoriesCount} {t('件', totalMemoriesCount)})</span>
+src/components/MemoriesClient.tsx:773: {/* 並び替えセクション */}
+src/components/MemoriesClient.tsx:783: {/* 一時的にカスタムを非表示にする
+src/components/MemoriesClient.tsx:793: {/* カテゴリセクション */}
+src/components/MemoriesClient.tsx:812: {/* 年月セクション */}
+src/components/MemoriesClient.tsx:825: ? (language === 'en' ? selectedYearMonth : `${selectedYearMonth}年`)
+src/components/MemoriesClient.tsx:828: : `${selectedYearMonth.substring(0, 4)}年${parseInt(selectedYearMonth.substring(5, 7), 10)}月`))
+src/components/MemoriesClient.tsx:856: {/* 思い出一覧 */}
+src/components/MemoriesClient.tsx:887: const monthMatch = dateToUse.match(/^\d{4}[-/.年](\d{1,2})(?:月)?/);
+src/components/MemoriesClient.tsx:889: monthStr = `${parseInt(monthMatch[1], 10)}月`;
+src/components/MemoriesClient.tsx:892: if (!isNaN(d.getTime())) monthStr = `${d.getMonth() + 1}月`;
+src/components/MemoriesClient.tsx:912: <div className="text-xl font-bold opacity-90">{yGroup.yearStr}{yGroup.yearStr !== t('不明') ? (language === 'en' ? '' : '年') : ''}</div>
+src/components/MemoriesClient.tsx:1023: const monthMatch = dateToUse.match(/^\d{4}[-/.年](\d{1,2})(?:月)?/);
+src/components/MemoriesClient.tsx:1025: monthStr = `${parseInt(monthMatch[1], 10)}月`;
+src/components/MemoriesClient.tsx:1028: if (!isNaN(d.getTime())) monthStr = `${d.getMonth() + 1}月`;
+src/components/MemoriesClient.tsx:1048: <div className="text-xl font-bold opacity-90">{yGroup.yearStr}{yGroup.yearStr !== t('不明') ? (language === 'en' ? '' : '年') : ''}</div>
+src/components/MemoriesClient.tsx:1082: {/* タイトル表示（画像あり） */}
+src/components/MemoriesClient.tsx:1121: {/* スピードダイヤル用背景オーバーレイ */}
+src/components/MemoriesClient.tsx:1129: {/* 追加ボタン (スピードダイヤル) */}
+src/components/MemoriesClient.tsx:1132: {/* 展開されるメニュー */}
+src/components/MemoriesClient.tsx:1158: {/* メインボタン */}
+src/components/HomeClient.tsx:347: if (!isRestored) return; // 復元前は保存しない（初期値で上書きしてしまうため）
+src/components/HomeClient.tsx:362: sessionStorage.removeItem('reminia_scrollPos'); // 一度復元したら削除
+src/components/HomeClient.tsx:638: {/* PC版のみ表示するナビゲーション */}
+src/components/HomeClient.tsx:663: {/* PC版のみ表示する設定アイコン */}
+src/components/HomeClient.tsx:684: {/* 検索バーとフィルター */}
+src/components/HomeClient.tsx:739: {/* 並び替えセクション */}
+src/components/HomeClient.tsx:759: {/* 絞り込みセクション */}
+src/components/HomeClient.tsx:866: {/* 表示設定セクション */}
+src/components/HomeClient.tsx:904: {/* つながり一覧 */}
+src/components/HomeClient.tsx:942: {/* スピードダイヤル用背景オーバーレイ */}
+src/components/HomeClient.tsx:950: {/* 追加ボタン (スピードダイヤル) */}
+src/components/HomeClient.tsx:953: {/* 展開されるメニュー */}
+src/components/HomeClient.tsx:979: {/* メインボタン */}
+src/components/DatePicker.tsx:186: : `${year}年 ${month + 1}月`}
+src/components/CountrySelect.tsx:8: { code: 'JP', name: '日本', enName: 'Japan' },
+src/components/CountrySelect.tsx:9: { code: 'US', name: 'アメリカ', enName: 'United States America' },
+src/components/CountrySelect.tsx:10: { code: 'KR', name: '韓国', enName: 'South Korea' },
+src/components/CountrySelect.tsx:11: { code: 'CN', name: '中国', enName: 'China' },
+src/components/CountrySelect.tsx:12: { code: 'TW', name: '台湾', enName: 'Taiwan' },
+src/components/CountrySelect.tsx:13: { code: 'GB', name: 'イギリス', enName: 'United Kingdom UK England' },
+src/components/CountrySelect.tsx:14: { code: 'FR', name: 'フランス', enName: 'France' },
+src/components/CountrySelect.tsx:15: { code: 'DE', name: 'ドイツ', enName: 'Germany' },
+src/components/CountrySelect.tsx:16: { code: 'IT', name: 'イタリア', enName: 'Italy' },
+src/components/CountrySelect.tsx:17: { code: 'ES', name: 'スペイン', enName: 'Spain' },
+src/components/CountrySelect.tsx:18: { code: 'CA', name: 'カナダ', enName: 'Canada' },
+src/components/CountrySelect.tsx:19: { code: 'AU', name: 'オーストラリア', enName: 'Australia' },
+src/components/CountrySelect.tsx:20: { code: 'NZ', name: 'ニュージーランド', enName: 'New Zealand' },
+src/components/CountrySelect.tsx:21: { code: 'SG', name: 'シンガポール', enName: 'Singapore' },
+src/components/CountrySelect.tsx:22: { code: 'MY', name: 'マレーシア', enName: 'Malaysia' },
+src/components/CountrySelect.tsx:23: { code: 'ID', name: 'インドネシア', enName: 'Indonesia' },
+src/components/CountrySelect.tsx:24: { code: 'TH', name: 'タイ', enName: 'Thailand' },
+src/components/CountrySelect.tsx:25: { code: 'VN', name: 'ベトナム', enName: 'Vietnam' },
+src/components/CountrySelect.tsx:26: { code: 'PH', name: 'フィリピン', enName: 'Philippines' },
+src/components/CountrySelect.tsx:27: { code: 'IN', name: 'インド', enName: 'India' },
+src/components/CountrySelect.tsx:28: { code: 'BR', name: 'ブラジル', enName: 'Brazil' },
+src/components/CountrySelect.tsx:29: { code: 'MX', name: 'メキシコ', enName: 'Mexico' },
+src/components/CountrySelect.tsx:30: { code: 'RU', name: 'ロシア', enName: 'Russia' },
+src/components/CountrySelect.tsx:31: { code: 'AE', name: 'アラブ首長国連邦', enName: 'United Arab Emirates UAE' },
+src/components/CountrySelect.tsx:32: { code: 'SA', name: 'サウジアラビア', enName: 'Saudi Arabia' },
+src/components/CountrySelect.tsx:33: { code: 'ZA', name: '南アフリカ', enName: 'South Africa' },
+src/components/CountrySelect.tsx:34: { code: 'EG', name: 'エジプト', enName: 'Egypt' },
+src/components/CountrySelect.tsx:35: { code: 'TR', name: 'トルコ', enName: 'Turkey' },
+src/components/CountrySelect.tsx:36: { code: 'AR', name: 'アルゼンチン', enName: 'Argentina' },
+src/components/CountrySelect.tsx:37: { code: 'CO', name: 'コロンビア', enName: 'Colombia' },
+src/components/CountrySelect.tsx:38: { code: 'PE', name: 'ペルー', enName: 'Peru' },
+src/components/CountrySelect.tsx:39: { code: 'CL', name: 'チリ', enName: 'Chile' },
+src/components/CountrySelect.tsx:40: { code: 'SE', name: 'スウェーデン', enName: 'Sweden' },
+src/components/CountrySelect.tsx:41: { code: 'NO', name: 'ノルウェー', enName: 'Norway' },
+src/components/CountrySelect.tsx:42: { code: 'DK', name: 'デンマーク', enName: 'Denmark' },
+src/components/CountrySelect.tsx:43: { code: 'FI', name: 'フィンランド', enName: 'Finland' },
+src/components/CountrySelect.tsx:44: { code: 'NL', name: 'オランダ', enName: 'Netherlands' },
+src/components/CountrySelect.tsx:45: { code: 'BE', name: 'ベルギー', enName: 'Belgium' },
+src/components/CountrySelect.tsx:46: { code: 'CH', name: 'スイス', enName: 'Switzerland' },
+src/components/CountrySelect.tsx:47: { code: 'AT', name: 'オーストリア', enName: 'Austria' },
+src/components/CountrySelect.tsx:48: { code: 'PT', name: 'ポルトガル', enName: 'Portugal' },
+src/components/CountrySelect.tsx:49: { code: 'GR', name: 'ギリシャ', enName: 'Greece' },
+src/components/CountrySelect.tsx:50: { code: 'PL', name: 'ポーランド', enName: 'Poland' },
+src/components/CountrySelect.tsx:51: { code: 'CZ', name: 'チェコ', enName: 'Czech Republic' },
+src/components/CountrySelect.tsx:52: { code: 'HU', name: 'ハンガリー', enName: 'Hungary' },
+src/components/CountrySelect.tsx:53: { code: 'RO', name: 'ルーマニア', enName: 'Romania' },
+src/components/CountrySelect.tsx:54: { code: 'UA', name: 'ウクライナ', enName: 'Ukraine' },
+src/components/CountrySelect.tsx:55: { code: 'IL', name: 'イスラエル', enName: 'Israel' },
+src/components/CountrySelect.tsx:64: export const CountrySelect: React.FC<CountrySelectProps> = ({ value, onChange, label = "国籍" }) => {
+src/components/CountrySelect.tsx:168: : `そのまま「${searchTerm.toUpperCase().slice(0, 2) || '空'}」として登録します。`}
+src/components/AppNavigation.tsx:39: label: 'You', // YouTubeライクに 'You' を表示
+src/components/AppNavigation.tsx:46: {/* モバイル用ボトムナビゲーション (md未満) */}
+src/app/layout.tsx:16: description: "時間を超えた出会いを記録するアプリケーション",
+src/app/layout.tsx:17: manifest: "/manifest.json", // PWAの準備
+src/app/layout.tsx:70: {/* 初期ロード時のちらつき防止用スクリプト */}
+src/app/update-password/page.test.tsx:50: fireEvent.click(screen.getByRole('button', { name: 'パスワードを更新する' }));
+src/app/update-password/page.test.tsx:53: expect(toast.error).toHaveBeenCalledWith('エラー', expect.objectContaining({ description: '※パスワードは6文字以上で入力してください' }));
+src/app/update-password/page.test.tsx:66: fireEvent.click(screen.getByRole('button', { name: 'パスワードを更新する' }));
+src/app/update-password/page.test.tsx:70: expect(toast.success).toHaveBeenCalledWith('成功', expect.objectContaining({ description: 'パスワードを更新しました' }));
+src/app/update-password/page.test.tsx:82: fireEvent.click(screen.getByRole('button', { name: 'パスワードを更新する' }));
+src/app/update-password/page.test.tsx:86: expect(toast.error).toHaveBeenCalledWith('エラー', expect.objectContaining({ description: 'パスワードの更新に失敗しました' }));
+src/app/signup/page.tsx:133: {/* 言語切り替えトグル */}
+src/app/settings/page.tsx:760: {/* PC版のみ表示するナビゲーション */}
+src/app/settings/page.tsx:785: {/* PC版のみ表示する設定アイコン */}
+src/app/settings/page.tsx:816: {/* プロフィールカード */}
+src/app/settings/page.tsx:821: {/* アイコン画像 */}
+src/app/settings/page.tsx:893: {/* アプリ設定カード */}
+src/app/settings/page.tsx:921: saveProfileField('language', newLang, { title: '保存しました', description: '設定を更新しました' });
+src/app/settings/page.tsx:931: {/* タグ管理カード */}
+src/app/settings/page.tsx:983: {/* カテゴリ管理カード */}
+src/app/settings/page.tsx:1035: {/* アカウント設定カード */}
+src/app/settings/page.tsx:1094: {/* データのエクスポートカード */}
+src/app/settings/page.tsx:1122: {/* ボタン群 */}
+src/app/settings/page.test.tsx:67: expect(screen.queryByText('読み込み中...')).not.toBeInTheDocument();
+src/app/settings/page.test.tsx:71: const nameInput = screen.getByPlaceholderText('名前');
+src/app/settings/page.test.tsx:76: expect(toast.success).toHaveBeenCalledWith('保存しました', expect.objectContaining({ description: '設定を更新しました' }));
+src/app/settings/page.test.tsx:94: expect(screen.queryByText('読み込み中...')).not.toBeInTheDocument();
+src/app/settings/page.test.tsx:98: const nameInput = screen.getByPlaceholderText('名前');
+src/app/settings/page.test.tsx:103: expect(toast.error).toHaveBeenCalledWith('エラー', expect.objectContaining({ description: 'Save failed' }));
+src/app/settings/page.test.tsx:113: expect(screen.queryByText('読み込み中...')).not.toBeInTheDocument();
+src/app/settings/page.test.tsx:116: fireEvent.click(screen.getByRole('button', { name: 'パスワードを変更する' }));
+src/app/settings/page.test.tsx:119: expect(toast.success).toHaveBeenCalledWith('成功', expect.objectContaining({ description: 'パスワード変更メールを送信しました。メールのリンクから新しいパスワードを設定してください。' }));
+src/app/settings/page.test.tsx:129: expect(screen.queryByText('読み込み中...')).not.toBeInTheDocument();
+src/app/settings/page.test.tsx:132: fireEvent.click(screen.getByRole('button', { name: 'パスワードを変更する' }));
+src/app/settings/page.test.tsx:135: expect(toast.error).toHaveBeenCalledWith('エラー', expect.objectContaining({ description: 'Reset failed' }));
+src/app/settings/page.test.tsx:147: expect(screen.queryByText('読み込み中...')).not.toBeInTheDocument();
+src/app/settings/page.test.tsx:151: fireEvent.click(screen.getByRole('button', { name: '退会する' }));
+src/app/settings/page.test.tsx:154: expect(screen.getByText('本当にアカウントを削除しますか？')).toBeInTheDocument();
+src/app/settings/page.test.tsx:155: fireEvent.click(screen.getByRole('button', { name: '削除する' }));
+src/app/settings/page.test.tsx:158: expect(screen.getByText('いいんですね？思い出はすべて消去され、復旧できません。')).toBeInTheDocument();
+src/app/settings/page.test.tsx:159: fireEvent.click(screen.getByRole('button', { name: 'はい、次へ進みます' }));
+src/app/settings/page.test.tsx:162: expect(screen.getByText('後悔しませんね？最終確認として「退会します」と入力してください。')).toBeInTheDocument();
+src/app/settings/page.test.tsx:165: const finalDeleteButton = screen.getByRole('button', { name: '本当に削除する' });
+src/app/settings/page.test.tsx:169: const inputField = screen.getByPlaceholderText('退会します');
+src/app/settings/page.test.tsx:170: fireEvent.change(inputField, { target: { value: '退会します' } });
+src/app/settings/page.test.tsx:180: expect(toast.success).toHaveBeenCalledWith('成功', expect.objectContaining({ description: '退会手続きを完了しました' }));
+src/app/person/bulk-add/page.tsx:166: {/* タブナビゲーション */}
+src/app/person/add/page.tsx:333: {/* タブナビゲーション */}
+src/app/person/[id]/page.tsx:405: {/* 画面切り替わりのチラつき防止用オーバーレイ */}
+src/app/person/[id]/page.tsx:431: {/* プロフィールヘッダー */}
+src/app/person/[id]/page.tsx:439: {/* 背景の装飾 */}
+src/app/person/[id]/page.tsx:514: : `${updatedDate.getFullYear()}年${updatedDate.getMonth() + 1}月`;
+src/app/person/[id]/page.tsx:517: : `${person.age_at_encounter}歳`;
+src/app/person/[id]/page.tsx:522: <span className="text-xs text-foreground/50">({language === 'en' ? `As of ${yearMonth}` : `${yearMonth}時点`})</span>
+src/app/person/[id]/page.tsx:649: {/* 思い出 (アルバム) */}
+src/app/person/[id]/page.tsx:694: {/* タイトル表示 */}
+src/app/person/[id]/page.tsx:705: {/* 追加用リンク */}
+src/app/person/[id]/page.tsx:724: {/* 画像アップロード用の隠し要素とクロップモーダル */}
+src/app/person/[id]/memory/add/page.tsx:177: if (!Array.isArray(currentMemories)) return undefined; // キャッシュ未ロードなら再フェッチに任せる
+src/app/login/page.tsx:142: {/* 言語切り替えトグル */}
+src/app/login/page.test.tsx:53: fireEvent.click(screen.getByRole('button', { name: 'ログイン' }));
+src/app/login/page.test.tsx:56: expect(toast.error).toHaveBeenCalledWith('エラー', expect.objectContaining({ description: 'Login failed' }));
+src/app/login/page.test.tsx:69: fireEvent.click(screen.getByRole('button', { name: 'ログイン' }));
+src/app/login/page.test.tsx:72: expect(toast.success).toHaveBeenCalledWith('成功', expect.objectContaining({ description: 'ログインしました。' }));
+src/app/api/parse-age/route.ts:70: - ageAtEncounter (number): The exact age mentioned in the text (e.g. "25歳" -> 25).
+src/app/api/parse-age/route.ts:71: - ageMemo (string): Any remaining context or nuance (e.g. "たしか同い年の紹介", "アラサーくらい", "見た目は若い"). If everything was parsed perfectly into numbers and there is no extra nuance, you can leave it empty.
+src/app/actions/parsePersonInfo.ts:38: 3. met_at: When they met. Format this cleanly and concisely so it fits in a form input. Adapt the language to the input (e.g., Japanese: "2024年", "2023年夏"; English: "2024", "Summer 2023", "10 years ago"). Avoid long conversational sentences. If not mentioned, use an empty string. (Assume today is ${new Date().toISOString().split('T')[0]} if words like "昨日", "今日", "yesterday", or "today" are used).
+src/app/actions/parsePersonInfo.ts:41: 6. ageInfoText: Their age, birth date, or age difference. Format this cleanly so it matches typical age inputs. Adapt the language to the input (e.g., Japanese: "22歳", "3歳年上", "同い年"; English: "22 years old", "3 years older", "Same age"). Avoid long conversational sentences. If none, use an empty string.
+src/app/actions/parsePeopleBulk.ts:45: - "特別な存在" or "special" or similar -> "special"
+src/app/actions/parsePeopleBulk.ts:46: - No stars or "星なし" or "no star" -> "none"
+src/app/actions/parsePeopleBulk.ts:47: 4. gender: The person's gender. Choose from "male", "female", "other", or "unknown". Try to infer from names, context, or explicit mentions like "男性", "女性", "男", "女", "guy", "girl".
+src/app/actions/parsePeopleBulk.ts:48: 5. met_at: When they met. Format this cleanly and concisely so it fits in a form input. Adapt the language to the input (e.g., Japanese: "2024年", "2023年夏"; English: "2024", "Summer 2023", "10 years ago"). Avoid long conversational sentences. If not mentioned, use an empty string. (Assume today is ${new Date().toISOString().split('T')[0]} if words like "昨日", "今日", "yesterday", or "today" are used).
+src/app/actions/parsePeopleBulk.ts:50: 7. ageInfoText: Their age, birth date, or age difference. Format this cleanly so it matches typical age inputs. Adapt the language to the input (e.g., Japanese: "22歳", "3歳年上", "同い年"; English: "22 years old", "3 years older", "Same age"). Avoid long conversational sentences. If none, use an empty string.
+src/app/actions/parseAge.ts:54: const noise = /(くらい|ぐらい|ほど|だいたい|約|おそらく|たぶん)/g;
+src/app/actions/parseAge.ts:58: if (/^(同い年|タメ|ため|同じ年|同じ歳|同じ才|おない年|おないどし|同級生|同いどし|±0)$/.test(t)) {
+src/app/actions/parseAge.ts:63: let m = t.match(/^(\+|＋)?(\d+)(歳|才|つ|個|コ|こ)?(年上|上|うえ)$/);
+src/app/actions/parseAge.ts:64: if (!m) m = t.match(/^(\+|＋)(\d+)(歳|才)?$/);
+src/app/actions/parseAge.ts:70: m = t.match(/^(\-|−)?(\d+)(歳|才|つ|個|コ|こ)?(年下|下|した)$/);
+src/app/actions/parseAge.ts:71: if (!m) m = t.match(/^(\-|−)(\d+)(歳|才)?$/);
+src/app/actions/parseAge.ts:77: m = t.match(/^(\d+)(歳|才|さい)$/);
+src/app/actions/parseAge.ts:91: let y = parseInt(yearStr === '元' ? '1' : yearStr, 10);
+src/app/actions/parseAge.ts:92: if (era === '昭和' || era === 's') return 1925 + y;
+src/app/actions/parseAge.ts:93: if (era === '平成' || era === 'h') return 1988 + y;
+src/app/actions/parseAge.ts:94: if (era === '令和' || era === 'r') return 2018 + y;
+src/app/actions/parseAge.ts:99: m = t.match(/^(昭和|平成|令和|s|h|r)?(\d{2,4}|元)[年/.-](\d{1,2})[月/.-](\d{1,2})日?(生|生まれ)?$/);
+src/app/actions/parseAge.ts:112: m = t.match(/^(昭和|平成|令和|s|h|r)?(\d{2,4}|元)[年/.-](\d{1,2})月?(生|生まれ)?$/);
+src/app/actions/parseAge.ts:125: m = t.match(/^(昭和|平成|令和|s|h|r)?(\d{2,4}|元)年(生|生まれ)?$/);
+src/app/actions/parseAge.ts:138: m = t.match(/^(\d{1,2})[月/.-](\d{1,2})日?(生|生まれ)?$/);
+src/app/actions/parseAge.ts:152: m = t.match(/^(\d{2})代(前半|半ば|後半)?$/);
+src/app/actions/parseAge.ts:156: if (m[2] === '前半') estAge = decade + 2;
+src/app/actions/parseAge.ts:157: if (m[2] === '後半') estAge = decade + 8;
+src/app/actions/parseAge.ts:179: - birthDate (string, YYYY-MM-DD format): Set if the exact year, month, and day are known (e.g., "2000年12月5日生まれ" -> "2000-12-05").
+src/app/actions/parseAge.ts:180: - birthMonthDay (string, MM-DD format): Set if only the month and day are known (e.g., "12月5日" -> "12-05", "12/05" -> "12-05").
+src/app/actions/parseAge.ts:182: - If text says they are "X歳" (X years old), ageDifference = X - ${userAge}.
+src/app/actions/parseAge.ts:183: - If text says they are "X歳年上" (X years older), ageDifference = X.
+src/app/actions/parseAge.ts:184: - If text says they are "X歳年下" (X years younger), ageDifference = -X.
+src/app/actions/parseAge.ts:185: - If text says they are "同い年" (same age), ageDifference = 0.
+src/app/actions/parseAge.ts:206: - birthDate (string, YYYY-MM-DD format): Set if the exact year, month, and day are known (e.g., "2000年12月5日生まれ" -> "2000-12-05").
+src/app/actions/parseAge.ts:207: - Note: If only "X歳" (X years old) is mentioned, you can set birthDate to (currentYear - X)-01-01 (estimate) or leave it null. Let's set birthDate as (currentYear - X)-01-01 if they specify "X歳".
+src/app/actions/parseAge.ts:208: - birthMonthDay (string, MM-DD format): Set if only the month and day are known (e.g., "12月5日" -> "12-05", "12/05" -> "12-05").

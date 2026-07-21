@@ -495,7 +495,7 @@ function PersonDetailContent() {
             </h1>
           )}
           {(() => {
-            const displayString = getAgeDisplayString(person, userBirthDateStr);
+            const displayString = getAgeDisplayString(person, userBirthDateStr, t);
             
             // 1. If we have birth date / diff, show normally
             if (person.birth_year || person.birth_date || person.birth_month_day || person.age_difference !== null) {

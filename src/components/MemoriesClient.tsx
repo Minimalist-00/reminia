@@ -669,10 +669,10 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
         <div className="flex items-center gap-1">
           {/* PC版のみ表示するナビゲーション */}
           <div className="hidden md:flex items-center gap-1">
-            <Link href="/" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity w-10 h-10" aria-label={t('人一覧')}>
+            <Link href="/" prefetch={true} className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity w-10 h-10" aria-label={t('人一覧')}>
               <Icon name="groups" size={24} />
             </Link>
-            <Link href="/memories" className="btn-icon btn-icon-active w-10 h-10" aria-label={t('アルバム')}>
+            <Link href="/memories" prefetch={true} className="btn-icon btn-icon-active w-10 h-10" aria-label={t('アルバム')}>
               <Icon name="photo_album" size={24} />
             </Link>
           </div>
@@ -694,7 +694,7 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
 
           {/* PC版のみ表示する設定アイコン */}
           <div className="hidden md:flex items-center">
-            <Link href="/settings" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2 w-10 h-10" aria-label={t('設定')}>
+            <Link href="/settings" prefetch={true} className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2 w-10 h-10" aria-label={t('設定')}>
               {profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt="You" className="w-6 h-6 rounded-full object-cover" />
               ) : (
@@ -1142,7 +1142,7 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
                   )}
                 </Button>
               </Link>
-              <Link href="/person/add" className="relative flex items-center justify-center group animate-in slide-in-from-bottom-4 fade-in zoom-in-90 duration-200 fill-mode-both" onClick={() => setNavigatingAction('person')}>
+              <Link href="/person/add" prefetch={true} className="relative flex items-center justify-center group animate-in slide-in-from-bottom-4 fade-in zoom-in-90 duration-200 fill-mode-both" onClick={() => setNavigatingAction('person')}>
                 <span className="absolute right-full mr-4 top-1/2 -translate-y-1/2 whitespace-nowrap bg-foreground dark:bg-gray-800 text-white text-sm font-bold px-3 py-1.5 rounded-lg shadow-sm border border-white dark:border-gray-700 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity block before:content-[''] before:absolute before:top-1/2 before:-translate-y-1/2 before:left-full before:border-y-[6px] before:border-y-transparent before:border-l-[6px] before:border-l-white dark:before:border-l-gray-700 before:border-r-0 after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:left-[calc(100%-1px)] after:border-y-[5px] after:border-y-transparent after:border-l-[5px] after:border-l-foreground dark:after:border-l-gray-800 after:border-r-0">{t('人物を追加')}</span>
                 <Button variant="icon" className="w-12 h-12 !p-0 !rounded-full shadow-md !bg-white dark:!bg-gray-800 hover:!bg-gray-100 dark:hover:!bg-gray-700 border border-foreground/5 transition-transform hover:scale-105">
                   {navigatingAction === 'person' ? (

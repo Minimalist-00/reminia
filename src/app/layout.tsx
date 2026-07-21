@@ -31,6 +31,7 @@ import { AuthListener } from "@/components/AuthListener";
 import { AppNavigation } from "@/components/AppNavigation";
 import { AppLayoutWrapper } from "@/components/AppLayoutWrapper";
 import { SWRProvider } from "@/components/SWRProvider";
+import NextTopLoader from "nextjs-toploader";
 
 export default async function RootLayout({
   children,
@@ -88,6 +89,7 @@ export default async function RootLayout({
         <ThemeProvider>
           <LanguageProvider>
             <SWRProvider fallback={fallbackData}>
+              <NextTopLoader color="var(--primary)" showSpinner={false} height={3} />
               <AppLayoutWrapper>
                 <LandscapeOverlay />
                 <AuthListener />

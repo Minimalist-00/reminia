@@ -1,4 +1,4 @@
-export function getAgeDifferenceString(birthYear: number | null, userBirthDateStr: string | null): string {
+export function getAgeDifferenceString(birthYear: number | null, userBirthDateStr: string | null, t?: (text: string) => string): string {
   if (birthYear === null || !userBirthDateStr) return '';
   
   const userBirthYear = new Date(userBirthDateStr.replace(/-/g, '/')).getFullYear();
@@ -6,11 +6,11 @@ export function getAgeDifferenceString(birthYear: number | null, userBirthDateSt
   const diff = userBirthYear - birthYear; // e.g. 2003 - 2006 = -3 (3 years younger)
 
   if (diff > 0) {
-    return `${diff}歳年上`;
+    return t ? t('AGE_OLDER').replace('{diff}', diff.toString()) : `${diff}歳年上`;
   } else if (diff < 0) {
-    return `${Math.abs(diff)}歳年下`;
+    return t ? t('AGE_YOUNGER').replace('{diff}', Math.abs(diff).toString()) : `${Math.abs(diff)}歳年下`;
   } else {
-    return '同い年';
+    return t ? t('AGE_SAME') : '同い年';
   }
 }
 
@@ -20,7 +20,7 @@ export function getAgeDisplayString(person: {
   birth_month_day?: string | null, 
   age_difference?: number | null,
   age_at_encounter?: number | null
-}, userBirthDateStr: string | null): string {
+}, userBirthDateStr: string | null, t?: (text: string) => string): string {
   const today = new Date();
   let exactDiff: number | null = person.age_difference ?? null;
 
@@ -49,21 +49,28 @@ export function getAgeDisplayString(person: {
 
   let ageDiffText = '';
   if (exactDiff !== null) {
-    if (exactDiff > 0) ageDiffText = `${exactDiff}歳年上`;
-    else if (exactDiff < 0) ageDiffText = `${Math.abs(exactDiff)}歳年下`;
-    else ageDiffText = '同い年';
+    if (exactDiff > 0) ageDiffText = t ? t('AGE_OLDER').replace('{diff}', exactDiff.toString()) : `${exactDiff}歳年上`;
+    else if (exactDiff < 0) ageDiffText = t ? t('AGE_YOUNGER').replace('{diff}', Math.abs(exactDiff).toString()) : `${Math.abs(exactDiff)}歳年下`;
+    else ageDiffText = t ? t('AGE_SAME') : '同い年';
   }
 
   let dateText = '';
   if (person.birth_date) {
     const d = new Date(person.birth_date.replace(/-/g, '/'));
-    dateText = `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日生`;
+    dateText = t ? t('DATE_FORMAT_YMD')
+      .replace('{y}', d.getFullYear().toString())
+      .replace('{m}', (d.getMonth() + 1).toString())
+      .replace('{d}', d.getDate().toString()) 
+      : `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日生`;
   } else if (person.birth_month_day) {
     const parts = person.birth_month_day.split('-');
     if (parts.length === 2) {
-      dateText = `${parseInt(parts[0], 10)}月${parseInt(parts[1], 10)}日生`;
+      dateText = t ? t('DATE_FORMAT_MD')
+        .replace('{m}', parseInt(parts[0], 10).toString())
+        .replace('{d}', parseInt(parts[1], 10).toString())
+        : `${parseInt(parts[0], 10)}月${parseInt(parts[1], 10)}日生`;
     } else {
-      dateText = `${person.birth_month_day}生`;
+      dateText = t ? t('DATE_FORMAT_MONTH_DAY_RAW').replace('{raw}', person.birth_month_day) : `${person.birth_month_day}生`;
     }
   }
 
@@ -74,7 +81,7 @@ export function getAgeDisplayString(person: {
   } else if (ageDiffText) {
     return ageDiffText;
   } else if (person.age_at_encounter !== null && person.age_at_encounter !== undefined) {
-    return `${person.age_at_encounter}歳`;
+    return t ? t('AGE_FORMAT').replace('{age}', person.age_at_encounter.toString()) : `${person.age_at_encounter}歳`;
   }
   return '';
 }

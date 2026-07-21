@@ -149,7 +149,7 @@ export function PersonEditClient({
       setTags(person.tags || []);
       setCountry(person.country_code || 'JP');
       setCloseness(person.closeness || 'none');
-      setAgeInfo(person.age_raw || getAgeDisplayString(person, userBirthDateStr));
+      setAgeInfo(person.age_raw || getAgeDisplayString(person, userBirthDateStr, t));
       setMemo(person.memo || '');
       setAvatarUrl(person.avatar_url || '');
       setMetAt(person.met_at || '');
@@ -204,7 +204,7 @@ export function PersonEditClient({
       }
     }
     
-    const isAgeChanged = ageInfo.trim() !== (person?.age_raw || getAgeDisplayString(person || {}, userBirthDateStr));
+    const isAgeChanged = ageInfo.trim() !== (person?.age_raw || getAgeDisplayString(person || {}, userBirthDateStr, t));
 
     const { error, data: updatedPerson } = await supabase
       .from('people')
