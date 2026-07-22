@@ -84,6 +84,7 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
                       loading="lazy"
                       decoding="async"
                       onLoad={() => setLoadedImages(prev => ({ ...prev, [url]: true }))}
+                      onError={() => setLoadedImages(prev => ({ ...prev, [url]: true }))} // エラー時もスピナーを消す
                     />
                   </React.Fragment>
                 ))}

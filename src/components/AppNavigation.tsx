@@ -49,7 +49,7 @@ export const AppNavigation: React.FC = () => {
   return (
     <>
       {/* 全画面共通トップ右ナビゲーション */}
-      <div className="fixed top-0 left-0 right-0 z-[45] pointer-events-none w-full justify-center">
+      <div className="flex fixed top-0 left-0 right-0 z-[45] pointer-events-none w-full justify-center">
         <div className="w-full max-w-5xl px-6 h-[56px] flex items-center justify-end pointer-events-none">
           <div className="flex items-center gap-1 pointer-events-auto">
             <div className="hidden md:flex items-center gap-1">

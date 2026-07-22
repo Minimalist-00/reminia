@@ -9,19 +9,24 @@ export type ImageUploadOptions = {
 };
 
 const getCompressionOptions = (imageType: ImageUploadType) => {
+  // browser-image-compression のバグ（無限ループやハング）を回避するため、
+  // maxSizeMB を厳しくしすぎない。解像度 (maxWidthOrHeight) を小さくすれば
+  // 自然とファイルサイズは小さくなるため、maxSizeMB は余裕を持たせる。
   switch (imageType) {
     case 'avatar':
     case 'person':
       return {
-        maxSizeMB: 0.2, // 200KB: アイコン用途なので小さく
-        maxWidthOrHeight: 400, // 400px: アイコン用途
+        maxSizeMB: 1.0,
+        maxWidthOrHeight: 400,
         useWebWorker: true,
+        initialQuality: 0.8,
       };
     case 'memory':
       return {
-        maxSizeMB: 1.5, // 思い出はズームして見るため高画質
-        maxWidthOrHeight: 1920, // フルHDサイズ
+        maxSizeMB: 1.5,
+        maxWidthOrHeight: 1920,
         useWebWorker: true,
+        initialQuality: 0.8,
       };
     case 'feedback':
     default:
@@ -29,6 +34,7 @@ const getCompressionOptions = (imageType: ImageUploadType) => {
         maxSizeMB: 1.5,
         maxWidthOrHeight: 1200,
         useWebWorker: true,
+        initialQuality: 0.8,
       };
   }
 };
