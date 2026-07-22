@@ -3,7 +3,8 @@ import {
   DndContext,
   closestCenter,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
   DragEndEvent,
@@ -47,7 +48,7 @@ function SortableImageItem({ id, url, onRemove }: SortableImageItemProps) {
       style={style}
       {...attributes}
       {...listeners}
-      className="relative w-20 h-20 bg-gray-100 dark:bg-gray-800 rounded-2xl overflow-hidden shadow-sm touch-none cursor-grab active:cursor-grabbing"
+      className="relative w-20 h-20 bg-gray-100 dark:bg-gray-800 rounded-2xl overflow-hidden shadow-sm cursor-grab active:cursor-grabbing"
     >
       <img src={url} alt="Memory" className="w-full h-full object-cover pointer-events-none select-none" style={{ WebkitUserDrag: 'none', WebkitTouchCallout: 'none' } as React.CSSProperties} loading="lazy" decoding="async" />
       <button
@@ -72,9 +73,15 @@ interface SortableImageListProps {
 export function SortableImageList({ images, onChange }: SortableImageListProps) {
   const dndId = React.useId();
   const sensors = useSensors(
-    useSensor(PointerSensor, {
+    useSensor(MouseSensor, {
       activationConstraint: {
         distance: 5, // 5px動いたらドラッグ開始。これによりクリックイベント（削除）が動くようにする
+      },
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: {
+        delay: 250,
+        tolerance: 5,
       },
     }),
     useSensor(KeyboardSensor, {

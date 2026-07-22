@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/utils/supabase/client';
 import enTranslations from '@/locales/en.json';
+import { useProfile } from '@/hooks/useProfile';
 
 type Language = 'ja' | 'en';
 
@@ -24,6 +25,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<Language>('en');
   const [isReady, setIsReady] = useState(false);
 
+  const { profile } = useProfile();
+
   useEffect(() => {
     // 1. ローカルストレージから取得
     const storedLang = localStorage.getItem('reminia_language') as Language;
@@ -37,38 +40,26 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
         initialLang = 'ja';
       }
     }
-    setLanguageState(initialLang);
-
-    // 2. ログイン状態を確認し、DBから最新の言語を取得して同期
-    const fetchLanguageFromDB = async () => {
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session) {
-          setIsReady(true);
-          return;
-        }
-
-        const { data } = await supabase
-          .from('profiles')
-          .select('language')
-          .eq('id', session.user.id)
-          .maybeSingle();
-
-        if (data && data.language) {
-          if (data.language !== storedLang) {
-            localStorage.setItem('reminia_language', data.language);
-            setLanguageState(data.language as Language);
-          }
-        }
-      } catch (e) {
-        console.error('Error fetching language from DB:', e);
-      } finally {
-        setIsReady(true);
+    
+    // プロファイルがロードされていて、DBに言語設定がある場合はそちらを優先して同期
+    if (profile?.language) {
+      if (profile.language !== language) {
+        localStorage.setItem('reminia_language', profile.language);
+        document.cookie = `reminia_language=${profile.language}; path=/; max-age=31536000`;
+        setLanguageState(profile.language as Language);
       }
-    };
-
-    fetchLanguageFromDB();
-  }, []);
+      setIsReady(true);
+    } else {
+      // プロファイルがない（またはロード中）場合はローカルの値をセット
+      if (language !== initialLang) {
+        setLanguageState(initialLang);
+      }
+      // もしDBから言語設定が存在しないゲストユーザー等の場合、isReadyをtrueにする
+      if (profile === null || storedLang) {
+         setIsReady(true);
+      }
+    }
+  }, [profile?.language]);
 
   const setLanguage = useCallback((lang: Language) => {
     setLanguageState(lang);

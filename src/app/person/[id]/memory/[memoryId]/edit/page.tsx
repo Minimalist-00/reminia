@@ -2,9 +2,9 @@ import { Suspense } from 'react';
 import { createClient } from '@/utils/supabase/server';
 import { MemoryEditClient } from '@/components/MemoryEditClient';
 
-export default async function EditMemoryPage({ params }: { params: { id: string, memoryId: string } }) {
+export default async function EditMemoryPage({ params }: { params: Promise<{ id: string, memoryId: string }> }) {
   const supabase = await createClient();
-  const { memoryId } = params;
+  const { memoryId } = await params;
   
   // 編集対象の思い出データを取得
   const { data: memory, error: memoryError } = await supabase

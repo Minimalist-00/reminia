@@ -25,7 +25,7 @@ import {
   DndContext,
   closestCenter,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
   TouchSensor,
   useSensor,
   useSensors,
@@ -61,7 +61,7 @@ function SortableMemoryListCard({ memory, onClick, t, isDimmed }: { memory: Memo
       style={style}
       {...attributes}
       {...listeners}
-      className={`select-none touch-none cursor-pointer flex items-center gap-3 p-3 transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] active:translate-y-0 relative ${isDragging ? 'opacity-90 ring-2 ring-primary shadow-2xl scale-105 z-50' : ''} ${isDimmed ? 'opacity-30 grayscale pointer-events-none' : ''}`}
+      className={`select-none cursor-pointer flex items-center gap-3 p-3 transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] active:translate-y-0 relative ${isDragging ? 'opacity-90 ring-2 ring-primary shadow-2xl scale-105 z-50' : ''} ${isDimmed ? 'opacity-30 grayscale pointer-events-none' : ''}`}
       onClick={(e) => {
         if (!isDragging) {
            onClick();
@@ -128,7 +128,7 @@ function SortableMemoryGridCard({ memory, onClick, t, isDimmed }: { memory: Memo
       style={style}
       {...attributes}
       {...listeners}
-      className={`select-none aspect-square bg-foreground/5 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow relative touch-none cursor-pointer ${isDragging ? 'opacity-50 ring-2 ring-primary shadow-2xl scale-105 z-50' : ''} ${isDimmed ? 'opacity-30 grayscale pointer-events-none' : ''}`}
+      className={`select-none aspect-square bg-foreground/5 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow relative cursor-pointer ${isDragging ? 'opacity-50 ring-2 ring-primary shadow-2xl scale-105 z-50' : ''} ${isDimmed ? 'opacity-30 grayscale pointer-events-none' : ''}`}
       onClick={(e) => {
         if (!isDragging) {
            onClick();
@@ -519,7 +519,10 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
   };
 
   const sensors = useSensors(
-    useSensor(PointerSensor, {
+    useSensor(MouseSensor, {
+      activationConstraint: { distance: 10 },
+    }),
+    useSensor(TouchSensor, {
       activationConstraint: { delay: 250, tolerance: 5 },
     }),
     useSensor(KeyboardSensor, {

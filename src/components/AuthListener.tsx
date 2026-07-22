@@ -5,12 +5,14 @@ import { supabase } from '@/utils/supabase/client';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useRouter, usePathname } from 'next/navigation';
+import { useProfile } from '@/hooks/useProfile';
 
 export function AuthListener() {
   const { t } = useLanguage();
   const router = useRouter();
   const pathname = usePathname();
   const processedRef = useRef(false);
+  const { mutate } = useProfile();
 
   useEffect(() => {
     router.prefetch?.('/');
@@ -18,34 +20,8 @@ export function AuthListener() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' && session) {
         
-        // ログイン時にプロフィール設定を取得して同期する（非ブロッキング）
-        (async () => {
-          try {
-            const { data } = await supabase
-              .from('profiles')
-              .select('theme, language')
-              .eq('id', session.user.id)
-              .maybeSingle();
-
-            if (data) {
-              if (data.theme) {
-                localStorage.setItem('reminia_theme', data.theme);
-                document.cookie = `reminia_theme=${data.theme}; path=/; max-age=31536000`;
-                if (data.theme === 'dark') {
-                  document.documentElement.classList.add('dark');
-                } else {
-                  document.documentElement.classList.remove('dark');
-                }
-              }
-              if (data.language) {
-                localStorage.setItem('reminia_language', data.language);
-                document.cookie = `reminia_language=${data.language}; path=/; max-age=31536000`;
-              }
-            }
-          } catch (e) {
-            console.error('Error syncing profile settings on login:', e);
-          }
-        })();
+        // ログイン時にSWRキャッシュを更新（Theme/Language同期はThemeProvider/LanguageProviderが対応）
+        mutate();
 
         if (processedRef.current) return;
         

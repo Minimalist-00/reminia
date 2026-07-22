@@ -96,9 +96,9 @@ export default async function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-[var(--background)] text-[var(--foreground)] overflow-x-clip">
-        <ThemeProvider>
-          <LanguageProvider>
-            <SWRProvider fallback={fallbackData}>
+        <SWRProvider fallback={fallbackData}>
+          <ThemeProvider>
+            <LanguageProvider>
               <NextTopLoader color="var(--primary)" showSpinner={false} height={3} />
               <AppLayoutWrapper>
                 <LandscapeOverlay />
@@ -107,9 +107,9 @@ export default async function RootLayout({
                 {children}
                 <Toaster richColors position="top-center" style={{ top: '76px' }} />
               </AppLayoutWrapper>
-            </SWRProvider>
-          </LanguageProvider>
-        </ThemeProvider>
+            </LanguageProvider>
+          </ThemeProvider>
+        </SWRProvider>
       </body>
     </html>
   );

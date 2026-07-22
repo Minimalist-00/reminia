@@ -29,7 +29,8 @@ import {
   DndContext,
   closestCenter,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
   DragEndEvent,
@@ -77,7 +78,7 @@ function SortablePersonCard({
       style={style} 
       {...attributes} 
       {...listeners} 
-      className={`relative group h-full select-none touch-none cursor-pointer ${isDragging ? 'scale-105 z-50' : ''}`}
+      className={`relative group h-full select-none cursor-pointer ${isDragging ? 'scale-105 z-50' : ''}`}
       onClick={(e) => {
         if (!isDragging) {
           onCardClick(e);
@@ -149,7 +150,12 @@ function SortablePersonCard({
 export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
   const { profile } = useProfile();
   const sensors = useSensors(
-    useSensor(PointerSensor, {
+    useSensor(MouseSensor, {
+      activationConstraint: {
+        distance: 10,
+      },
+    }),
+    useSensor(TouchSensor, {
       activationConstraint: {
         delay: 250,
         tolerance: 5,

@@ -354,23 +354,7 @@ function PersonDetailContent() {
         title={t('プロフィール')}
         backHref={backHref}
         headerRightElement={
-          <div className="flex items-center gap-1">
-            <Link href="/" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label={t('人一覧')}>
-              <Icon name="groups" size={24} />
-            </Link>
-            <Link href="/memories" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label={t('アルバム')}>
-              <Icon name="photo_album" size={24} />
-            </Link>
-            <button 
-              className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity"
-              onClick={() => setIsTutorialModalOpen(true)}
-              aria-label={t('ヘルプ')}
-            >
-              <Icon name="lightbulb" size={24} />
-            </button>
-            <Link href="/settings" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2" aria-label={t('設定')}>
-              <Icon name="settings" size={24} />
-            </Link>
+          <div className="flex items-center gap-1 md:hidden">
           </div>
         }
       >
@@ -401,27 +385,12 @@ function PersonDetailContent() {
       }}
       backHref={backHref}
       headerRightElement={
-        <div className="flex items-center gap-1">
-          {/* 画面切り替わりのチラつき防止用オーバーレイ */}
+        <>
           {isRestoringModal && (
             <div className="fixed inset-0 z-[100] bg-background"></div>
-          )}<Link href="/" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label={t('人一覧')}>
-            <Icon name="groups" size={24} />
-          </Link>
-          <Link href="/memories" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity" aria-label={t('アルバム')}>
-            <Icon name="photo_album" size={24} />
-          </Link>
-          <button 
-            className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity"
-            onClick={() => setIsTutorialModalOpen(true)}
-            aria-label={t('ヘルプ')}
-          >
-            <Icon name="lightbulb" size={24} />
-          </button>
-          <Link href="/settings" className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity -mr-2" aria-label={t('設定')}>
-            <Icon name="settings" size={24} />
-          </Link>
-        </div>
+          )}
+          <div className="flex items-center gap-1 md:hidden"></div>
+        </>
       }
     >
       <Suspense fallback={null}>

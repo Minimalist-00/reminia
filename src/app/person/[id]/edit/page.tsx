@@ -2,9 +2,9 @@ import { Suspense } from 'react';
 import { createClient } from '@/utils/supabase/server';
 import { PersonEditClient } from '@/components/PersonEditClient';
 
-export default async function EditPersonPage({ params }: { params: { id: string } }) {
+export default async function EditPersonPage({ params }: { params: Promise<{ id: string }> }) {
   const supabase = await createClient();
-  const id = params.id;
+  const { id } = await params;
   
   // ユーザーの誕生日を取得
   const { data: { session } } = await supabase.auth.getSession();

@@ -43,7 +43,7 @@ export const LandingPage: React.FC = () => {
 
           <div className="pt-4 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
             <Link
-              href="/signup"
+              href="/login"
               className="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-[#a0d4c8] hover:bg-[#8bc2b5] text-[#4A6B65] font-extrabold text-base shadow-sm hover:shadow transition-all text-center"
             >
               {t('使ってみる')}

@@ -48,16 +48,18 @@ export const AppNavigation: React.FC = () => {
 
   return (
     <>
-      {/* PC用トップ右ナビゲーション (md以上) */}
-      <div className="hidden md:flex fixed top-0 left-0 right-0 z-[45] pointer-events-none w-full justify-center">
+      {/* 全画面共通トップ右ナビゲーション */}
+      <div className="fixed top-0 left-0 right-0 z-[45] pointer-events-none w-full justify-center">
         <div className="w-full max-w-5xl px-6 h-[56px] flex items-center justify-end pointer-events-none">
           <div className="flex items-center gap-1 pointer-events-auto">
-            <Link href="/app" prefetch={true} className={`btn-icon w-10 h-10 ${pathname === '/app' ? 'btn-icon-active' : 'text-foreground opacity-60 hover:opacity-100 transition-opacity'}`} aria-label={t('人一覧')}>
-              <Icon name="groups" size={24} />
-            </Link>
-            <Link href="/memories" prefetch={true} className={`btn-icon w-10 h-10 ${pathname.startsWith('/memories') || pathname.startsWith('/memory/') ? 'btn-icon-active' : 'text-foreground opacity-60 hover:opacity-100 transition-opacity'}`} aria-label={t('アルバム')}>
-              <Icon name="photo_album" size={24} />
-            </Link>
+            <div className="hidden md:flex items-center gap-1">
+              <Link href="/app" prefetch={true} className={`btn-icon w-10 h-10 ${pathname === '/app' ? 'btn-icon-active' : 'text-foreground opacity-60 hover:opacity-100 transition-opacity'}`} aria-label={t('人一覧')}>
+                <Icon name="groups" size={24} />
+              </Link>
+              <Link href="/memories" prefetch={true} className={`btn-icon w-10 h-10 ${pathname.startsWith('/memories') || pathname.startsWith('/memory/') ? 'btn-icon-active' : 'text-foreground opacity-60 hover:opacity-100 transition-opacity'}`} aria-label={t('アルバム')}>
+                <Icon name="photo_album" size={24} />
+              </Link>
+            </div>
 
             <button 
               className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity w-10 h-10"
@@ -66,6 +68,7 @@ export const AppNavigation: React.FC = () => {
             >
               <Icon name="lightbulb" size={24} />
             </button>
+            {/* 一時的にフィードバック機能を非表示
             <button 
               className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity w-10 h-10"
               onClick={() => setIsFeedbackModalOpen(true)}
@@ -73,16 +76,19 @@ export const AppNavigation: React.FC = () => {
             >
               <Icon name="mail" size={24} />
             </button>
+            */}
 
-            <Link href="/settings" prefetch={true} className={`btn-icon -mr-2 w-10 h-10 ${pathname.startsWith('/settings') ? 'btn-icon-active' : 'text-foreground opacity-60 hover:opacity-100 transition-opacity'}`} aria-label={t('設定')}>
-              <div className={`w-6 h-6 rounded-full overflow-hidden flex items-center justify-center ${pathname.startsWith('/settings') ? 'ring-2 ring-[var(--foreground)] dark:ring-white' : ''}`}>
-                {profile?.avatar_url ? (
-                  <img src={profile.avatar_url} alt="You" className="w-full h-full object-cover" />
-                ) : (
-                  <Icon name="settings" size={24} />
-                )}
-              </div>
-            </Link>
+            <div className="hidden md:flex items-center gap-1">
+              <Link href="/settings" prefetch={true} className={`btn-icon -mr-2 w-10 h-10 ${pathname.startsWith('/settings') ? 'btn-icon-active' : 'text-foreground opacity-60 hover:opacity-100 transition-opacity'}`} aria-label={t('設定')}>
+                <div className={`w-6 h-6 rounded-full overflow-hidden flex items-center justify-center ${pathname.startsWith('/settings') ? 'ring-2 ring-[var(--foreground)] dark:ring-white' : ''}`}>
+                  {profile?.avatar_url ? (
+                    <img src={profile.avatar_url} alt="You" className="w-full h-full object-cover" />
+                  ) : (
+                    <Icon name="settings" size={24} />
+                  )}
+                </div>
+              </Link>
+            </div>
           </div>
         </div>
       </div>
