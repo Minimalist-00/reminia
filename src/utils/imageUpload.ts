@@ -16,14 +16,14 @@ const getCompressionOptions = (imageType: ImageUploadType) => {
     case 'avatar':
     case 'person':
       return {
-        maxSizeMB: 1.0,
+        maxSizeMB: 5.0,
         maxWidthOrHeight: 400,
         useWebWorker: true,
         initialQuality: 0.8,
       };
     case 'memory':
       return {
-        maxSizeMB: 1.5,
+        maxSizeMB: 10.0,
         maxWidthOrHeight: 1920,
         useWebWorker: true,
         initialQuality: 0.8,
@@ -31,7 +31,7 @@ const getCompressionOptions = (imageType: ImageUploadType) => {
     case 'feedback':
     default:
       return {
-        maxSizeMB: 1.5,
+        maxSizeMB: 5.0,
         maxWidthOrHeight: 1200,
         useWebWorker: true,
         initialQuality: 0.8,

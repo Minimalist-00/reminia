@@ -225,8 +225,6 @@ export default function AddMemoryPage() {
                         alt="Thumbnail" 
                         className="w-full h-full object-cover select-none pointer-events-none"
                         style={{ WebkitUserDrag: 'none', WebkitTouchCallout: 'none' } as React.CSSProperties}
-                        loading="lazy"
-                        decoding="async"
                       />
                     </div>
                     <div className="flex flex-col flex-1 py-1">
@@ -257,8 +255,6 @@ export default function AddMemoryPage() {
                                   alt="" 
                                   className="w-full h-full object-cover select-none pointer-events-none" 
                                   style={{ WebkitUserDrag: 'none', WebkitTouchCallout: 'none' } as React.CSSProperties}
-                                  loading="lazy"
-                                  decoding="async"
                                 />
                               </div>
                             </button>

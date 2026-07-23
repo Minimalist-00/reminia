@@ -50,7 +50,7 @@ function SortableImageItem({ id, url, onRemove }: SortableImageItemProps) {
       {...listeners}
       className="relative w-20 h-20 bg-gray-100 dark:bg-gray-800 rounded-2xl overflow-hidden shadow-sm cursor-grab active:cursor-grabbing"
     >
-      <img src={url} alt="Memory" className="w-full h-full object-cover pointer-events-none select-none" style={{ WebkitUserDrag: 'none', WebkitTouchCallout: 'none' } as React.CSSProperties} loading="lazy" decoding="async" />
+      <img src={url} alt="Memory" className="w-full h-full object-cover pointer-events-none select-none" style={{ WebkitUserDrag: 'none', WebkitTouchCallout: 'none' } as React.CSSProperties} />
       <button
         type="button"
         onClick={(e) => {
