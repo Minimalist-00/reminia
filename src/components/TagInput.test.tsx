@@ -13,18 +13,22 @@ vi.mock('@/contexts/LanguageContext', () => ({
 
 import { useSortedTags } from '@/hooks/useSortedTags';
 
-describe('TagInput component', () => {
+describe('TagInput component (Combobox UX)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  test('設定順にソートされたタグがトグルボタンとして表示されること', () => {
+  test('入力欄をクリックすると、設定順にソートされたタグの一覧がドロップダウン表示されること', () => {
     (useSortedTags as any).mockReturnValue(['apple', 'banana', 'cherry']);
 
     const handleChange = vi.fn();
     render(<TagInput tags={['apple']} onChange={handleChange} />);
 
-    // すべてのトグルボタンが表示されること
+    // 入力欄をクリック
+    const input = screen.getByPlaceholderText('例: 留学, ハッカソン');
+    fireEvent.click(input);
+
+    // ドロップダウンが開き、すべてのトグルボタンが表示されること
     expect(screen.getByTestId('toggle-apple')).toBeDefined();
     expect(screen.getByTestId('toggle-banana')).toBeDefined();
     expect(screen.getByTestId('toggle-cherry')).toBeDefined();
@@ -38,7 +42,7 @@ describe('TagInput component', () => {
     expect(handleChange).toHaveBeenCalledWith([]);
   });
 
-  test('入力途中に一致するサジェストが表示され、選択できること', () => {
+  test('入力途中に一致するタグが絞り込まれ、選択できること', () => {
     (useSortedTags as any).mockReturnValue(['react', 'vue', 'svelte']);
 
     const handleChange = vi.fn();
@@ -47,12 +51,40 @@ describe('TagInput component', () => {
     const input = screen.getByPlaceholderText('例: 留学, ハッカソン');
     fireEvent.change(input, { target: { value: 're' } });
 
-    // react がサジェストされること
-    const suggestion = screen.getByTestId('suggestion-react');
-    expect(suggestion).toBeDefined();
+    // react がフィルタ表示されること
+    const toggle = screen.getByTestId('toggle-react');
+    expect(toggle).toBeDefined();
 
-    fireEvent.click(suggestion);
+    // vue などは非表示になっていること
+    expect(screen.queryByTestId('toggle-vue')).toBeNull();
+
+    fireEvent.click(toggle);
     expect(handleChange).toHaveBeenCalledWith(['react']);
   });
-});
 
+  test('既存にない新しいタグを入力した際、新規作成オプションが表示され、追加できること', () => {
+    (useSortedTags as any).mockReturnValue(['react', 'vue', 'svelte']);
+
+    const handleChange = vi.fn();
+    render(<TagInput tags={[]} onChange={handleChange} />);
+
+    const input = screen.getByPlaceholderText('例: 留学, ハッカソン');
+    fireEvent.change(input, { target: { value: 'golang' } });
+
+    // 新規作成ボタンが表示されること
+    const createBtn = screen.getByTestId('suggestion-golang');
+    expect(createBtn).toBeDefined();
+
+    fireEvent.click(createBtn);
+    expect(handleChange).toHaveBeenCalledWith(['golang']);
+  });
+
+  test('検索アイコンとテキスト（プレースホルダ）が被らないよう、適切な左パディング（!pl-10）が入力欄に設定されていること', () => {
+    (useSortedTags as any).mockReturnValue([]);
+    const handleChange = vi.fn();
+    render(<TagInput tags={[]} onChange={handleChange} />);
+
+    const input = screen.getByTestId('tag-combobox-input');
+    expect(input.className).toContain('!pl-10');
+  });
+});

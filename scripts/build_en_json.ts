@@ -885,7 +885,10 @@ const translations: Record<string, string> = {
   "文脈・状況で検索（ハッシュタグ）": "Search by Context / Situation (Hashtags)",
   "「#フィリピン留学」の該当者": "Match for '#StudyAbroadPH'",
   "セブ島の語学学校にて同室": "Roommate at language school in Cebu",
-  "使ってみる": "Get Started"
+  "使ってみる": "Get Started",
+  "新しく作成: ": "Create new: ",
+  "選択可能なタグがありません": "No tags available",
+  "選択可能なカテゴリがありません": "No categories available"
 };
 
 // Check existing en.json

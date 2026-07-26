@@ -1,6 +1,4 @@
-import React, { useState } from 'react';
-import { Input } from '@/components/Input';
-import { Button } from '@/components/Button';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Icon } from '@/components/Icon';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useSortedCategories } from '@/hooks/useSortedCategories';
@@ -12,51 +10,46 @@ interface CategoryInputProps {
 
 export const CategoryInput: React.FC<CategoryInputProps> = ({ categories, onChange }) => {
   const { t } = useLanguage();
-  const [categoryInput, setCategoryInput] = useState('');
+  const [input, setInput] = useState('');
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
   const sortedCategories = useSortedCategories();
 
-  // 表示用：設定順の既存カテゴリ ＋ リストにない選択中カテゴリを結合して重複排除
-  const allDisplayCategories = React.useMemo(() => {
-    const combined = [...sortedCategories];
-    categories.forEach((cat) => {
-      if (!combined.includes(cat)) {
-        combined.push(cat);
+  // 画面外クリックでドロップダウンを閉じる
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
       }
-    });
-    return combined;
-  }, [sortedCategories, categories]);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
-  // 入力途中のサジェスト候補（未選択かつ入力文字列を部分一致で含むもの）
-  const suggestions = React.useMemo(() => {
-    const trimmed = categoryInput.trim().toLowerCase();
-    if (!trimmed) return [];
-    return sortedCategories.filter(
-      (cat) =>
-        !categories.includes(cat) &&
-        cat.toLowerCase().includes(trimmed)
+  // 入力文字列による絞り込みリスト（設定画面の並び順を保持）
+  const filteredCategories = useMemo(() => {
+    const trimmed = input.trim().toLowerCase();
+    if (!trimmed) return sortedCategories;
+    return sortedCategories.filter((cat) =>
+      cat.toLowerCase().includes(trimmed)
     );
-  }, [categoryInput, sortedCategories, categories]);
+  }, [input, sortedCategories]);
 
-  const handleAddCategory = () => {
-    const trimmed = categoryInput.trim();
+  // 新規作成可能な状態か判定
+  const canCreateNew = useMemo(() => {
+    const trimmed = input.trim();
+    if (!trimmed) return false;
+    return !sortedCategories.some(
+      (cat) => cat.toLowerCase() === trimmed.toLowerCase()
+    );
+  }, [input, sortedCategories]);
+
+  const handleCreateNew = () => {
+    const trimmed = input.trim();
     if (trimmed && !categories.includes(trimmed)) {
       onChange([...categories, trimmed]);
-      setCategoryInput('');
+      setInput('');
     }
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-      e.preventDefault();
-      handleAddCategory();
-    }
-  };
-
-  const handleSelectSuggestion = (cat: string) => {
-    if (!categories.includes(cat)) {
-      onChange([...categories, cat]);
-    }
-    setCategoryInput('');
   };
 
   const toggleCategory = (cat: string) => {
@@ -67,66 +60,141 @@ export const CategoryInput: React.FC<CategoryInputProps> = ({ categories, onChan
     }
   };
 
+  const removeCategory = (catToRemove: string) => {
+    onChange(categories.filter((c) => c !== catToRemove));
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      if (canCreateNew) {
+        handleCreateNew();
+      } else if (filteredCategories.length > 0) {
+        toggleCategory(filteredCategories[0]);
+        setInput('');
+      }
+    } else if (e.key === 'Escape') {
+      setIsOpen(false);
+    }
+  };
+
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2" ref={containerRef}>
       <label className="text-sm font-bold">{t('カテゴリ (カンマ区切り)')}</label>
-      <div className="relative">
-        <div className="flex items-start gap-2">
-          <Input
-            placeholder={t('例: 旅行, 記念日, デート')}
-            value={categoryInput}
-            onChange={(e) => setCategoryInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-          />
-          <Button
-            type="button"
-            onClick={handleAddCategory}
-            variant="icon"
-            className="bg-primary text-foreground hover:bg-primary-hover shadow-sm shrink-0"
-          >
-            <Icon name="add" />
-          </Button>
-        </div>
-        {suggestions.length > 0 && (
-          <div data-testid="category-suggestions" className="absolute top-full left-0 z-20 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg overflow-hidden max-h-48 overflow-y-auto">
-            {suggestions.map((item) => (
+
+      {/* 選択済みのカテゴリチップ（バッジ） */}
+      {categories.length > 0 && (
+        <div className="flex flex-wrap gap-1.5" data-testid="selected-categories">
+          {categories.map((cat) => (
+            <span
+              key={cat}
+              data-testid={`selected-${cat}`}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs sm:text-sm font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-foreground border border-primary/20 transition-all shadow-sm"
+            >
+              <span>{cat}</span>
               <button
-                key={item}
                 type="button"
-                data-testid={`suggestion-${item}`}
-                onClick={() => handleSelectSuggestion(item)}
-                className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center justify-between transition-colors"
+                onClick={() => removeCategory(cat)}
+                className="opacity-60 hover:opacity-100 rounded-full p-0.5 hover:bg-primary/20 transition-colors"
+                aria-label="Remove category"
               >
-                <span>{item}</span>
-                <Icon name="add" size={16} className="text-gray-400" />
+                <Icon name="close" size={14} />
               </button>
-            ))}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* 検索 / 新規追加入力ボックス */}
+      <div className="relative">
+        <div className="relative w-[100%]">
+          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-neutral-500 pointer-events-none flex items-center z-10">
+            <Icon name="search" size={20} />
+          </span>
+          <input
+            type="text"
+            placeholder={t('例: 旅行, 記念日, デート')}
+            value={input}
+            onChange={(e) => {
+              setInput(e.target.value);
+              setIsOpen(true);
+            }}
+            onFocus={() => setIsOpen(true)}
+            onClick={() => setIsOpen(true)}
+            onKeyDown={handleKeyDown}
+            className="input-field !pl-10 !pr-10"
+            data-testid="category-combobox-input"
+          />
+          <button
+            type="button"
+            onClick={() => setIsOpen(!isOpen)}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:text-neutral-500 dark:hover:text-neutral-300 p-1 rounded-lg transition-colors flex items-center"
+          >
+            <Icon name={isOpen ? 'expand_less' : 'expand_more'} size={20} />
+          </button>
+        </div>
+
+        {/* ドロップダウンメニュー（ポップオーバー） */}
+        {isOpen && (filteredCategories.length > 0 || canCreateNew) && (
+          <div
+            data-testid="category-dropdown"
+            className="absolute z-30 left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl overflow-hidden max-h-60 overflow-y-auto"
+          >
+            {/* 新規作成ボタン */}
+            {canCreateNew && (
+              <button
+                type="button"
+                data-testid={`suggestion-${input.trim()}`}
+                onClick={handleCreateNew}
+                className="w-full text-left px-4 py-2.5 text-sm bg-primary/5 hover:bg-primary/15 text-primary font-medium flex items-center gap-2 border-b border-gray-100 dark:border-gray-700/50 transition-colors"
+              >
+                <Icon name="add_circle" size={18} />
+                <span>
+                  {t('新しく作成: ')}
+                  <strong className="underline decoration-primary/40">{input.trim()}</strong>
+                </span>
+              </button>
+            )}
+
+            {/* 既存カテゴリリスト（チェックマーク付きトグル） */}
+            {filteredCategories.length > 0 ? (
+              <div className="py-1">
+                {filteredCategories.map((cat) => {
+                  const isSelected = categories.includes(cat);
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      data-testid={`toggle-${cat}`}
+                      onClick={() => toggleCategory(cat)}
+                      className={`w-full text-left px-4 py-2 text-sm flex items-center justify-between transition-colors ${
+                        isSelected
+                          ? 'bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-foreground font-semibold'
+                          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/50'
+                      }`}
+                    >
+                      <span>{cat}</span>
+                      <span className="flex items-center">
+                        {isSelected ? (
+                          <Icon name="check" size={18} className="text-primary" />
+                        ) : (
+                          <span className="w-4 h-4 rounded border border-gray-300 dark:border-gray-600 inline-block opacity-40" />
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              !canCreateNew && (
+                <div className="px-4 py-3 text-sm text-gray-500 text-center">
+                  {t('選択可能なカテゴリがありません')}
+                </div>
+              )
+            )}
           </div>
         )}
       </div>
-      {allDisplayCategories.length > 0 && (
-        <div data-testid="category-toggles" className="flex flex-wrap gap-2 mt-1">
-          {allDisplayCategories.map((cat) => {
-            const isSelected = categories.includes(cat);
-            return (
-              <button
-                key={cat}
-                type="button"
-                data-testid={`toggle-${cat}`}
-                onClick={() => toggleCategory(cat)}
-                className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 cursor-pointer ${
-                  isSelected
-                    ? 'bg-primary text-foreground shadow-sm ring-1 ring-primary/50'
-                    : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 opacity-80 hover:opacity-100'
-                }`}
-              >
-                {isSelected && <Icon name="check" size={14} />}
-                <span>{cat}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 };
