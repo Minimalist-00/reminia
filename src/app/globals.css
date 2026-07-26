@@ -614,6 +614,10 @@ nextjs-portal,
 
 .bottom-nav-wrapper {
   padding-bottom: var(--bottom-nav-pb);
+  /* iOS Safari等の慣性スクロール・キーボード開閉時に position: fixed がスクロールに巻き込まれるのを防ぐため、GPUコンポジットレイヤーを作成 */
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+  will-change: transform;
 }
 
 .layout-with-nav {

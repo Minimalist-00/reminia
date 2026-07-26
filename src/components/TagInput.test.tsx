@@ -13,22 +13,18 @@ vi.mock('@/contexts/LanguageContext', () => ({
 
 import { useSortedTags } from '@/hooks/useSortedTags';
 
-describe('TagInput component (Combobox UX)', () => {
+describe('TagInput component (Hybrid UX)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  test('入力欄をクリックすると、設定順にソートされたタグの一覧がドロップダウン表示されること', () => {
+  test('【20個以下】初期状態からインラインでソート順のタグトグルが表示され、クリックで複数選択できること', () => {
     (useSortedTags as any).mockReturnValue(['apple', 'banana', 'cherry']);
 
     const handleChange = vi.fn();
     render(<TagInput tags={['apple']} onChange={handleChange} />);
 
-    // 入力欄をクリック
-    const input = screen.getByPlaceholderText('例: 留学, ハッカソン');
-    fireEvent.click(input);
-
-    // ドロップダウンが開き、すべてのトグルボタンが表示されること
+    // ドロップダウンを開かなくても最初からインライン表示されていること
     expect(screen.getByTestId('toggle-apple')).toBeDefined();
     expect(screen.getByTestId('toggle-banana')).toBeDefined();
     expect(screen.getByTestId('toggle-cherry')).toBeDefined();
@@ -42,7 +38,7 @@ describe('TagInput component (Combobox UX)', () => {
     expect(handleChange).toHaveBeenCalledWith([]);
   });
 
-  test('入力途中に一致するタグが絞り込まれ、選択できること', () => {
+  test('【20個以下】入力途中に一致するタグが絞り込まれ、選択できること', () => {
     (useSortedTags as any).mockReturnValue(['react', 'vue', 'svelte']);
 
     const handleChange = vi.fn();
@@ -62,7 +58,7 @@ describe('TagInput component (Combobox UX)', () => {
     expect(handleChange).toHaveBeenCalledWith(['react']);
   });
 
-  test('既存にない新しいタグを入力した際、新規作成オプションが表示され、追加できること', () => {
+  test('【20個以下】既存にない新しいタグを入力した際、新規作成オプションが表示され、追加できること', () => {
     (useSortedTags as any).mockReturnValue(['react', 'vue', 'svelte']);
 
     const handleChange = vi.fn();
@@ -77,6 +73,28 @@ describe('TagInput component (Combobox UX)', () => {
 
     fireEvent.click(createBtn);
     expect(handleChange).toHaveBeenCalledWith(['golang']);
+  });
+
+  test('【21個以上】20個を超える場合はコンボボックス形式となり、フォーカス/クリックでドロップダウンが開きトグル選択できること', () => {
+    // 25個のタグを用意
+    const manyTags = Array.from({ length: 25 }, (_, i) => `tag-${i}`);
+    (useSortedTags as any).mockReturnValue(manyTags);
+
+    const handleChange = vi.fn();
+    render(<TagInput tags={[]} onChange={handleChange} />);
+
+    // 初期状態ではドロップダウンは閉じており、タグトグルボタンは見えないこと
+    expect(screen.queryByTestId('toggle-tag-0')).toBeNull();
+
+    // 入力欄にフォーカスまたはクリックするとドロップダウンが開くこと
+    const input = screen.getByTestId('tag-combobox-input');
+    fireEvent.click(input);
+
+    expect(screen.getByTestId('toggle-tag-0')).toBeDefined();
+    expect(screen.getByTestId('toggle-tag-24')).toBeDefined();
+
+    fireEvent.click(screen.getByTestId('toggle-tag-0'));
+    expect(handleChange).toHaveBeenCalledWith(['tag-0']);
   });
 
   test('検索アイコンとテキスト（プレースホルダ）が被らないよう、適切な左パディング（!pl-10）が入力欄に設定されていること', () => {

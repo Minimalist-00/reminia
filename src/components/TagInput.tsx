@@ -15,7 +15,10 @@ export const TagInput: React.FC<TagInputProps> = ({ tags, onChange }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const sortedTags = useSortedTags();
 
-  // 画面外クリックでドロップダウンを閉じる
+  // 20個を超えるかどうかでUIモードを切り替え（20個以下: インライントグル, 21個以上: コンボボックス）
+  const isComboboxMode = sortedTags.length > 20;
+
+  // 画面外クリックでドロップダウンを閉じる (コンボボックスモード用)
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
@@ -35,7 +38,7 @@ export const TagInput: React.FC<TagInputProps> = ({ tags, onChange }) => {
     );
   }, [input, sortedTags]);
 
-  // 新規作成可能な状態か判定（既存のどのタグとも大文字小文字無視で一致しないこと）
+  // 新規作成可能な状態か判定
   const canCreateNew = useMemo(() => {
     const trimmed = input.trim();
     if (!trimmed) return false;
@@ -70,7 +73,6 @@ export const TagInput: React.FC<TagInputProps> = ({ tags, onChange }) => {
       if (canCreateNew) {
         handleCreateNew();
       } else if (filteredTags.length > 0) {
-        // 先頭の候補をトグル選択
         toggleTag(filteredTags[0]);
         setInput('');
       }
@@ -126,17 +128,69 @@ export const TagInput: React.FC<TagInputProps> = ({ tags, onChange }) => {
             className="input-field !pl-10 !pr-10"
             data-testid="tag-combobox-input"
           />
-          <button
-            type="button"
-            onClick={() => setIsOpen(!isOpen)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:text-neutral-500 dark:hover:text-neutral-300 p-1 rounded-lg transition-colors flex items-center"
-          >
-            <Icon name={isOpen ? 'expand_less' : 'expand_more'} size={20} />
-          </button>
+          {isComboboxMode && (
+            <button
+              type="button"
+              onClick={() => setIsOpen(!isOpen)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:text-neutral-500 dark:hover:text-neutral-300 p-1 rounded-lg transition-colors flex items-center"
+            >
+              <Icon name={isOpen ? 'expand_less' : 'expand_more'} size={20} />
+            </button>
+          )}
         </div>
 
-        {/* ドロップダウンメニュー（ポップオーバー） */}
-        {isOpen && (filteredTags.length > 0 || canCreateNew) && (
+        {/* 20個以下：インライン・トグル UI（前までのUI） */}
+        {!isComboboxMode && (
+          <div className="flex flex-col gap-2 mt-2">
+            {canCreateNew && (
+              <button
+                type="button"
+                data-testid={`suggestion-${input.trim()}`}
+                onClick={handleCreateNew}
+                className="w-fit text-left px-3.5 py-1.5 text-xs sm:text-sm bg-primary/10 hover:bg-primary/20 text-primary font-semibold rounded-full flex items-center gap-1.5 transition-colors shadow-sm"
+              >
+                <Icon name="add_circle" size={16} />
+                <span>
+                  {t('新しく作成: ')}
+                  <strong className="underline decoration-primary/40">{input.trim()}</strong>
+                </span>
+              </button>
+            )}
+
+            {filteredTags.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {filteredTags.map((tag) => {
+                  const isSelected = tags.includes(tag);
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      data-testid={`toggle-${tag}`}
+                      onClick={() => toggleTag(tag)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-primary/15 text-primary dark:bg-primary/25 dark:text-primary-foreground font-semibold border border-primary/30 shadow-sm'
+                          : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 border border-transparent'
+                      }`}
+                    >
+                      <span>{tag}</span>
+                      {isSelected && <Icon name="check" size={14} className="text-primary" />}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              !canCreateNew && (
+                <div className="text-xs text-gray-500 py-1">
+                  {t('選択可能なタグがありません')}
+                </div>
+              )
+            )}
+          </div>
+        )}
+
+        {/* 21個以上：コンボボックス（ドロップダウン）UI */}
+        {isComboboxMode && isOpen && (filteredTags.length > 0 || canCreateNew) && (
           <div
             data-testid="tag-dropdown"
             className="absolute z-30 left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl overflow-hidden max-h-60 overflow-y-auto"

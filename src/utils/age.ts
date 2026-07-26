@@ -6,11 +6,11 @@ export function getAgeDifferenceString(birthYear: number | null, userBirthDateSt
   const diff = userBirthYear - birthYear; // e.g. 2003 - 2006 = -3 (3 years younger)
 
   if (diff > 0) {
-    return t ? t('AGE_OLDER').replace('{diff}', diff.toString()) : `${diff}歳年上`;
+    return (t ? t('{diff}歳年上') : '{diff}歳年上').replace('{diff}', diff.toString());
   } else if (diff < 0) {
-    return t ? t('AGE_YOUNGER').replace('{diff}', Math.abs(diff).toString()) : `${Math.abs(diff)}歳年下`;
+    return (t ? t('{diff}歳年下') : '{diff}歳年下').replace('{diff}', Math.abs(diff).toString());
   } else {
-    return t ? t('AGE_SAME') : '同い年';
+    return t ? t('同い年') : '同い年';
   }
 }
 
@@ -49,28 +49,26 @@ export function getAgeDisplayString(person: {
 
   let ageDiffText = '';
   if (exactDiff !== null) {
-    if (exactDiff > 0) ageDiffText = t ? t('AGE_OLDER').replace('{diff}', exactDiff.toString()) : `${exactDiff}歳年上`;
-    else if (exactDiff < 0) ageDiffText = t ? t('AGE_YOUNGER').replace('{diff}', Math.abs(exactDiff).toString()) : `${Math.abs(exactDiff)}歳年下`;
-    else ageDiffText = t ? t('AGE_SAME') : '同い年';
+    if (exactDiff > 0) ageDiffText = (t ? t('{diff}歳年上') : '{diff}歳年上').replace('{diff}', exactDiff.toString());
+    else if (exactDiff < 0) ageDiffText = (t ? t('{diff}歳年下') : '{diff}歳年下').replace('{diff}', Math.abs(exactDiff).toString());
+    else ageDiffText = t ? t('同い年') : '同い年';
   }
 
   let dateText = '';
   if (person.birth_date) {
     const d = new Date(person.birth_date.replace(/-/g, '/'));
-    dateText = t ? t('DATE_FORMAT_YMD')
+    dateText = (t ? t('{y}年{m}月{d}日生') : '{y}年{m}月{d}日生')
       .replace('{y}', d.getFullYear().toString())
       .replace('{m}', (d.getMonth() + 1).toString())
-      .replace('{d}', d.getDate().toString()) 
-      : `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日生`;
+      .replace('{d}', d.getDate().toString());
   } else if (person.birth_month_day) {
     const parts = person.birth_month_day.split('-');
     if (parts.length === 2) {
-      dateText = t ? t('DATE_FORMAT_MD')
+      dateText = (t ? t('{m}月{d}日生') : '{m}月{d}日生')
         .replace('{m}', parseInt(parts[0], 10).toString())
-        .replace('{d}', parseInt(parts[1], 10).toString())
-        : `${parseInt(parts[0], 10)}月${parseInt(parts[1], 10)}日生`;
+        .replace('{d}', parseInt(parts[1], 10).toString());
     } else {
-      dateText = t ? t('DATE_FORMAT_MONTH_DAY_RAW').replace('{raw}', person.birth_month_day) : `${person.birth_month_day}生`;
+      dateText = (t ? t('{raw}生') : '{raw}生').replace('{raw}', person.birth_month_day);
     }
   }
 
@@ -81,7 +79,7 @@ export function getAgeDisplayString(person: {
   } else if (ageDiffText) {
     return ageDiffText;
   } else if (person.age_at_encounter !== null && person.age_at_encounter !== undefined) {
-    return t ? t('AGE_FORMAT').replace('{age}', person.age_at_encounter.toString()) : `${person.age_at_encounter}歳`;
+    return (t ? t('{age}歳') : '{age}歳').replace('{age}', person.age_at_encounter.toString());
   }
   return '';
 }

@@ -15,7 +15,10 @@ export const CategoryInput: React.FC<CategoryInputProps> = ({ categories, onChan
   const containerRef = useRef<HTMLDivElement>(null);
   const sortedCategories = useSortedCategories();
 
-  // 画面外クリックでドロップダウンを閉じる
+  // 20個を超えるかどうかでUIモードを切り替え（20個以下: インライントグル, 21個以上: コンボボックス）
+  const isComboboxMode = sortedCategories.length > 20;
+
+  // 画面外クリックでドロップダウンを閉じる (コンボボックスモード用)
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
@@ -125,17 +128,69 @@ export const CategoryInput: React.FC<CategoryInputProps> = ({ categories, onChan
             className="input-field !pl-10 !pr-10"
             data-testid="category-combobox-input"
           />
-          <button
-            type="button"
-            onClick={() => setIsOpen(!isOpen)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:text-neutral-500 dark:hover:text-neutral-300 p-1 rounded-lg transition-colors flex items-center"
-          >
-            <Icon name={isOpen ? 'expand_less' : 'expand_more'} size={20} />
-          </button>
+          {isComboboxMode && (
+            <button
+              type="button"
+              onClick={() => setIsOpen(!isOpen)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:text-neutral-500 dark:hover:text-neutral-300 p-1 rounded-lg transition-colors flex items-center"
+            >
+              <Icon name={isOpen ? 'expand_less' : 'expand_more'} size={20} />
+            </button>
+          )}
         </div>
 
-        {/* ドロップダウンメニュー（ポップオーバー） */}
-        {isOpen && (filteredCategories.length > 0 || canCreateNew) && (
+        {/* 20個以下：インライン・トグル UI（前までのUI） */}
+        {!isComboboxMode && (
+          <div className="flex flex-col gap-2 mt-2">
+            {canCreateNew && (
+              <button
+                type="button"
+                data-testid={`suggestion-${input.trim()}`}
+                onClick={handleCreateNew}
+                className="w-fit text-left px-3.5 py-1.5 text-xs sm:text-sm bg-primary/10 hover:bg-primary/20 text-primary font-semibold rounded-full flex items-center gap-1.5 transition-colors shadow-sm"
+              >
+                <Icon name="add_circle" size={16} />
+                <span>
+                  {t('新しく作成: ')}
+                  <strong className="underline decoration-primary/40">{input.trim()}</strong>
+                </span>
+              </button>
+            )}
+
+            {filteredCategories.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {filteredCategories.map((cat) => {
+                  const isSelected = categories.includes(cat);
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      data-testid={`toggle-${cat}`}
+                      onClick={() => toggleCategory(cat)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-primary/15 text-primary dark:bg-primary/25 dark:text-primary-foreground font-semibold border border-primary/30 shadow-sm'
+                          : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 border border-transparent'
+                      }`}
+                    >
+                      <span>{cat}</span>
+                      {isSelected && <Icon name="check" size={14} className="text-primary" />}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              !canCreateNew && (
+                <div className="text-xs text-gray-500 py-1">
+                  {t('選択可能なカテゴリがありません')}
+                </div>
+              )
+            )}
+          </div>
+        )}
+
+        {/* 21個以上：コンボボックス（ドロップダウン）UI */}
+        {isComboboxMode && isOpen && (filteredCategories.length > 0 || canCreateNew) && (
           <div
             data-testid="category-dropdown"
             className="absolute z-30 left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl overflow-hidden max-h-60 overflow-y-auto"
