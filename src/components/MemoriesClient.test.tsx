@@ -1,19 +1,40 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, act } from '@testing-library/react';
 import { MemoriesClient } from './MemoriesClient';
 
+const mockMutate = vi.fn();
 vi.mock('swr', () => ({
   default: vi.fn((key, fetcher, config) => ({
     data: config?.fallbackData || [],
     error: null,
     isLoading: false,
-    mutate: vi.fn(),
+    mutate: (...args: any[]) => mockMutate(...args),
   })),
-  mutate: vi.fn(),
+  mutate: (...args: any[]) => mockMutate(...args),
 }));
 
+vi.mock('@dnd-kit/core', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('@dnd-kit/core')>();
+  return {
+    ...mod,
+    DndContext: ({ children, onDragEnd }: any) => (
+      <div
+        data-testid="dnd-context"
+        onClick={() =>
+          onDragEnd?.({
+            active: { id: '1' },
+            over: { id: '2' },
+          })
+        }
+      >
+        {children}
+      </div>
+    ),
+  };
+});
+
 vi.mock('@/contexts/LanguageContext', () => ({
-  useLanguage: () => ({ t: (key: string) => key })
+  useLanguage: () => ({ t: (key: string) => key, language: 'ja' })
 }));
 vi.mock('@/hooks/useProfile', () => ({
   useProfile: () => ({ profile: { id: 'prof1', name: 'Test User' }, isLoading: false })
@@ -23,7 +44,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock('@/utils/supabase/client', () => ({
-  supabase: { from: vi.fn() }
+  supabase: { from: vi.fn(() => ({ update: vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ data: null, error: null }) }) })) }
 }));
 
 describe('MemoriesClient', () => {
@@ -66,5 +87,28 @@ describe('MemoriesClient', () => {
     // The actual img element won't appear until IntersectionObserver triggers, 
     // so we don't strictly test the img tag attributes here.
     // As long as the component renders without crashing, we are good.
+  });
+
+  it('prevents memories from being wiped when mutate is called with undefined current state after drag end', () => {
+    mockMutate.mockClear();
+    render(<MemoriesClient initialMemories={mockMemories} />);
+    
+    // Simulate drag end by clicking our mocked DndContext
+    const dndContext = screen.getByTestId('dnd-context');
+    act(() => {
+      dndContext.click();
+    });
+
+    // Verify mutate was called for 'all-memories'
+    const mutateCall = mockMutate.mock.calls.find(call => call[0] === 'all-memories' && typeof call[1] === 'function');
+    expect(mutateCall).toBeDefined();
+
+    if (mutateCall) {
+      const updater = mutateCall[1];
+      // Simulate SWR cache being undefined (empty before first fetch)
+      const updatedMemories = updater(undefined);
+      expect(Array.isArray(updatedMemories)).toBe(true);
+      expect(updatedMemories.length).toBe(2);
+    }
   });
 });

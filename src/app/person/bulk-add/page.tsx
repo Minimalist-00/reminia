@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from 'react';
-import { useRecentTags } from '@/hooks/useRecentTags';
+import { TagInput } from '@/components/TagInput';
+
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { mutate } from 'swr';
@@ -24,7 +25,10 @@ export default function BulkAddPersonPage() {
   // 入力用
   const [bulkText, setBulkText] = useState('');
   const [defaultTagsInput, setDefaultTagsInput] = useState('');
-  const recentTags = useRecentTags(5);
+
+  const currentDefaultTags = React.useMemo(() => {
+    return defaultTagsInput.split(',').map(t => t.trim()).filter(Boolean);
+  }, [defaultTagsInput]);
   
   // 解析結果用
   const [parsedList, setParsedList] = useState<PersonFormData[]>([]);
@@ -195,41 +199,10 @@ export default function BulkAddPersonPage() {
               />
 
               <div className="flex flex-col gap-1">
-                <Input 
-                  label={t('一括適用するタグ (カンマ区切り)')} 
-                  placeholder={t('例: フィリピン留学, 友達')} 
-                  value={defaultTagsInput}
-                  onChange={(e) => setDefaultTagsInput(e.target.value)}
+                <TagInput
+                  tags={currentDefaultTags}
+                  onChange={(newTags) => setDefaultTagsInput(newTags.join(', '))}
                 />
-                {recentTags.length > 0 && (
-                  <div className="flex flex-wrap gap-2 mt-1">
-                    <span className="text-xs text-gray-500 my-auto">{t('最近:')}</span>
-                    {recentTags.map(tag => {
-                      const currentTags = defaultTagsInput.split(',').map(t => t.trim()).filter(Boolean);
-                      const alreadyAdded = currentTags.includes(tag);
-                      return (
-                        <button
-                          key={tag}
-                          type="button"
-                          disabled={alreadyAdded}
-                          onClick={() => {
-                            if (!alreadyAdded) {
-                              const current = defaultTagsInput.split(',').map(t => t.trim()).filter(Boolean);
-                              setDefaultTagsInput([...current, tag].join(', '));
-                            }
-                          }}
-                          className={`text-xs px-2 py-1 rounded-full transition-colors ${
-                            alreadyAdded
-                              ? 'bg-gray-100 dark:bg-gray-800 opacity-40 cursor-default'
-                              : 'bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 cursor-pointer'
-                          }`}
-                        >
-                          {tag}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
 
               <Button 

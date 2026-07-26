@@ -353,8 +353,9 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
 
           setSelectedMemory(null);
           mutate('all-memories', (currentMemories: any) => {
-            if (!Array.isArray(currentMemories)) return currentMemories;
-            return currentMemories.filter((m: any) => m.id !== memoryId);
+            const baseArray = Array.isArray(currentMemories) ? currentMemories : memories;
+            if (!Array.isArray(baseArray)) return baseArray;
+            return baseArray.filter((m: any) => m.id !== memoryId);
           });
           toast.success(t('思い出の削除が完了しました'));
         }
@@ -601,7 +602,7 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
 
         // Optimistically update local SWR state
         mutate('all-memories', (current: any) => {
-          const baseArray = Array.isArray(current) ? current : [];
+          const baseArray = Array.isArray(current) ? current : memories;
           if (!Array.isArray(baseArray)) return baseArray;
           return baseArray.map(m => {
              const finalM = finalArray.find(f => f.id === m.id);

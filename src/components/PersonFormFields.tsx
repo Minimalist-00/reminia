@@ -6,9 +6,10 @@ import { Icon } from '@/components/Icon';
 import { CountrySelect } from '@/components/CountrySelect';
 import { Database } from '@/types/database.types';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { useRecentTags } from '@/hooks/useRecentTags';
+import { TagInput } from '@/components/TagInput';
 import { ImageDropzone } from '@/components/ImageDropzone';
 import { DatePicker } from '@/components/DatePicker';
+
 
 type ClosenessLevel = Database['public']['Enums']['closeness_level'];
 type GenderType = Database['public']['Enums']['gender_type'];
@@ -33,8 +34,8 @@ interface PersonFormFieldsProps {
   hideAvatar?: boolean;
   onAvatarClick?: () => void;
   isUploadingImage?: boolean;
-  tagInput: string;
-  onTagInputChange: (val: string) => void;
+  tagInput?: string;
+  onTagInputChange?: (val: string) => void;
   onAvatarDrop?: (files: File[]) => void;
 }
 
@@ -50,24 +51,9 @@ export function PersonFormFields({
   onAvatarDrop
 }: PersonFormFieldsProps) {
   const { t } = useLanguage();
-  const recentTags = useRecentTags(5);
 
   const updateField = <K extends keyof PersonFormData>(key: K, value: PersonFormData[K]) => {
     onChange({ ...data, [key]: value });
-  };
-
-  const handleAddTag = () => {
-    if (tagInput.trim()) {
-      const newTags = tagInput.split(',').map(t => t.trim()).filter(t => t && !data.tags.includes(t));
-      if (newTags.length > 0) {
-        updateField('tags', [...data.tags, ...newTags]);
-      }
-      onTagInputChange('');
-    }
-  };
-
-  const removeTag = (tagToRemove: string) => {
-    updateField('tags', data.tags.filter(tag => tag !== tagToRemove));
   };
 
   const toggleContactMode = (mode: string) => {
@@ -119,51 +105,10 @@ export function PersonFormFields({
         </div>
       )}
 
-      <div className="flex flex-col gap-2">
-        <label className="text-sm font-bold">{t('タグ (カンマ区切り)')}</label>
-        <div className="flex items-start gap-2">
-          <Input 
-            placeholder={t('例: 留学, ハッカソン')} 
-            value={tagInput}
-            onChange={(e) => onTagInputChange(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && (e.preventDefault(), handleAddTag())}
-          />
-          <Button type="button" onClick={handleAddTag} variant="icon" className="bg-primary text-foreground hover:bg-primary-hover shadow-sm shrink-0">
-            <Icon name="add" />
-          </Button>
-        </div>
-        {recentTags.length > 0 && (
-          <div className="flex flex-wrap gap-2 mt-1">
-            <span className="text-xs text-gray-500 my-auto">{t('最近:')}</span>
-            {recentTags.map(tag => (
-              <button
-                key={tag}
-                type="button"
-                onClick={() => {
-                  if (!data.tags.includes(tag)) {
-                    updateField('tags', [...data.tags, tag]);
-                  }
-                }}
-                className="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-800 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-              >
-                {tag}
-              </button>
-            ))}
-          </div>
-        )}
-        {data.tags.length > 0 && (
-          <div className="flex flex-wrap gap-2 mt-2">
-            {data.tags.map(tag => (
-              <span key={tag} className="tag-badge text-sm px-3 py-1 gap-1">
-                #{tag}
-                <button type="button" onClick={() => removeTag(tag)} className="opacity-50 hover:opacity-100 flex items-center justify-center">
-                  <Icon name="close" size={16} />
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
+      <TagInput 
+        tags={data.tags} 
+        onChange={(tags) => updateField('tags', tags)} 
+      />
 
       <CountrySelect
         value={data.country}

@@ -3,7 +3,7 @@ import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { useRecentCategories } from '@/hooks/useRecentCategories';
+import { useSortedCategories } from '@/hooks/useSortedCategories';
 
 interface CategoryInputProps {
   categories: string[];
@@ -13,11 +13,34 @@ interface CategoryInputProps {
 export const CategoryInput: React.FC<CategoryInputProps> = ({ categories, onChange }) => {
   const { t } = useLanguage();
   const [categoryInput, setCategoryInput] = useState('');
-  const recentCategories = useRecentCategories(5);
+  const sortedCategories = useSortedCategories();
+
+  // 表示用：設定順の既存カテゴリ ＋ リストにない選択中カテゴリを結合して重複排除
+  const allDisplayCategories = React.useMemo(() => {
+    const combined = [...sortedCategories];
+    categories.forEach((cat) => {
+      if (!combined.includes(cat)) {
+        combined.push(cat);
+      }
+    });
+    return combined;
+  }, [sortedCategories, categories]);
+
+  // 入力途中のサジェスト候補（未選択かつ入力文字列を部分一致で含むもの）
+  const suggestions = React.useMemo(() => {
+    const trimmed = categoryInput.trim().toLowerCase();
+    if (!trimmed) return [];
+    return sortedCategories.filter(
+      (cat) =>
+        !categories.includes(cat) &&
+        cat.toLowerCase().includes(trimmed)
+    );
+  }, [categoryInput, sortedCategories, categories]);
 
   const handleAddCategory = () => {
-    if (categoryInput.trim() && !categories.includes(categoryInput.trim())) {
-      onChange([...categories, categoryInput.trim()]);
+    const trimmed = categoryInput.trim();
+    if (trimmed && !categories.includes(trimmed)) {
+      onChange([...categories, trimmed]);
       setCategoryInput('');
     }
   };
@@ -29,64 +52,79 @@ export const CategoryInput: React.FC<CategoryInputProps> = ({ categories, onChan
     }
   };
 
-  const addCategory = (cat: string) => {
+  const handleSelectSuggestion = (cat: string) => {
     if (!categories.includes(cat)) {
       onChange([...categories, cat]);
     }
+    setCategoryInput('');
   };
 
-  const removeCategory = (catToRemove: string) => {
-    onChange(categories.filter(c => c !== catToRemove));
+  const toggleCategory = (cat: string) => {
+    if (categories.includes(cat)) {
+      onChange(categories.filter((c) => c !== cat));
+    } else {
+      onChange([...categories, cat]);
+    }
   };
 
   return (
     <div className="flex flex-col gap-2">
       <label className="text-sm font-bold">{t('カテゴリ (カンマ区切り)')}</label>
-      <div className="flex items-start gap-2">
-        <Input 
-          placeholder={t('例: 旅行, 記念日, デート')} 
-          value={categoryInput}
-          onChange={(e) => setCategoryInput(e.target.value)}
-          onKeyDown={handleKeyDown}
-        />
-        <Button 
-          type="button" 
-          onClick={handleAddCategory} 
-          variant="icon" 
-          className="bg-primary text-foreground hover:bg-primary-hover shadow-sm shrink-0"
-        >
-          <Icon name="add" />
-        </Button>
-      </div>
-      {recentCategories.length > 0 && (
-        <div className="flex flex-wrap gap-2 mt-1">
-          <span className="text-xs text-gray-500 my-auto">{t('最近:')}</span>
-          {recentCategories.map(cat => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => addCategory(cat)}
-              className="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-800 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-            >
-              {cat}
-            </button>
-          ))}
+      <div className="relative">
+        <div className="flex items-start gap-2">
+          <Input
+            placeholder={t('例: 旅行, 記念日, デート')}
+            value={categoryInput}
+            onChange={(e) => setCategoryInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+          />
+          <Button
+            type="button"
+            onClick={handleAddCategory}
+            variant="icon"
+            className="bg-primary text-foreground hover:bg-primary-hover shadow-sm shrink-0"
+          >
+            <Icon name="add" />
+          </Button>
         </div>
-      )}
-      {categories.length > 0 && (
-        <div className="flex flex-wrap gap-2 mt-2">
-          {categories.map(cat => (
-            <span key={cat} className="tag-badge text-sm px-3 py-1 gap-1">
-              {cat}
-              <button 
-                type="button" 
-                onClick={() => removeCategory(cat)} 
-                className="opacity-50 hover:opacity-100 flex items-center justify-center"
+        {suggestions.length > 0 && (
+          <div data-testid="category-suggestions" className="absolute top-full left-0 z-20 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg overflow-hidden max-h-48 overflow-y-auto">
+            {suggestions.map((item) => (
+              <button
+                key={item}
+                type="button"
+                data-testid={`suggestion-${item}`}
+                onClick={() => handleSelectSuggestion(item)}
+                className="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center justify-between transition-colors"
               >
-                <Icon name="close" size={16} />
+                <span>{item}</span>
+                <Icon name="add" size={16} className="text-gray-400" />
               </button>
-            </span>
-          ))}
+            ))}
+          </div>
+        )}
+      </div>
+      {allDisplayCategories.length > 0 && (
+        <div data-testid="category-toggles" className="flex flex-wrap gap-2 mt-1">
+          {allDisplayCategories.map((cat) => {
+            const isSelected = categories.includes(cat);
+            return (
+              <button
+                key={cat}
+                type="button"
+                data-testid={`toggle-${cat}`}
+                onClick={() => toggleCategory(cat)}
+                className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 cursor-pointer ${
+                  isSelected
+                    ? 'bg-primary text-foreground shadow-sm ring-1 ring-primary/50'
+                    : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 opacity-80 hover:opacity-100'
+                }`}
+              >
+                {isSelected && <Icon name="check" size={14} />}
+                <span>{cat}</span>
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

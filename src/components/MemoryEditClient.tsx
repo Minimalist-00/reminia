@@ -16,7 +16,6 @@ import { PageContainer } from '@/components/PageContainer';
 import { usePeople } from '@/hooks/usePeople';
 import { MultiPersonSelectModal } from '@/components/MultiPersonSelectModal';
 import { getFlagEmoji } from '@/utils/country';
-import { useRecentCategories } from '@/hooks/useRecentCategories';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { CategoryInput } from '@/components/CategoryInput';

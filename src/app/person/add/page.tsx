@@ -14,7 +14,6 @@ import { supabase } from '@/utils/supabase/client';
 import { Database } from '@/types/database.types';
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { toast } from 'sonner';
-import { useRecentTags } from '@/hooks/useRecentTags';
 import { getSortValueFromDateString } from '@/utils/date';
 import { parsePersonInfo } from '@/app/actions/parsePersonInfo';
 import { useLanguage } from '@/contexts/LanguageContext';

@@ -14,7 +14,6 @@ import { compressAndUploadImage } from '@/utils/imageUpload';
 import { SortableImageList } from '@/components/SortableImageList';
 import { PageContainer } from '@/components/PageContainer';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { useRecentCategories } from '@/hooks/useRecentCategories';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
 import { CategoryInput } from '@/components/CategoryInput';
 import { getSortValueFromDateString } from '@/utils/date';

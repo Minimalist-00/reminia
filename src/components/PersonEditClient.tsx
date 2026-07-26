@@ -11,8 +11,8 @@ import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
 import { supabase } from '@/utils/supabase/client';
 import { Database } from '@/types/database.types';
+import { TagInput } from '@/components/TagInput';
 import { usePerson } from '@/hooks/usePerson';
-import { useRecentTags } from '@/hooks/useRecentTags';
 import { compressAndUploadImage } from '@/utils/imageUpload';
 import { toast } from 'sonner';
 import { ImageCropperModal } from '@/components/ImageCropperModal';
@@ -43,7 +43,6 @@ export function PersonEditClient({
   const [name, setName] = useState('');
   const [tagInput, setTagInput] = useState('');
   const [tags, setTags] = useState<string[]>([]);
-  const recentTags = useRecentTags(5);
   const [country, setCountry] = useState('JP');
   const [closeness, setCloseness] = useState<ClosenessLevel>('none');
   const [ageInfo, setAgeInfo] = useState('');
@@ -174,20 +173,6 @@ export function PersonEditClient({
     }
   };
   
-  const handleAddTag = () => {
-    if (tagInput.trim()) {
-      const newTags = tagInput.split(',').map(t => t.trim()).filter(t => t && !tags.includes(t));
-      if (newTags.length > 0) {
-        setTags([...tags, ...newTags]);
-      }
-      setTagInput('');
-    }
-  };
-
-  const removeTag = (tagToRemove: string) => {
-    setTags(tags.filter(tag => tag !== tagToRemove));
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!id || isSubmitting) return;
@@ -347,51 +332,7 @@ export function PersonEditClient({
               </div>
             </div>
 
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold">{t('タグ (カンマ区切り)')}</label>
-              <div className="flex items-start gap-2">
-                <Input 
-                  placeholder={t('例: 留学, ハッカソン')} 
-                  value={tagInput}
-                  onChange={(e) => setTagInput(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && (e.preventDefault(), handleAddTag())}
-                />
-                <Button type="button" onClick={handleAddTag} variant="icon" className="bg-primary text-foreground hover:bg-primary-hover shadow-sm shrink-0">
-                  <Icon name="add" />
-                </Button>
-              </div>
-              {recentTags.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-1">
-                  <span className="text-xs text-gray-500 my-auto">{t('最近:')}</span>
-                  {recentTags.map(tag => (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => {
-                        if (!tags.includes(tag)) {
-                          setTags([...tags, tag]);
-                        }
-                      }}
-                      className="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-800 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-                    >
-                      {tag}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {tags.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {tags.map(tag => (
-                    <span key={tag} className="tag-badge text-sm px-3 py-1 gap-1">
-                      #{tag}
-                      <button type="button" onClick={() => removeTag(tag)} className="opacity-50 hover:opacity-100 flex items-center justify-center">
-                        <Icon name="close" size={16} />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
+            <TagInput tags={tags} onChange={setTags} />
 
             <CountrySelect
               value={country}
