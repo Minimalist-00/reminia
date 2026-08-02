@@ -111,4 +111,31 @@ describe('MemoriesClient', () => {
       expect(updatedMemories.length).toBe(2);
     }
   });
+
+  it('renders memory location without max-w-[100px] limit and properly applies truncate to text element for ellipsis', () => {
+    const memoriesWithLocation = [
+      {
+        id: '3',
+        title: 'Tokyo Trip',
+        location: '東京都台東区上野（鳥貴族、居酒屋チェーン店名が非常に長い場所のテスト）',
+        created_at: '2023-08-01T00:00:00Z',
+      }
+    ] as any;
+    render(<MemoriesClient initialMemories={memoriesWithLocation} />);
+
+    const locationText = screen.getByText('東京都台東区上野（鳥貴族、居酒屋チェーン店名が非常に長い場所のテスト）');
+    expect(locationText).toBeInTheDocument();
+
+    // locationText should have truncate class to show "..." when overflowing
+    expect(locationText.className).toContain('truncate');
+
+    // Neither the text element nor its parent container should have max-w-[100px]
+    expect(locationText.className).not.toContain('max-w-[100px]');
+    expect(locationText.parentElement?.className).not.toContain('max-w-[100px]');
+
+    // Parent container of location should extend to the edge (flex-1 min-w-0)
+    expect(locationText.parentElement?.className).toContain('flex-1');
+    expect(locationText.parentElement?.className).toContain('min-w-0');
+  });
 });
+

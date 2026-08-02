@@ -86,15 +86,16 @@ function SortableMemoryListCard({ memory, onClick, t, isDimmed }: { memory: Memo
         </div>
         <div className="flex-1 min-w-0 pr-8">
           <h2 className="text-sm font-bold truncate">{displayableTitle}</h2>
-          <div className="flex flex-wrap items-center gap-x-2 text-xs opacity-70 mt-1">
+          <div className="flex items-center gap-x-2 text-xs opacity-70 mt-1">
             {memory.happened_at && (
-              <span className="flex items-center gap-0.5">
+              <span className="flex items-center gap-0.5 shrink-0">
                 <Icon name="calendar_today" size={12} /> {memory.happened_at}
               </span>
             )}
             {memory.location && (
-              <span className="flex items-center gap-0.5 truncate max-w-[100px]">
-                <Icon name="location_on" size={12} /> {memory.location}
+              <span className="flex items-center gap-0.5 min-w-0 flex-1">
+                <Icon name="location_on" size={12} className="shrink-0" />
+                <span className="truncate">{memory.location}</span>
               </span>
             )}
           </div>
@@ -178,15 +179,16 @@ function MemoryListCardOverlay({ memory, t }: { memory: Memory, t: any }) {
         </div>
         <div className="flex-1 min-w-0 pr-8">
           <h2 className="text-sm font-bold truncate">{displayableTitle}</h2>
-          <div className="flex flex-wrap items-center gap-x-2 text-xs opacity-70 mt-1">
+          <div className="flex items-center gap-x-2 text-xs opacity-70 mt-1">
             {memory.happened_at && (
-              <span className="flex items-center gap-0.5">
+              <span className="flex items-center gap-0.5 shrink-0">
                 <Icon name="calendar_today" size={12} /> {memory.happened_at}
               </span>
             )}
             {memory.location && (
-              <span className="flex items-center gap-0.5 truncate max-w-[100px]">
-                <Icon name="location_on" size={12} /> {memory.location}
+              <span className="flex items-center gap-0.5 min-w-0 flex-1">
+                <Icon name="location_on" size={12} className="shrink-0" />
+                <span className="truncate">{memory.location}</span>
               </span>
             )}
           </div>
@@ -923,15 +925,16 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
                       </div>
                       <div className="flex-1 min-w-0">
                         <h2 className="text-sm font-bold truncate">{displayableTitle}</h2>
-                        <div className="flex flex-wrap items-center gap-x-2 text-xs opacity-70 mt-1">
+                        <div className="flex items-center gap-x-2 text-xs opacity-70 mt-1">
                           {memory.happened_at && (
-                            <span className="flex items-center gap-0.5">
+                            <span className="flex items-center gap-0.5 shrink-0">
                               <Icon name="calendar_today" size={12} /> {memory.happened_at}
                             </span>
                           )}
                           {memory.location && (
-                            <span className="flex items-center gap-0.5 truncate max-w-[100px]">
-                              <Icon name="location_on" size={12} /> {memory.location}
+                            <span className="flex items-center gap-0.5 min-w-0 flex-1">
+                              <Icon name="location_on" size={12} className="shrink-0" />
+                              <span className="truncate">{memory.location}</span>
                             </span>
                           )}
                         </div>
