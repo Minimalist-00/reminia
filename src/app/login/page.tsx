@@ -11,12 +11,14 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import React, { useState, useEffect } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { PasswordResetModal } from '@/components/PasswordResetModal';
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const { t, language, setLanguage, isReady } = useLanguage();
 
   useEffect(() => {
@@ -111,7 +113,16 @@ export default function LoginPage() {
                 required
                 placeholder="••••••••"
               />
-              <p className="text-xs text-gray-500">{t('※パスワードは6文字以上で入力してください')}</p>
+              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 mt-1">
+                <p className="text-xs text-gray-500">{t('※パスワードは6文字以上で入力してください')}</p>
+                <button
+                  type="button"
+                  onClick={() => setIsResetModalOpen(true)}
+                  className="text-xs text-[var(--foreground)] font-bold transition-opacity hover:underline hover:opacity-80 self-end sm:self-auto"
+                >
+                  {t('パスワードを忘れた方はこちら')}
+                </button>
+              </div>
             </div>
 
             <div className="flex flex-col gap-4 mt-2">
@@ -161,6 +172,12 @@ export default function LoginPage() {
         </div>
 
       </div>
+
+      <PasswordResetModal
+        isOpen={isResetModalOpen}
+        onClose={() => setIsResetModalOpen(false)}
+        initialEmail={email}
+      />
     </div>
   );
 }
