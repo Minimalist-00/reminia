@@ -37,7 +37,7 @@ CRITICAL INSTRUCTION: Output all extracted information in the SAME LANGUAGE as t
 
 For each person identified in the text, extract:
 1. name: The name of the person.
-2. country_code: A 2-letter ISO country code (e.g., "JP", "TW", "PH", "SA", "KR", "VN", "OM"). Try to infer from flag emojis (🇯🇵->JP, 🇹🇼->TW, 🇵🇭->PH, 🇸🇦->SA, 🇴🇲->OM, 🇰🇷->KR, 🇻🇳->VN) or name/context. Default to "JP" if unclear.
+2. country_code: A 2-letter ISO country code (e.g., "JP", "TW", "PH", "SA", "KR", "VN", "OM"). Try to infer from flag emojis (🇯🇵->JP, 🇹🇼->TW, 🇵🇭->PH, 🇸🇦->SA, 🇴🇲->OM, 🇰🇷->KR, 🇻🇳->VN) or explicit mentions in the text. If not explicitly mentioned or clearly inferable, use an empty string "". DO NOT default to any specific country.
 3. closeness: The closeness level. Map it as:
    - ☆ or ★ or 1 star -> "level_1"
    - ☆☆ or ★★ or 2 stars -> "level_2"

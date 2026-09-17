@@ -34,7 +34,7 @@ CRITICAL INSTRUCTION: Output all extracted information in the SAME LANGUAGE as t
 
 Extract the following information from the text:
 1. name: The name of the person. If not found, use an empty string.
-2. country_code: A 2-letter ISO country code (e.g., "JP", "US") representing the person's nationality or where they are from. Default to "JP" if Japanese or unclear.
+2. country_code: A 2-letter ISO country code (e.g., "JP", "US") representing the person's nationality or where they are from. If not explicitly mentioned or clearly inferable, use an empty string "". DO NOT default to any specific country.
 3. met_at: When they met. Format this cleanly and concisely so it fits in a form input. Adapt the language to the input (e.g., Japanese: "2024年", "2023年夏"; English: "2024", "Summer 2023", "10 years ago"). Avoid long conversational sentences. If not mentioned, use an empty string. (Assume today is ${new Date().toISOString().split('T')[0]} if words like "昨日", "今日", "yesterday", or "today" are used).
 4. gender: The person's gender. Choose ONE from "male", "female", "other", or "unknown" if unknown.
 5. contact_modes: An array of strings representing how they exchanged contacts (e.g., "LINE", "Instagram", "X", "Facebook").
