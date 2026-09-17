@@ -374,10 +374,10 @@ export function MemoryEditClient({
               <button
                 type="button"
                 onClick={() => setIsFavorite(!isFavorite)}
-                className={`flex-shrink-0 h-[48px] w-[48px] flex items-center justify-center rounded-xl border transition-colors ${
+                className={`flex-shrink-0 h-[48px] w-[48px] flex items-center justify-center rounded-xl transition-colors ${
                   isFavorite 
-                    ? 'bg-yellow-50 dark:bg-yellow-900/30 border-yellow-400 text-yellow-500' 
-                    : 'bg-foreground/5 border-foreground/10 text-foreground/40 hover:bg-foreground/10'
+                    ? 'bg-yellow-50 dark:bg-yellow-900/30 text-yellow-500' 
+                    : 'bg-foreground/5 text-foreground/40 hover:bg-foreground/10'
                 }`}
                 title={isFavorite ? t('お気に入りから外す') : t('お気に入りに追加')}
               >
