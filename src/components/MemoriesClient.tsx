@@ -46,7 +46,7 @@ import { CSS } from '@dnd-kit/utilities';
 
 type Memory = Database['public']['Tables']['memories']['Row'];
 
-function SortableMemoryListCard({ memory, onClick, t, isDimmed }: { memory: Memory, onClick: () => void, t: any, isDimmed?: boolean }) {
+function SortableMemoryListCard({ memory, onClick, onToggleFavorite, t, isDimmed }: { memory: Memory, onClick: () => void, onToggleFavorite: (m: Memory, e: React.MouseEvent) => void, t: any, isDimmed?: boolean }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: memory.id });
   const style: React.CSSProperties = {
     transform: CSS.Translate.toString(transform),
@@ -85,7 +85,7 @@ function SortableMemoryListCard({ memory, onClick, t, isDimmed }: { memory: Memo
           )}
         </div>
         <div className="flex-1 min-w-0 pr-8">
-          <h2 className="text-sm font-bold truncate">{displayableTitle}</h2>
+          <h2 className="text-sm font-bold truncate pr-4">{displayableTitle}</h2>
           <div className="flex items-center gap-x-2 text-xs opacity-70 mt-1">
             {memory.happened_at && (
               <span className="flex items-center gap-0.5 shrink-0">
@@ -110,11 +110,22 @@ function SortableMemoryListCard({ memory, onClick, t, isDimmed }: { memory: Memo
           )}
         </div>
       </div>
+      <button
+        type="button"
+        onClick={(e) => onToggleFavorite(memory, e)}
+        className={`absolute top-2 right-2 w-8 h-8 flex items-center justify-center transition-colors z-10 ${
+          memory.is_favorite 
+            ? 'text-yellow-500 hover:text-yellow-600' 
+            : 'text-[var(--foreground)]/20 hover:text-[var(--foreground)]/60'
+        }`}
+      >
+        <Icon name="star" filled={memory.is_favorite} size={24} />
+      </button>
     </Card>
   );
 }
 
-function SortableMemoryGridCard({ memory, onClick, t, isDimmed }: { memory: Memory, onClick: () => void, t: any, isDimmed?: boolean }) {
+function SortableMemoryGridCard({ memory, onClick, onToggleFavorite, t, isDimmed }: { memory: Memory, onClick: () => void, onToggleFavorite: (m: Memory, e: React.MouseEvent) => void, t: any, isDimmed?: boolean }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: memory.id });
   const style: React.CSSProperties = {
     transform: CSS.Translate.toString(transform),
@@ -130,7 +141,7 @@ function SortableMemoryGridCard({ memory, onClick, t, isDimmed }: { memory: Memo
       style={style}
       {...attributes}
       {...listeners}
-      className={`select-none aspect-square bg-foreground/5 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow relative cursor-pointer ${isDragging ? 'opacity-50 ring-2 ring-primary shadow-2xl scale-105 z-50' : ''} ${isDimmed ? 'opacity-30 grayscale pointer-events-none' : ''}`}
+      className={`group select-none aspect-square bg-foreground/5 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow relative cursor-pointer ${isDragging ? 'opacity-50 ring-2 ring-primary shadow-2xl scale-105 z-50' : ''} ${isDimmed ? 'opacity-30 grayscale pointer-events-none' : ''}`}
       onClick={(e) => {
         if (!isDragging) {
            onClick();
@@ -150,10 +161,21 @@ function SortableMemoryGridCard({ memory, onClick, t, isDimmed }: { memory: Memo
         </span>
       </div>
       {memory.image_urls && memory.image_urls.length > 1 && (
-        <div className="absolute top-1 right-1 bg-black/60 text-white text-[10px] px-1 rounded-sm flex items-center gap-0.5 pointer-events-none">
+        <div className="absolute top-1.5 left-1.5 bg-black/60 text-white text-[10px] px-1 rounded-sm flex items-center gap-0.5 pointer-events-none z-10">
           <Icon name="collections" size={10} /> {memory.image_urls.length}
         </div>
       )}
+      <button
+        type="button"
+        onClick={(e) => onToggleFavorite(memory, e)}
+        className={`absolute top-1.5 right-1.5 p-1 flex items-center justify-center transition-all duration-200 z-10 ${
+          memory.is_favorite 
+            ? 'text-yellow-400 opacity-100 hover:scale-110' 
+            : 'text-white opacity-0 group-hover:opacity-100 hover:scale-110'
+        }`}
+      >
+        <Icon name="star" filled className="!text-[18px] md:!text-[22px] !w-auto !h-auto" />
+      </button>
     </div>
   );
 }
@@ -237,6 +259,7 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
   const [sortBy, setSortBy] = useState<string>('happened_at_desc');
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [selectedYearMonth, setSelectedYearMonth] = useState<string>('');
+  const [isFavoritesOnly, setIsFavoritesOnly] = useState<boolean>(false);
   const [viewMode, setViewMode] = useState<'list' | 'card'>('list');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isYearMonthPickerOpen, setIsYearMonthPickerOpen] = useState(false);
@@ -255,7 +278,7 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
   const searchParams = useSearchParams();
   const memoryIdQuery = searchParams.get('memoryId');
 
-  const { memories, isLoading: loadingMemories } = useAllMemories(initialMemories);
+  const { memories, isLoading: loadingMemories, mutate: mutateAllMemories } = useAllMemories(initialMemories);
   const { people } = usePeople();
   const { profile } = useProfile();
 
@@ -336,6 +359,36 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
     }
   };
 
+  const handleToggleFavorite = async (memory: Memory, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const newIsFavorite = !memory.is_favorite;
+    
+    // Optimistic update
+    mutateAllMemories((currentMemories: any) => {
+      if (!Array.isArray(currentMemories)) return memories.map((m: any) => m.id === memory.id ? { ...m, is_favorite: newIsFavorite } : m);
+      return currentMemories.map((m: any) => m.id === memory.id ? { ...m, is_favorite: newIsFavorite } : m);
+    }, { revalidate: false });
+
+    if (memory.person_id) {
+      mutate(`memories-${memory.person_id}`, (currentMemories: any) => {
+        if (!Array.isArray(currentMemories)) return currentMemories;
+        return currentMemories.map((m: any) => m.id === memory.id ? { ...m, is_favorite: newIsFavorite } : m);
+      }, { revalidate: false });
+    }
+    
+    const { error } = await supabase
+      .from('memories')
+      .update({ is_favorite: newIsFavorite })
+      .eq('id', memory.id);
+      
+    if (error) {
+      // Revert if error
+      mutateAllMemories();
+      if (memory.person_id) mutate(`memories-${memory.person_id}`);
+      toast.error(t('エラー'), { description: t('更新に失敗しました') });
+    }
+  };
+
   const handleDeleteMemory = (memoryId: string) => {
     toast(t('この思い出を削除してもよろしいですか？'), {
       description: t('この操作は取り消せません。'),
@@ -354,7 +407,7 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
           }
 
           setSelectedMemory(null);
-          mutate('all-memories', (currentMemories: any) => {
+          mutateAllMemories((currentMemories: any) => {
             const baseArray = Array.isArray(currentMemories) ? currentMemories : memories;
             if (!Array.isArray(baseArray)) return baseArray;
             return baseArray.filter((m: any) => m.id !== memoryId);
@@ -376,12 +429,14 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
     const savedViewMode = localStorage.getItem('reminia_memory_viewMode');
     const savedCategory = localStorage.getItem('reminia_memory_category');
     const savedYearMonth = localStorage.getItem('reminia_memory_yearMonth');
+    const savedFavoritesOnly = localStorage.getItem('reminia_memory_favoritesOnly');
 
     if (savedSearchQuery) setSearchQuery(savedSearchQuery);
     if (savedSortBy) setSortBy(savedSortBy);
     if (savedViewMode === 'card' || savedViewMode === 'list') setViewMode(savedViewMode);
     if (savedCategory) setSelectedCategory(savedCategory);
     if (savedYearMonth) setSelectedYearMonth(savedYearMonth);
+    if (savedFavoritesOnly === 'true') setIsFavoritesOnly(true);
 
     setIsRestored(true);
   }, []);
@@ -394,7 +449,8 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
     localStorage.setItem('reminia_memory_viewMode', viewMode);
     localStorage.setItem('reminia_memory_category', selectedCategory);
     localStorage.setItem('reminia_memory_yearMonth', selectedYearMonth);
-  }, [searchQuery, sortBy, viewMode, selectedCategory, selectedYearMonth, isRestored]);
+    localStorage.setItem('reminia_memory_favoritesOnly', isFavoritesOnly.toString());
+  }, [searchQuery, sortBy, viewMode, selectedCategory, selectedYearMonth, isFavoritesOnly, isRestored]);
 
   const totalMemoriesCount = memories.length;
 
@@ -438,12 +494,20 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
       onClear: () => setSelectedYearMonth('')
     });
   }
+  if (isFavoritesOnly) {
+    activeFilters.push({
+      id: 'favorites',
+      label: t('お気に入りのみ'),
+      onClear: () => setIsFavoritesOnly(false)
+    });
+  }
 
   const filteredMemories = memories.filter(memory => {
     const displayableTitle = memory.title || t('タイトルなし');
     const matchesTitle = displayableTitle.toLowerCase().includes(searchQuery.toLowerCase());
     
     const matchesCategory = selectedCategory ? memory.categories?.includes(selectedCategory) : true;
+    const matchesFavorites = isFavoritesOnly ? memory.is_favorite === true : true;
     
     let matchesYearMonth = true;
     if (selectedYearMonth) {
@@ -455,7 +519,7 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
       }
     }
 
-    return matchesTitle && matchesCategory && matchesYearMonth;
+    return matchesTitle && matchesCategory && matchesYearMonth && matchesFavorites;
   });
 
   const sortedMemories = useMemo(() => {
@@ -603,7 +667,7 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
         });
 
         // Optimistically update local SWR state
-        mutate('all-memories', (current: any) => {
+        mutateAllMemories((current: any) => {
           const baseArray = Array.isArray(current) ? current : memories;
           if (!Array.isArray(baseArray)) return baseArray;
           return baseArray.map(m => {
@@ -630,7 +694,7 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
         if (hasError) {
           console.error("Sort update error:", results.find(r => r.error)?.error);
           toast.error(t('エラー'), { description: t('並び替えの保存に失敗しました') });
-          mutate('all-memories'); // Revert
+          mutateAllMemories(); // Revert
         }
       }
     }
@@ -674,7 +738,7 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
       }
     >
       {/* 検索バーとフィルター */}
-      <div className="relative md:sticky md:top-[84px] z-10 flex flex-col gap-3">
+      <div className="relative z-10 flex flex-col gap-3">
         <div className="flex items-center h-11 pl-4 pr-3 bg-[var(--filter-bg)] border border-black/10 dark:border-white/10 rounded-full shadow-[0_2px_8px_rgba(74,107,101,0.08)] focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--focus-ring-color)] transition-all duration-200">
           <Icon name="search" size={20} className="text-gray-400 mr-2 flex-shrink-0" />
           <input 
@@ -695,6 +759,20 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
             </button>
           )}
           <div className="w-[1px] h-5 bg-black/10 dark:bg-white/15 mx-2 flex-shrink-0" />
+
+          {/* お気に入りフィルター切り替えボタン */}
+          <button
+            type="button"
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors flex-shrink-0 cursor-pointer mr-1 ${
+              isFavoritesOnly
+                ? "bg-yellow-100/50 dark:bg-yellow-900/30 text-yellow-500"
+                : "text-[var(--foreground)]/60 hover:bg-[var(--btn-icon-hover-bg)] hover:text-[var(--foreground)]"
+            }`}
+            onClick={() => setIsFavoritesOnly(!isFavoritesOnly)}
+            aria-label={t('お気に入りのみ')}
+          >
+            <Icon name="star" filled={isFavoritesOnly} size={18} />
+          </button>
           
           {/* 表示形式切り替えボタン */}
           <button
@@ -838,6 +916,7 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
                   key={memory.id} 
                   memory={memory} 
                   t={t} 
+                  onToggleFavorite={handleToggleFavorite}
                   isDimmed={!!activeItemDate && memory.happened_at !== activeItemDate}
                   onClick={() => { setSelectedMemory(memory); setCurrentImageIndex(0); }} 
                 />
@@ -895,6 +974,7 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
                               key={memory.id} 
                               memory={memory} 
                               t={t} 
+                              onToggleFavorite={handleToggleFavorite}
                               isDimmed={!!activeItemDate && memory.happened_at !== activeItemDate}
                               onClick={() => { setSelectedMemory(memory); setCurrentImageIndex(0); }} 
                             />
@@ -903,7 +983,7 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
                         return (
                           <React.Fragment key={memory.id}>
                     <Card 
-                      className="flex items-center gap-3 cursor-pointer p-3 transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] active:translate-y-0"
+                      className="flex items-center gap-3 cursor-pointer p-3 transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-lg hover:scale-[1.01] active:scale-[0.99] active:translate-y-0 relative"
                       onClick={() => {
                         setSelectedMemory(memory);
                         setCurrentImageIndex(0);
@@ -923,8 +1003,8 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
                           </div>
                         )}
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <h2 className="text-sm font-bold truncate">{displayableTitle}</h2>
+                      <div className="flex-1 min-w-0 pr-8">
+                        <h2 className="text-sm font-bold truncate pr-4">{displayableTitle}</h2>
                         <div className="flex items-center gap-x-2 text-xs opacity-70 mt-1">
                           {memory.happened_at && (
                             <span className="flex items-center gap-0.5 shrink-0">
@@ -948,6 +1028,17 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
                           </div>
                         )}
                       </div>
+                      <button
+                        type="button"
+                        onClick={(e) => handleToggleFavorite(memory, e)}
+                        className={`absolute top-2 right-2 w-8 h-8 flex items-center justify-center transition-colors z-10 ${
+                          memory.is_favorite 
+                            ? 'text-yellow-500 hover:text-yellow-600' 
+                            : 'text-[var(--foreground)]/20 hover:text-[var(--foreground)]/60'
+                        }`}
+                      >
+                        <Icon name="star" filled={memory.is_favorite} size={24} />
+                      </button>
                     </Card>
                           </React.Fragment>
                         );
@@ -975,6 +1066,7 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
                   key={memory.id} 
                   memory={memory} 
                   t={t} 
+                  onToggleFavorite={handleToggleFavorite}
                   isDimmed={!!activeItemDate && memory.happened_at !== activeItemDate}
                   onClick={() => { setSelectedMemory(memory); setCurrentImageIndex(0); }} 
                 />
@@ -1031,6 +1123,7 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
                               key={memory.id} 
                               memory={memory} 
                               t={t} 
+                              onToggleFavorite={handleToggleFavorite}
                               isDimmed={!!activeItemDate && memory.happened_at !== activeItemDate}
                               onClick={() => { setSelectedMemory(memory); setCurrentImageIndex(0); }} 
                             />
@@ -1039,7 +1132,7 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
                         return (
                           <React.Fragment key={memory.id}>
                     <div 
-                      className="aspect-square rounded-2xl overflow-hidden cursor-pointer shadow-sm relative transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-xl hover:scale-[1.03] active:scale-[0.98] active:translate-y-0"
+                      className="group aspect-square rounded-2xl overflow-hidden cursor-pointer shadow-sm relative transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-xl hover:scale-[1.03] active:scale-[0.98] active:translate-y-0"
                       onClick={() => {
                         setSelectedMemory(memory);
                         setCurrentImageIndex(0);
@@ -1064,10 +1157,21 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
                         </div>
                       )}
                       {memory.image_urls && memory.image_urls.length > 1 && (
-                        <div className="absolute top-2 right-2 bg-black/60 text-white text-[10px] px-1.5 py-0.5 rounded-md flex items-center gap-0.5 shadow-sm">
+                        <div className="absolute top-2 left-2 bg-black/60 text-white text-[10px] px-1.5 py-0.5 rounded-md flex items-center gap-0.5 shadow-sm z-10">
                           <Icon name="collections" size={12} /> {memory.image_urls.length}
                         </div>
                       )}
+                      <button
+                        type="button"
+                        onClick={(e) => handleToggleFavorite(memory, e)}
+                        className={`absolute top-1.5 right-1.5 p-1 flex items-center justify-center transition-all duration-200 z-10 ${
+                          memory.is_favorite 
+                            ? 'text-yellow-400 opacity-100 hover:scale-110' 
+                            : 'text-white opacity-0 group-hover:opacity-100 hover:scale-110'
+                        }`}
+                      >
+                        <Icon name="star" filled className="!text-[18px] md:!text-[22px] !w-auto !h-auto" />
+                      </button>
                     </div>
                           </React.Fragment>
                         );

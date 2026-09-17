@@ -49,6 +49,7 @@ export function MemoryEditClient({
   const [description, setDescription] = useState('');
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
+  const [isFavorite, setIsFavorite] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
@@ -155,6 +156,7 @@ export function MemoryEditClient({
             if (parsed.baseImageUrl !== undefined) setBaseImageUrl(parsed.baseImageUrl);
             if (parsed.categories !== undefined) setCategories(parsed.categories);
             if (parsed.selectedPersonIds !== undefined) setSelectedPersonIds(parsed.selectedPersonIds);
+            if (parsed.isFavorite !== undefined) setIsFavorite(parsed.isFavorite);
             useDraft = true;
           }
         } catch(e) {}
@@ -172,6 +174,7 @@ export function MemoryEditClient({
           : (data.image_urls?.[0] || null);
         setBaseImageUrl(initialBaseUrl);
         setCategories(data.categories || []);
+        setIsFavorite(data.is_favorite || false);
         
         // `person_id`と`shared_with_ids`をすべて結合して選択状態にする
         const sharedIds = Array.isArray(data.shared_with_ids) ? data.shared_with_ids : [];
@@ -189,9 +192,9 @@ export function MemoryEditClient({
 
   useEffect(() => {
     if (!isDataInitialized || isLoading) return;
-    const state = { title, happenedAt, location, description, imageUrls, thumbnailUrl, baseImageUrl, categories, selectedPersonIds };
+    const state = { title, happenedAt, location, description, imageUrls, thumbnailUrl, baseImageUrl, categories, selectedPersonIds, isFavorite };
     sessionStorage.setItem(DRAFT_KEY, JSON.stringify(state));
-  }, [isDataInitialized, isLoading, title, happenedAt, location, description, imageUrls, thumbnailUrl, baseImageUrl, categories, selectedPersonIds, memoryId]);
+  }, [isDataInitialized, isLoading, title, happenedAt, location, description, imageUrls, thumbnailUrl, baseImageUrl, categories, selectedPersonIds, isFavorite, memoryId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -213,6 +216,7 @@ export function MemoryEditClient({
         categories: categories.length > 0 ? categories : null,
         person_id: finalPersonIds.includes(personId) && personId ? personId : (finalPersonIds.length > 0 ? finalPersonIds[0] : null),
         shared_with_ids: finalPersonIds.length > 1 ? finalPersonIds : null,
+        is_favorite: isFavorite,
       })
       .eq('id', memoryId)
       .select()
@@ -358,12 +362,28 @@ export function MemoryEditClient({
               </div>
             </div>
 
-            <Input 
-              label={t('タイトル')} 
-              placeholder={t('例: はじめてのご飯')} 
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
+            <div className="flex gap-3 items-end">
+              <div className="flex-1">
+                <Input 
+                  label={t('タイトル')} 
+                  placeholder={t('例: はじめてのご飯')} 
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsFavorite(!isFavorite)}
+                className={`flex-shrink-0 h-[48px] w-[48px] flex items-center justify-center rounded-xl border transition-colors ${
+                  isFavorite 
+                    ? 'bg-yellow-50 dark:bg-yellow-900/30 border-yellow-400 text-yellow-500' 
+                    : 'bg-foreground/5 border-foreground/10 text-foreground/40 hover:bg-foreground/10'
+                }`}
+                title={isFavorite ? t('お気に入りから外す') : t('お気に入りに追加')}
+              >
+                <Icon name="star" filled={isFavorite} size={24} />
+              </button>
+            </div>
 
             <div className="flex flex-col gap-2">
               <div className="flex justify-between items-end mb-1">

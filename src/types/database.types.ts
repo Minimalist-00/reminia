@@ -104,6 +104,7 @@ export type Database = {
           categories: string[] | null
           shared_with_ids: string[] | null
           thumbnail_url: string | null
+          is_favorite: boolean
           custom_order: number
           created_at: string | null
           updated_at: string | null
@@ -119,6 +120,7 @@ export type Database = {
           categories?: string[] | null
           shared_with_ids?: string[] | null
           thumbnail_url?: string | null
+          is_favorite?: boolean
           custom_order?: number
           created_at?: string | null
           updated_at?: string | null
@@ -134,6 +136,7 @@ export type Database = {
           categories?: string[] | null
           shared_with_ids?: string[] | null
           thumbnail_url?: string | null
+          is_favorite?: boolean
           custom_order?: number
           created_at?: string | null
           updated_at?: string | null

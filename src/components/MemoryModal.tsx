@@ -137,7 +137,14 @@ export const MemoryModal: React.FC<MemoryModalProps> = ({ memory, onClose, peopl
           </div>
 
           <div className="px-6 pt-6 pb-5">
-            <h3 className="text-xl font-bold mb-2">{memory.title || t('タイトルなし')}</h3>
+            <div className="flex items-start justify-between gap-2 mb-2">
+              <h3 className="text-xl font-bold">{memory.title || t('タイトルなし')}</h3>
+              {memory.is_favorite && (
+                <div className="flex-shrink-0 flex items-center justify-center p-1.5 text-yellow-500">
+                  <Icon name="star" filled size={24} />
+                </div>
+              )}
+            </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm opacity-70 mb-4">
               {memory.happened_at && (
                 <div className="flex items-center gap-1">

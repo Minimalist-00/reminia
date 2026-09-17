@@ -38,6 +38,7 @@ export function MemoryAddClient({ initialPeople }: { initialPeople: Person[] }) 
   const [description, setDescription] = useState('');
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
+  const [isFavorite, setIsFavorite] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -81,6 +82,7 @@ export function MemoryAddClient({ initialPeople }: { initialPeople: Person[] }) 
         if (parsed.baseImageUrl !== undefined) setBaseImageUrl(parsed.baseImageUrl);
         if (parsed.categories !== undefined) setCategories(parsed.categories);
         if (parsed.selectedPersonIds !== undefined) setSelectedPersonIds(parsed.selectedPersonIds);
+        if (parsed.isFavorite !== undefined) setIsFavorite(parsed.isFavorite);
       } catch(e) {}
     }
     setIsRestored(true);
@@ -88,9 +90,9 @@ export function MemoryAddClient({ initialPeople }: { initialPeople: Person[] }) 
 
   useEffect(() => {
     if (!isRestored) return;
-    const state = { title, happenedAt, location, description, imageUrls, thumbnailUrl, baseImageUrl, selectedPersonIds, categories };
+    const state = { title, happenedAt, location, description, imageUrls, thumbnailUrl, baseImageUrl, selectedPersonIds, categories, isFavorite };
     sessionStorage.setItem(DRAFT_KEY, JSON.stringify(state));
-  }, [isRestored, title, happenedAt, location, description, imageUrls, thumbnailUrl, baseImageUrl, selectedPersonIds, categories]);
+  }, [isRestored, title, happenedAt, location, description, imageUrls, thumbnailUrl, baseImageUrl, selectedPersonIds, categories, isFavorite]);
 
 
   const processFiles = async (files: File[]) => {
@@ -154,6 +156,7 @@ export function MemoryAddClient({ initialPeople }: { initialPeople: Person[] }) 
       thumbnail_url: thumbnailUrl || null,
       categories: categories.length > 0 ? categories : null,
       shared_with_ids: selectedPersonIds.length > 1 ? selectedPersonIds : null,
+      is_favorite: isFavorite,
       custom_order: Date.now(),
     };
 
@@ -282,12 +285,28 @@ export function MemoryAddClient({ initialPeople }: { initialPeople: Person[] }) 
               </div>
             </div>
 
-            <Input 
-              label={t('タイトル')} 
-              placeholder={t('例: はじめてのご飯')} 
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
+            <div className="flex gap-3 items-end">
+              <div className="flex-1">
+                <Input 
+                  label={t('タイトル')} 
+                  placeholder={t('例: はじめてのご飯')} 
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsFavorite(!isFavorite)}
+                className={`flex-shrink-0 h-[48px] w-[48px] flex items-center justify-center rounded-xl border transition-colors ${
+                  isFavorite 
+                    ? 'bg-yellow-50 dark:bg-yellow-900/30 border-yellow-400 text-yellow-500' 
+                    : 'bg-foreground/5 border-foreground/10 text-foreground/40 hover:bg-foreground/10'
+                }`}
+                title={isFavorite ? t('お気に入りから外す') : t('お気に入りに追加')}
+              >
+                <Icon name="star" filled={isFavorite} size={24} />
+              </button>
+            </div>
 
             <div className="flex flex-col gap-2">
               <div className="flex justify-between items-end mb-1">

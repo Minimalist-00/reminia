@@ -656,7 +656,7 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
       />
 
       {/* 検索バーとフィルター */}
-      <div className="relative md:sticky md:top-[84px] z-10 flex flex-col gap-3">
+      <div className="relative z-10 flex flex-col gap-3">
         <div className="flex items-center h-11 pl-4 pr-3 bg-[var(--filter-bg)] border border-black/10 dark:border-white/10 rounded-full shadow-[0_2px_8px_rgba(74,107,101,0.08)] focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--focus-ring-color)] transition-all duration-200">
           <Icon name="search" size={20} className="text-gray-400 mr-2 flex-shrink-0" />
           <input 

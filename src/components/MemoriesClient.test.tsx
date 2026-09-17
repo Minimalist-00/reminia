@@ -99,12 +99,12 @@ describe('MemoriesClient', () => {
       dndContext.click();
     });
 
-    // Verify mutate was called for 'all-memories'
-    const mutateCall = mockMutate.mock.calls.find(call => call[0] === 'all-memories' && typeof call[1] === 'function');
+    // Verify mutate was called
+    const mutateCall = mockMutate.mock.calls.find(call => typeof call[0] === 'function');
     expect(mutateCall).toBeDefined();
 
     if (mutateCall) {
-      const updater = mutateCall[1];
+      const updater = mutateCall[0];
       // Simulate SWR cache being undefined (empty before first fetch)
       const updatedMemories = updater(undefined);
       expect(Array.isArray(updatedMemories)).toBe(true);

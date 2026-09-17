@@ -415,7 +415,10 @@ const keys = [
   "文脈・状況で検索（ハッシュタグ）",
   "「#フィリピン留学」の該当者",
   "セブ島の語学学校にて同室",
-  "使ってみる"
+  "使ってみる",
+  "お気に入りのみ",
+  "お気に入りに追加",
+  "お気に入りから外す"
 ];
 
 const translations: Record<string, string> = {
@@ -894,7 +897,10 @@ const translations: Record<string, string> = {
   "使ってみる": "Get Started",
   "新しく作成: ": "Create new: ",
   "選択可能なタグがありません": "No tags available",
-  "選択可能なカテゴリがありません": "No categories available"
+  "選択可能なカテゴリがありません": "No categories available",
+  "お気に入りのみ": "Favorites Only",
+  "お気に入りに追加": "Add to Favorites",
+  "お気に入りから外す": "Remove from Favorites"
 };
 
 // Check existing en.json

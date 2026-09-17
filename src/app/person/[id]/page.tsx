@@ -316,6 +316,35 @@ function PersonDetailContent() {
     }
   };
 
+  const handleToggleFavorite = async (memory: Memory, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const newIsFavorite = !memory.is_favorite;
+    
+    // Optimistic update
+    mutateMemories((currentMemories: any) => {
+      if (!Array.isArray(currentMemories)) return currentMemories;
+      return currentMemories.map((m: any) => m.id === memory.id ? { ...m, is_favorite: newIsFavorite } : m);
+    }, { revalidate: false });
+
+    // Also update all-memories just in case
+    mutate('all-memories', (currentMemories: any) => {
+      if (!Array.isArray(currentMemories)) return currentMemories; // It's okay to do nothing if undefined
+      return currentMemories.map((m: any) => m.id === memory.id ? { ...m, is_favorite: newIsFavorite } : m);
+    }, { revalidate: false });
+    
+    const { error } = await supabase
+      .from('memories')
+      .update({ is_favorite: newIsFavorite })
+      .eq('id', memory.id);
+      
+    if (error) {
+      // Revert if error
+      mutateMemories();
+      mutate('all-memories');
+      toast.error(t('エラー'), { description: t('更新に失敗しました') });
+    }
+  };
+
   const handleDeleteMemory = (memoryId: string) => {
     toast(t('この思い出を削除してもよろしいですか？'), {
       description: t('この操作は取り消せません。'),
@@ -647,7 +676,7 @@ function PersonDetailContent() {
                         </div>
                       )}
                       <div 
-                        className="aspect-square bg-foreground/5 rounded-2xl overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-shadow relative"
+                        className="group aspect-square bg-foreground/5 rounded-2xl overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-shadow relative"
                         onClick={() => {
                           setSelectedMemory(memory);
                           setCurrentImageIndex(0);
@@ -661,11 +690,27 @@ function PersonDetailContent() {
                           </div>
                         )}
                         {/* タイトル表示 */}
-                        <div className="absolute bottom-0 inset-x-0 h-2/5 bg-gradient-to-t from-black/70 via-black/40 to-transparent pb-2 px-1 flex justify-center items-end">
+                        <div className="absolute bottom-0 inset-x-0 h-2/5 bg-gradient-to-t from-black/70 via-black/40 to-transparent pb-2 px-1 flex justify-center items-end pointer-events-none">
                           <span className="text-white text-[11px] font-medium text-center line-clamp-2 leading-tight drop-shadow-md">
                             {memory.title || t('タイトルなし')}
                           </span>
                         </div>
+                        {memory.image_urls && memory.image_urls.length > 1 && (
+                          <div className="absolute top-1.5 left-1.5 bg-black/60 text-white text-[10px] px-1 rounded-sm flex items-center gap-0.5 pointer-events-none z-10">
+                            <Icon name="collections" size={10} /> {memory.image_urls.length}
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => handleToggleFavorite(memory, e)}
+                          className={`absolute top-1.5 right-1.5 p-1 flex items-center justify-center transition-all duration-200 z-10 ${
+                            memory.is_favorite 
+                              ? 'text-yellow-400 opacity-100 hover:scale-110' 
+                              : 'text-white opacity-0 group-hover:opacity-100 hover:scale-110'
+                          }`}
+                        >
+                          <Icon name="star" filled className="!text-[18px] md:!text-[22px] !w-auto !h-auto" />
+                        </button>
                       </div>
                     </React.Fragment>
                   );
