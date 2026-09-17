@@ -115,8 +115,8 @@ function SortableMemoryListCard({ memory, onClick, onToggleFavorite, t, isDimmed
         onClick={(e) => onToggleFavorite(memory, e)}
         className={`absolute top-2 right-2 w-8 h-8 flex items-center justify-center rounded-full transition-colors z-10 ${
           memory.is_favorite 
-            ? 'bg-black/5 dark:bg-white/10 text-yellow-500 hover:bg-black/10 dark:hover:bg-white/20' 
-            : 'bg-black/5 dark:bg-white/10 text-[var(--foreground)]/20 hover:bg-black/10 dark:hover:bg-white/20 hover:text-[var(--foreground)]/60'
+            ? 'text-yellow-500 hover:bg-black/5 dark:hover:bg-white/10' 
+            : 'text-[var(--foreground)]/20 hover:bg-black/5 dark:hover:bg-white/10 hover:text-[var(--foreground)]/60'
         }`}
       >
         <Icon name="star" filled={memory.is_favorite} size={24} />
@@ -168,10 +168,10 @@ function SortableMemoryGridCard({ memory, onClick, onToggleFavorite, t, isDimmed
       <button
         type="button"
         onClick={(e) => onToggleFavorite(memory, e)}
-        className={`absolute top-1.5 right-1.5 w-7 h-7 md:w-9 md:h-9 flex items-center justify-center rounded-full transition-all duration-200 z-10 ${
+        className={`absolute top-1.5 right-1.5 w-7 h-7 md:w-8 md:h-8 flex items-center justify-center rounded-full transition-all duration-200 z-10 ${
           memory.is_favorite 
-            ? 'bg-black/20 backdrop-blur-sm text-yellow-400 opacity-100 hover:bg-black/40 hover:scale-110' 
-            : 'bg-black/20 backdrop-blur-sm text-white opacity-0 group-hover:opacity-100 hover:bg-black/40 hover:scale-110'
+            ? 'text-yellow-400 opacity-100 hover:bg-black/20 hover:scale-110' 
+            : 'text-white opacity-0 group-hover:opacity-100 hover:bg-black/20 hover:scale-110'
         }`}
       >
         <Icon name="star" filled className="!text-[18px] md:!text-[22px] !w-auto !h-auto" />
@@ -1033,8 +1033,8 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
                         onClick={(e) => handleToggleFavorite(memory, e)}
                         className={`absolute top-2 right-2 w-8 h-8 flex items-center justify-center rounded-full transition-colors z-10 ${
                           memory.is_favorite 
-                            ? 'bg-black/5 dark:bg-white/10 text-yellow-500 hover:bg-black/10 dark:hover:bg-white/20' 
-                            : 'bg-black/5 dark:bg-white/10 text-[var(--foreground)]/20 hover:bg-black/10 dark:hover:bg-white/20 hover:text-[var(--foreground)]/60'
+                            ? 'text-yellow-500 hover:bg-black/5 dark:hover:bg-white/10' 
+                            : 'text-[var(--foreground)]/20 hover:bg-black/5 dark:hover:bg-white/10 hover:text-[var(--foreground)]/60'
                         }`}
                       >
                         <Icon name="star" filled={memory.is_favorite} size={24} />
@@ -1164,10 +1164,10 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
                       <button
                         type="button"
                         onClick={(e) => handleToggleFavorite(memory, e)}
-                        className={`absolute top-1.5 right-1.5 w-7 h-7 md:w-9 md:h-9 flex items-center justify-center rounded-full transition-all duration-200 z-10 ${
+                        className={`absolute top-1.5 right-1.5 w-7 h-7 md:w-8 md:h-8 flex items-center justify-center rounded-full transition-all duration-200 z-10 ${
                           memory.is_favorite 
-                            ? 'bg-black/20 backdrop-blur-sm text-yellow-400 opacity-100 hover:bg-black/40 hover:scale-110' 
-                            : 'bg-black/20 backdrop-blur-sm text-white opacity-0 group-hover:opacity-100 hover:bg-black/40 hover:scale-110'
+                            ? 'text-yellow-400 opacity-100 hover:bg-black/20 hover:scale-110' 
+                            : 'text-white opacity-0 group-hover:opacity-100 hover:bg-black/20 hover:scale-110'
                         }`}
                       >
                         <Icon name="star" filled className="!text-[18px] md:!text-[22px] !w-auto !h-auto" />

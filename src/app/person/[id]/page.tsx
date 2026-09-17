@@ -703,10 +703,10 @@ function PersonDetailContent() {
                         <button
                           type="button"
                           onClick={(e) => handleToggleFavorite(memory, e)}
-                          className={`absolute top-1.5 right-1.5 w-7 h-7 md:w-9 md:h-9 flex items-center justify-center rounded-full transition-all duration-200 z-10 ${
+                          className={`absolute top-1.5 right-1.5 w-7 h-7 md:w-8 md:h-8 flex items-center justify-center rounded-full transition-all duration-200 z-10 ${
                             memory.is_favorite 
-                              ? 'bg-black/20 backdrop-blur-sm text-yellow-400 opacity-100 hover:bg-black/40 hover:scale-110' 
-                              : 'bg-black/20 backdrop-blur-sm text-white opacity-0 group-hover:opacity-100 hover:bg-black/40 hover:scale-110'
+                              ? 'text-yellow-400 opacity-100 hover:bg-black/20 hover:scale-110' 
+                              : 'text-white opacity-0 group-hover:opacity-100 hover:bg-black/20 hover:scale-110'
                           }`}
                         >
                           <Icon name="star" filled className="!text-[18px] md:!text-[22px] !w-auto !h-auto" />
