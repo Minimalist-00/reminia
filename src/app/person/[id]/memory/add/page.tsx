@@ -20,6 +20,7 @@ import { getSortValueFromDateString } from '@/utils/date';
 import { ImageDropzone } from '@/components/ImageDropzone';
 import { AutoResizeTextarea } from '@/components/AutoResizeTextarea';
 import { DatePicker } from '@/components/DatePicker';
+import { LocationAccordion } from '@/components/LocationAccordion';
 
 export default function AddMemoryPage() {
   const params = useParams();
@@ -30,10 +31,13 @@ export default function AddMemoryPage() {
   const [title, setTitle] = useState('');
   const [happenedAt, setHappenedAt] = useState('');
   const [location, setLocation] = useState('');
+  const [isLocationOpen, setIsLocationOpen] = useState(false);
   const [description, setDescription] = useState('');
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitMode, setSubmitMode] = useState<'continue' | 'finish' | null>(null);
+  const [hasSavedAny, setHasSavedAny] = useState(false);
+  const isSubmitting = submitMode !== null;
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   
@@ -68,7 +72,10 @@ export default function AddMemoryPage() {
         const parsed = JSON.parse(saved);
         if (parsed.title !== undefined) setTitle(parsed.title);
         if (parsed.happenedAt !== undefined) setHappenedAt(parsed.happenedAt);
-        if (parsed.location !== undefined) setLocation(parsed.location);
+        if (parsed.location !== undefined) {
+          setLocation(parsed.location);
+          if (parsed.location.trim()) setIsLocationOpen(true);
+        }
         if (parsed.description !== undefined) setDescription(parsed.description);
         if (parsed.imageUrls !== undefined) setImageUrls(parsed.imageUrls);
         if (parsed.thumbnailUrl !== undefined) setThumbnailUrl(parsed.thumbnailUrl);
@@ -131,17 +138,40 @@ export default function AddMemoryPage() {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!personId || isSubmitting) return;
-    
-    setIsSubmitting(true);
+  const resetForm = () => {
+    setTitle('');
+    setHappenedAt('');
+    setLocation('');
+    setIsLocationOpen(false);
+    setDescription('');
+    setImageUrls([]);
+    setThumbnailUrl(null);
+    setBaseImageUrl(null);
+    setCategories([]);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+    sessionStorage.removeItem(DRAFT_KEY);
+  };
 
+  const handleBack = () => {
+    if (hasSavedAny) {
+      router.refresh();
+    }
+    router.back();
+  };
+
+  const handleSave = async (continueAdding: boolean) => {
+    if (!personId || submitMode !== null) return;
+    
+    setSubmitMode(continueAdding ? 'continue' : 'finish');
+
+    const savedTitle = title.trim();
     const { error, data: newMemory } = await supabase
       .from('memories')
       .insert({
         person_id: personId,
-        title: title.trim() || null,
+        title: savedTitle || null,
         happened_at: happenedAt || null,
         location: location.trim() || null,
         description: description.trim() || null,
@@ -154,7 +184,7 @@ export default function AddMemoryPage() {
       .single();
 
     if (error) {
-      setIsSubmitting(false);
+      setSubmitMode(null);
       console.error('Error saving memory:', error);
       toast.error(t('エラー'), { description: t('保存に失敗しました') });
       return;
@@ -182,12 +212,32 @@ export default function AddMemoryPage() {
       });
     }, { revalidate: false });
     
-    // 保存後は前の画面へ戻る
-    sessionStorage.removeItem(DRAFT_KEY);
-    toast.success(t('思い出の作成が完了しました'));
-    sessionStorage.setItem('reminia_reopenMemoryId', newMemory.id);
-    router.refresh();
-    router.back();
+    if (continueAdding) {
+      resetForm();
+      setHasSavedAny(true);
+      setSubmitMode(null);
+      toast.success(
+        t('思い出の作成が完了しました'),
+        savedTitle ? { description: savedTitle } : undefined
+      );
+      setTimeout(() => {
+        if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }, 50);
+    } else {
+      // 保存後は前の画面へ戻る
+      sessionStorage.removeItem(DRAFT_KEY);
+      toast.success(t('思い出の作成が完了しました'));
+      sessionStorage.setItem('reminia_reopenMemoryId', newMemory.id);
+      router.refresh();
+      router.back();
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await handleSave(false);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
@@ -197,19 +247,44 @@ export default function AddMemoryPage() {
   };
 
   return (
-    <PageContainer title={t('思い出を追加')} onBack={() => router.back()}>
+    <PageContainer title={t('思い出を追加')} onBack={handleBack}>
+      {isSubmitting && (
+        <div className="fixed inset-0 z-[9999] bg-white/30 dark:bg-black/30 cursor-wait backdrop-blur-[1px]" />
+      )}
 
       <form onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="flex flex-col gap-6">
         <Card>
           <div className="flex flex-col gap-6">
-            <Input 
-              label={t('タイトル')} 
-              placeholder={t('例: はじめてのご飯')} 
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
+            {/* 1. いつ (When) */}
+            <div className="relative z-40" data-testid="field-when">
+              <Input 
+                label={t('いつ')} 
+                type="text"
+                placeholder={t('例: 2024年夏')}
+                value={happenedAt}
+                onChange={(e) => setHappenedAt(e.target.value)}
+                onClear={() => setHappenedAt('')}
+                rightElement={
+                  <DatePicker 
+                    value={happenedAt} 
+                    onChange={setHappenedAt} 
+                  />
+                }
+              />
+            </div>
 
-            <div className="flex flex-col gap-2 mt-4 mb-2">
+            {/* 2. タイトル */}
+            <div data-testid="field-title">
+              <Input 
+                label={t('タイトル')} 
+                placeholder={t('例: はじめてのご飯')} 
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </div>
+
+            {/* 3. その他の既存項目（画像・カテゴリ・メモ） */}
+            <div className="flex flex-col gap-2" data-testid="field-images">
               <div className="flex justify-between items-end mb-1">
                 <label className="text-sm font-bold">{t('思い出の画像 (最大5枚)')}</label>
                 <span className="text-xs text-foreground/60 font-medium">{imageUrls.length} / 5 {t('枚')}</span>
@@ -302,33 +377,11 @@ export default function AddMemoryPage() {
               )}
             </div>
 
-            <div className="relative z-40">
-              <Input 
-                label={t('いつ')} 
-                type="text"
-                placeholder={t('例: 2024年夏')}
-                value={happenedAt}
-                onChange={(e) => setHappenedAt(e.target.value)}
-                onClear={() => setHappenedAt('')}
-                rightElement={
-                  <DatePicker 
-                    value={happenedAt} 
-                    onChange={setHappenedAt} 
-                  />
-                }
-              />
+            <div data-testid="field-categories">
+              <CategoryInput categories={categories} onChange={setCategories} />
             </div>
 
-            <Input 
-              label={t('どこで')} 
-              placeholder={t('例: 渋谷のカフェ')} 
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-            />
-
-            <CategoryInput categories={categories} onChange={setCategories} />
-
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2" data-testid="field-description">
               <label className="text-sm font-bold">{t('どんな思い出だったか')}</label>
               <AutoResizeTextarea 
                 className="input-field min-h-[160px] max-h-[400px] resize-none"
@@ -337,12 +390,38 @@ export default function AddMemoryPage() {
                 onChange={(e) => setDescription(e.target.value)}
               />
             </div>
+
+            {/* 4. Where（場所）※デフォルト閉じたトグル内に格納 */}
+            <LocationAccordion
+              value={location}
+              onChange={setLocation}
+              isOpen={isLocationOpen}
+              onToggle={() => setIsLocationOpen(prev => !prev)}
+            />
           </div>
         </Card>
 
-        <Button type="submit" className="w-full py-4 text-lg mt-4" disabled={isSubmitting}>
-          {isSubmitting ? <><Icon name="sync" className="animate-spin mr-2" />{t('保存中...')}</> : t('保存する')}
-        </Button>
+        <div className="flex gap-3 mt-4">
+          <Button
+            type="button"
+            variant="secondary"
+            className="flex-1 py-4 text-base sm:text-lg"
+            disabled={isSubmitting}
+            onClick={() => handleSave(true)}
+            data-testid="save-and-continue-btn"
+          >
+            {submitMode === 'continue' ? <><Icon name="sync" className="animate-spin mr-2" />{t('保存中...')}</> : t('保存して次へ')}
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            className="flex-1 py-4 text-base sm:text-lg"
+            disabled={isSubmitting}
+            data-testid="save-and-finish-btn"
+          >
+            {submitMode === 'finish' ? <><Icon name="sync" className="animate-spin mr-2" />{t('保存中...')}</> : t('保存して終了')}
+          </Button>
+        </div>
       </form>
 
       {cropImageSrc && (

@@ -1263,10 +1263,12 @@ export function MemoriesClient({ initialMemories }: { initialMemories: Memory[] 
           onDelete={handleDeleteMemory}
         />
       )}
+      {/* 一時的に使い方モーダルを非表示
       <TutorialModal 
         isOpen={isTutorialModalOpen} 
         onClose={() => setIsTutorialModalOpen(false)} 
       />
+      */}
     </PageContainer>
     <DragOverlay dropAnimation={{ sideEffects: defaultDropAnimationSideEffects({ styles: { active: { opacity: '0.4' } } }) }}>
       {activeId ? (

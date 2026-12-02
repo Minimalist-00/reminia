@@ -23,6 +23,7 @@ import { getSortValueFromDateString } from '@/utils/date';
 import { ImageDropzone } from '@/components/ImageDropzone';
 import { AutoResizeTextarea } from '@/components/AutoResizeTextarea';
 import { DatePicker } from '@/components/DatePicker';
+import { LocationAccordion } from '@/components/LocationAccordion';
 
 import { Database } from '@/types/database.types';
 
@@ -46,6 +47,7 @@ export function MemoryEditClient({
   const [title, setTitle] = useState('');
   const [happenedAt, setHappenedAt] = useState('');
   const [location, setLocation] = useState('');
+  const [isLocationOpen, setIsLocationOpen] = useState(false);
   const [description, setDescription] = useState('');
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
@@ -149,7 +151,10 @@ export function MemoryEditClient({
           if (parsed.title || !data.title || parsed.description || !data.description) {
             if (parsed.title !== undefined) setTitle(parsed.title);
             if (parsed.happenedAt !== undefined) setHappenedAt(parsed.happenedAt);
-            if (parsed.location !== undefined) setLocation(parsed.location);
+            if (parsed.location !== undefined) {
+              setLocation(parsed.location);
+              setIsLocationOpen(Boolean(parsed.location && parsed.location.trim()));
+            }
             if (parsed.description !== undefined) setDescription(parsed.description);
             if (parsed.imageUrls !== undefined) setImageUrls(parsed.imageUrls);
             if (parsed.thumbnailUrl !== undefined) setThumbnailUrl(parsed.thumbnailUrl);
@@ -166,6 +171,7 @@ export function MemoryEditClient({
         setTitle(data.title || '');
         setHappenedAt(data.happened_at || '');
         setLocation(data.location || '');
+        setIsLocationOpen(Boolean(data.location && data.location.trim()));
         setDescription(data.description || '');
         setImageUrls(data.image_urls || []);
         setThumbnailUrl(data.thumbnail_url || null);
@@ -309,8 +315,51 @@ export function MemoryEditClient({
       <form onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="flex flex-col gap-6">
         <Card>
           <div className="flex flex-col gap-6">
-            
-            <div className="flex flex-col gap-2">
+
+            {/* 1. いつ (When) */}
+            <div className="relative z-40" data-testid="field-when">
+              <Input 
+                label={t('いつ')} 
+                type="text"
+                placeholder={t('例: 2024年夏')}
+                value={happenedAt}
+                onChange={(e) => setHappenedAt(e.target.value)}
+                onClear={() => setHappenedAt('')}
+                rightElement={
+                  <DatePicker 
+                    value={happenedAt} 
+                    onChange={setHappenedAt} 
+                  />
+                }
+              />
+            </div>
+
+            {/* 2. タイトル */}
+            <div className="flex gap-3 items-end" data-testid="field-title">
+              <div className="flex-1">
+                <Input 
+                  label={t('タイトル')} 
+                  placeholder={t('例: はじめてのご飯')} 
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsFavorite(!isFavorite)}
+                className={`flex-shrink-0 h-[48px] w-[48px] flex items-center justify-center rounded-xl transition-colors ${
+                  isFavorite 
+                    ? 'bg-yellow-50 dark:bg-yellow-900/30 text-yellow-500' 
+                    : 'bg-foreground/5 text-foreground/40 hover:bg-foreground/10'
+                }`}
+                title={isFavorite ? t('お気に入りから外す') : t('お気に入りに追加')}
+              >
+                <Icon name="star" filled={isFavorite} size={24} />
+              </button>
+            </div>
+
+            {/* 3. 誰との思い出か */}
+            <div className="flex flex-col gap-2" data-testid="field-who">
               <div className="flex justify-between items-end mb-1">
                 <label className="text-sm font-bold">{t('誰との思い出？')}</label>
               </div>
@@ -362,30 +411,8 @@ export function MemoryEditClient({
               </div>
             </div>
 
-            <div className="flex gap-3 items-end">
-              <div className="flex-1">
-                <Input 
-                  label={t('タイトル')} 
-                  placeholder={t('例: はじめてのご飯')} 
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsFavorite(!isFavorite)}
-                className={`flex-shrink-0 h-[48px] w-[48px] flex items-center justify-center rounded-xl transition-colors ${
-                  isFavorite 
-                    ? 'bg-yellow-50 dark:bg-yellow-900/30 text-yellow-500' 
-                    : 'bg-foreground/5 text-foreground/40 hover:bg-foreground/10'
-                }`}
-                title={isFavorite ? t('お気に入りから外す') : t('お気に入りに追加')}
-              >
-                <Icon name="star" filled={isFavorite} size={24} />
-              </button>
-            </div>
-
-            <div className="flex flex-col gap-2">
+            {/* 4. その他の既存項目（画像・カテゴリ・メモ） */}
+            <div className="flex flex-col gap-2" data-testid="field-images">
               <div className="flex justify-between items-end mb-1">
                 <label className="text-sm font-bold">{t('思い出の画像 (最大5枚)')}</label>
                 <span className="text-xs text-foreground/60 font-medium">{imageUrls.length} / 5 {t('枚')}</span>
@@ -475,33 +502,11 @@ export function MemoryEditClient({
               )}
             </div>
 
-            <div className="relative z-40">
-              <Input 
-                label={t('いつ')} 
-                type="text"
-                placeholder={t('例: 2024年夏')}
-                value={happenedAt}
-                onChange={(e) => setHappenedAt(e.target.value)}
-                onClear={() => setHappenedAt('')}
-                rightElement={
-                  <DatePicker 
-                    value={happenedAt} 
-                    onChange={setHappenedAt} 
-                  />
-                }
-              />
+            <div data-testid="field-categories">
+              <CategoryInput categories={categories} onChange={setCategories} />
             </div>
 
-            <Input 
-              label={t('どこで')} 
-              placeholder={t('例: 渋谷のカフェ')} 
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-            />
-
-            <CategoryInput categories={categories} onChange={setCategories} />
-
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2" data-testid="field-description">
               <label className="text-sm font-bold">{t('どんな思い出だったか')}</label>
               <AutoResizeTextarea 
                 className="input-field min-h-[160px] max-h-[400px] resize-none"
@@ -510,6 +515,14 @@ export function MemoryEditClient({
                 onChange={(e) => setDescription(e.target.value)}
               />
             </div>
+
+            {/* 5. Where（場所）※既存値があれば自動で開く */}
+            <LocationAccordion
+              value={location}
+              onChange={setLocation}
+              isOpen={isLocationOpen}
+              onToggle={() => setIsLocationOpen(prev => !prev)}
+            />
             
           </div>
         </Card>

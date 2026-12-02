@@ -13,32 +13,33 @@ vi.mock('@/contexts/LanguageContext', () => ({
 
 import { useSortedTags } from '@/hooks/useSortedTags';
 
-describe('TagInput component (Hybrid UX)', () => {
+describe('TagInput component (Inline Wrap Pills)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  test('【20個以下】初期状態からインラインでソート順のタグトグルが表示され、クリックで複数選択できること', () => {
+  test('初期状態からインラインでソート順のハッシュタグが表示され、クリックで複数選択できること', () => {
     (useSortedTags as any).mockReturnValue(['apple', 'banana', 'cherry']);
 
     const handleChange = vi.fn();
     render(<TagInput tags={['apple']} onChange={handleChange} />);
 
-    // ドロップダウンを開かなくても最初からインライン表示されていること
-    expect(screen.getByTestId('toggle-apple')).toBeDefined();
-    expect(screen.getByTestId('toggle-banana')).toBeDefined();
-    expect(screen.getByTestId('toggle-cherry')).toBeDefined();
+    // 最初からインライン表示され、#プレフィックスが付いていること
+    expect(screen.getByTestId('toggle-apple').textContent).toContain('#apple');
+    expect(screen.getByTestId('toggle-banana').textContent).toContain('#banana');
+    expect(screen.getByTestId('toggle-cherry').textContent).toContain('#cherry');
+    expect(screen.getByTestId('selected-apple').textContent).toContain('#apple');
 
-    // 未選択のトグルをONにすると onChange が呼ばれること
+    // 未選択のタグをクリックすると onChange が呼ばれること
     fireEvent.click(screen.getByTestId('toggle-banana'));
     expect(handleChange).toHaveBeenCalledWith(['apple', 'banana']);
 
-    // 選択済みのトグルをOFFにすると onChange が呼ばれること
+    // 選択済みのタグをクリックすると解除されること
     fireEvent.click(screen.getByTestId('toggle-apple'));
     expect(handleChange).toHaveBeenCalledWith([]);
   });
 
-  test('【20個以下】入力途中に一致するタグが絞り込まれ、選択できること', () => {
+  test('入力途中に一致するタグが絞り込まれ、選択できること', () => {
     (useSortedTags as any).mockReturnValue(['react', 'vue', 'svelte']);
 
     const handleChange = vi.fn();
@@ -58,7 +59,7 @@ describe('TagInput component (Hybrid UX)', () => {
     expect(handleChange).toHaveBeenCalledWith(['react']);
   });
 
-  test('【20個以下】既存にない新しいタグを入力した際、新規作成オプションが表示され、追加できること', () => {
+  test('既存にない新しいタグを入力した際、新規作成オプションが表示され、追加できること', () => {
     (useSortedTags as any).mockReturnValue(['react', 'vue', 'svelte']);
 
     const handleChange = vi.fn();
@@ -70,28 +71,25 @@ describe('TagInput component (Hybrid UX)', () => {
     // 新規作成ボタンが表示されること
     const createBtn = screen.getByTestId('suggestion-golang');
     expect(createBtn).toBeDefined();
+    expect(createBtn.textContent).toContain('#golang');
 
     fireEvent.click(createBtn);
     expect(handleChange).toHaveBeenCalledWith(['golang']);
   });
 
-  test('【21個以上】20個を超える場合はコンボボックス形式となり、フォーカス/クリックでドロップダウンが開きトグル選択できること', () => {
-    // 25個のタグを用意
+  test('20個を超える多数のタグがある場合でもトグルやドロップダウンにせず最初からすべて横並び折り返しで表示されること', () => {
     const manyTags = Array.from({ length: 25 }, (_, i) => `tag-${i}`);
     (useSortedTags as any).mockReturnValue(manyTags);
 
     const handleChange = vi.fn();
     render(<TagInput tags={[]} onChange={handleChange} />);
 
-    // 初期状態ではドロップダウンは閉じており、タグトグルボタンは見えないこと
-    expect(screen.queryByTestId('toggle-tag-0')).toBeNull();
-
-    // 入力欄にフォーカスまたはクリックするとドロップダウンが開くこと
-    const input = screen.getByTestId('tag-combobox-input');
-    fireEvent.click(input);
-
+    // クリックしなくても最初から全件表示されていること
+    const tagList = screen.getByTestId('tag-list');
+    expect(tagList.className).toContain('flex-wrap');
     expect(screen.getByTestId('toggle-tag-0')).toBeDefined();
     expect(screen.getByTestId('toggle-tag-24')).toBeDefined();
+    expect(screen.getByTestId('toggle-tag-0').textContent).toContain('#tag-0');
 
     fireEvent.click(screen.getByTestId('toggle-tag-0'));
     expect(handleChange).toHaveBeenCalledWith(['tag-0']);

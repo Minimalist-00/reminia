@@ -23,8 +23,15 @@ vi.mock('@/hooks/useProfile', () => ({
 vi.mock('@/hooks/useDisplaySettings', () => ({
   useDisplaySettings: () => ({ hideIntimacy: false, setHideIntimacy: vi.fn() })
 }));
+const mockUseAutoModal = vi.fn((_key: string) => ({
+  isOpen: false,
+  isCompleted: true,
+  handleClose: vi.fn(),
+  setDoNotShowAgain: vi.fn(),
+  doNotShowAgain: false,
+}));
 vi.mock('@/hooks/useAutoModal', () => ({
-  useAutoModal: () => ({ isOpen: false, isCompleted: true, handleClose: vi.fn(), setDoNotShowAgain: vi.fn(), doNotShowAgain: false })
+  useAutoModal: (key: string) => mockUseAutoModal(key)
 }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() })
@@ -71,5 +78,20 @@ describe('HomeClient', () => {
       expect(img).toHaveAttribute('loading', 'lazy');
       expect(img).toHaveAttribute('decoding', 'async');
     });
+  });
+
+  it('temporarily hides BetaWelcomeModal and TutorialModal even when auto-open is triggered', () => {
+    mockUseAutoModal.mockReturnValue({
+      isOpen: true,
+      isCompleted: true,
+      handleClose: vi.fn(),
+      setDoNotShowAgain: vi.fn(),
+      doNotShowAgain: false,
+    });
+
+    render(<HomeClient initialPeople={mockPeople} />);
+
+    expect(screen.queryByText('このアプリはベータ版です')).not.toBeInTheDocument();
+    expect(screen.queryByText('ヘルプ')).not.toBeInTheDocument();
   });
 });

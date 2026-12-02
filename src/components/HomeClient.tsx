@@ -269,7 +269,6 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
   const [filterTag, setFilterTag] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState<string>('custom');
   const [showAllCountries, setShowAllCountries] = useState(false);
-  const [showAllTags, setShowAllTags] = useState(false);
   const [backFromTag, setBackFromTag] = useState<string | null>(null);
   const { t } = useLanguage();
   const router = useRouter();
@@ -803,7 +802,7 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
                 <div className="flex flex-col gap-1.5">
                   <span className="text-xs font-bold opacity-60">{t('タグ')}</span>
                   <div className="flex flex-wrap gap-1.5">
-                    {(showAllTags ? uniqueTags : uniqueTags.slice(0, 6)).map(tag => {
+                    {uniqueTags.map(tag => {
                       const isSelected = filterTag.includes(tag);
                       return (
                         <button
@@ -815,24 +814,13 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
                               setFilterTag([...filterTag, tag]);
                             }
                           }}
-                          className={`px-3 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1 transition-colors cursor-pointer ${
-                            isSelected 
-                              ? 'bg-[var(--primary)] border-[var(--primary)] text-white shadow-sm' 
-                              : 'bg-transparent border-black/20 dark:border-white/20 text-foreground/60 hover:border-black/40 dark:hover:border-white/40 hover:text-foreground'
-                          }`}
+                          className={`tag-chip ${isSelected ? 'tag-chip-selected' : ''}`}
                         >
-                          #{tag}
+                          <span className="opacity-50">#</span>
+                          <span>{tag}</span>
                         </button>
                       );
                     })}
-                    {uniqueTags.length > 6 && (
-                      <button
-                        onClick={() => setShowAllTags(!showAllTags)}
-                        className="px-3 py-1.5 rounded-full text-xs font-bold border border-transparent text-primary hover:bg-primary/10 transition-colors"
-                      >
-                        {showAllTags ? t('閉じる') : t('もっと見る')}
-                      </button>
-                    )}
                   </div>
                 </div>
               </div>
@@ -976,6 +964,7 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
         isOpen={isFeedbackModalOpen}
         onClose={() => setIsFeedbackModalOpen(false)}
       />
+      {/* 一時的にウェルカム・使い方モーダルを非表示
       <BetaWelcomeModal 
         isOpen={betaWelcome.isOpen}
         onClose={betaWelcome.handleClose}
@@ -989,6 +978,7 @@ export function HomeClient({ initialPeople }: { initialPeople: Person[] }) {
         doNotShowAgain={tutorial.doNotShowAgain}
         onDoNotShowAgainChange={tutorial.setDoNotShowAgain}
       />
+      */}
     </PageContainer>
   );
 }

@@ -13,12 +13,12 @@ vi.mock('@/contexts/LanguageContext', () => ({
 
 import { useSortedCategories } from '@/hooks/useSortedCategories';
 
-describe('CategoryInput component (Hybrid UX)', () => {
+describe('CategoryInput component (Inline Wrap Pills)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  test('【20個以下】初期状態からインラインでソート順のカテゴリトグルが表示され、クリックで複数選択できること', () => {
+  test('初期状態からインラインでソート順のカテゴリが表示され、クリックで複数選択できること', () => {
     (useSortedCategories as any).mockReturnValue(['travel', 'food', 'work']);
 
     const handleChange = vi.fn();
@@ -35,7 +35,7 @@ describe('CategoryInput component (Hybrid UX)', () => {
     expect(handleChange).toHaveBeenCalledWith([]);
   });
 
-  test('【20個以下】入力途中に一致するカテゴリが絞り込まれ、選択できること', () => {
+  test('入力途中に一致するカテゴリが絞り込まれ、選択できること', () => {
     (useSortedCategories as any).mockReturnValue(['shopping', 'sport', 'study']);
 
     const handleChange = vi.fn();
@@ -53,7 +53,7 @@ describe('CategoryInput component (Hybrid UX)', () => {
     expect(handleChange).toHaveBeenCalledWith(['sport']);
   });
 
-  test('【20個以下】既存にない新しいカテゴリを入力した際、新規作成オプションが表示され、追加できること', () => {
+  test('既存にない新しいカテゴリを入力した際、新規作成オプションが表示され、追加できること', () => {
     (useSortedCategories as any).mockReturnValue(['shopping', 'sport', 'study']);
 
     const handleChange = vi.fn();
@@ -69,18 +69,15 @@ describe('CategoryInput component (Hybrid UX)', () => {
     expect(handleChange).toHaveBeenCalledWith(['camping']);
   });
 
-  test('【21個以上】20個を超える場合はコンボボックス形式となり、フォーカス/クリックでドロップダウンが開きトグル選択できること', () => {
+  test('20個を超える多数のカテゴリがある場合でもトグルやドロップダウンにせず最初からすべて横並び折り返しで表示されること', () => {
     const manyCategories = Array.from({ length: 25 }, (_, i) => `cat-${i}`);
     (useSortedCategories as any).mockReturnValue(manyCategories);
 
     const handleChange = vi.fn();
     render(<CategoryInput categories={[]} onChange={handleChange} />);
 
-    expect(screen.queryByTestId('toggle-cat-0')).toBeNull();
-
-    const input = screen.getByTestId('category-combobox-input');
-    fireEvent.click(input);
-
+    const catList = screen.getByTestId('category-list');
+    expect(catList.className).toContain('flex-wrap');
     expect(screen.getByTestId('toggle-cat-0')).toBeDefined();
     expect(screen.getByTestId('toggle-cat-24')).toBeDefined();
 

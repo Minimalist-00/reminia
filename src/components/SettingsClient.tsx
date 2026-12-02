@@ -1147,10 +1147,12 @@ export function SettingsClient({
         onClose={() => setIsCropperOpen(false)}
         onCropCompleteAction={handleCropComplete}
       />
+      {/* 一時的に使い方モーダルを非表示
       <TutorialModal 
         isOpen={isTutorialModalOpen} 
         onClose={() => setIsTutorialModalOpen(false)} 
       />
+      */}
     </PageContainer>
   );
 }

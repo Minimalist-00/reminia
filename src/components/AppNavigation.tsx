@@ -68,6 +68,7 @@ export const AppNavigation: React.FC = () => {
               </Link>
             </div>
 
+            {/* 一時的に使い方（ヘルプ）モーダルを非表示
             <button 
               className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity w-10 h-10"
               onClick={() => setIsTutorialModalOpen(true)}
@@ -75,6 +76,7 @@ export const AppNavigation: React.FC = () => {
             >
               <Icon name="lightbulb" size={24} />
             </button>
+            */}
             {/* 一時的にフィードバック機能を非表示
             <button 
               className="btn-icon text-foreground opacity-60 hover:opacity-100 transition-opacity w-10 h-10"
@@ -133,7 +135,9 @@ export const AppNavigation: React.FC = () => {
       )}
 
       <FeedbackModal isOpen={isFeedbackModalOpen} onClose={() => setIsFeedbackModalOpen(false)} />
+      {/* 一時的に使い方（ヘルプ）モーダルを非表示
       <TutorialModal isOpen={isTutorialModalOpen} onClose={() => setIsTutorialModalOpen(false)} />
+      */}
     </>
   );
 };

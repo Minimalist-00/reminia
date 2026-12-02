@@ -900,7 +900,8 @@ const translations: Record<string, string> = {
   "選択可能なカテゴリがありません": "No categories available",
   "お気に入りのみ": "Favorites Only",
   "お気に入りに追加": "Add to Favorites",
-  "お気に入りから外す": "Remove from Favorites"
+  "お気に入りから外す": "Remove from Favorites",
+  "場所を追加": "Add location"
 };
 
 // Check existing en.json
